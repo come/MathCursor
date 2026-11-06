@@ -1,10 +1,10 @@
 {
   "mainAssemblyName": "MathCursor.Demo.WebAssembly",
   "resources": {
-    "hash": "sha256-uMo1cY3KaKHHouotCtFqUyyoXHoGpaQqMhmzKVXjtvQ=",
+    "hash": "sha256-qz7zEAMjUMGDzrFUt4LlpZxqg8xUaP1IoUhv7rplIYE=",
     "fingerprinting": {
-      "MathCursor.Demo.WebAssembly.0utw0n0pop.wasm": "MathCursor.Demo.WebAssembly.wasm",
-      "MathCursor.Engine.fm3adub4x5.wasm": "MathCursor.Engine.wasm",
+      "MathCursor.Demo.WebAssembly.qzlwihbf82.wasm": "MathCursor.Demo.WebAssembly.wasm",
+      "MathCursor.Engine.nwuz6wk587.wasm": "MathCursor.Engine.wasm",
       "Microsoft.AspNetCore.Authorization.qe23mgxr71.wasm": "Microsoft.AspNetCore.Authorization.wasm",
       "Microsoft.AspNetCore.Components.Forms.thhw8cz9wu.wasm": "Microsoft.AspNetCore.Components.Forms.wasm",
       "Microsoft.AspNetCore.Components.flveird317.wasm": "Microsoft.AspNetCore.Components.wasm",
@@ -223,8 +223,8 @@
       "System.Runtime.InteropServices.JavaScript.ccb9zx17su.wasm": "sha256-rJh9wIpfCKorUULgleV4k5cfQ0WDM9F8YYuNo5Ri5PM="
     },
     "assembly": {
-      "MathCursor.Demo.WebAssembly.0utw0n0pop.wasm": "sha256-+KSDCGdWQw29jZ7hzU6Z/E8q/ECTEmEVXBz2SJ570L8=",
-      "MathCursor.Engine.fm3adub4x5.wasm": "sha256-10UXBjZMT14OuaBlcEx6amvqY0vq9CDzLDD7YBbqm4o=",
+      "MathCursor.Demo.WebAssembly.qzlwihbf82.wasm": "sha256-qiKr020c5qDU7WuQaWL1a5hbaISOwC+kwA7BqlCEMpI=",
+      "MathCursor.Engine.nwuz6wk587.wasm": "sha256-ybLvYXhHXrmGz7H0BjfKw4IWUJMoM+uCH+zsHhoZodI=",
       "Microsoft.AspNetCore.Authorization.qe23mgxr71.wasm": "sha256-8hTdrmR59LAJRrDu8LLRlNn641/iWIAjzG1GcCsAhR0=",
       "Microsoft.AspNetCore.Components.Forms.thhw8cz9wu.wasm": "sha256-b7dkg8tMPT2fEN10cgvga1DuG4BElomG5PE4E8Bv5B8=",
       "Microsoft.AspNetCore.Components.flveird317.wasm": "sha256-jTpt9y+Fzn6JeLtdS0PwW+fzVCyw2aJ8kFuDQAMFdcE=",
