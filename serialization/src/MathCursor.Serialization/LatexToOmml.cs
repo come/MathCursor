@@ -170,11 +170,71 @@ namespace MathCursor.Serialization
                 if (c == '{') { i++; continue; }   // groupe nu : transparent
                 if (c == '}') { i++; continue; }
 
+                // ( … ) autour d'un contenu HAUT (fraction, racine…) → <m:d>
+                // extensible ; contenu simple : texte comme avant.
+                // ADR 2026-11-06-Feat-stretchy-parens-around-tall-content.
+                if (c == '(')
+                {
+                    int close = FindMatchingParen(s, i);
+                    if (close > i)
+                    {
+                        var innerEls = ParseFragment(s.Substring(i + 1, close - i - 1));
+                        if (ContainsTall(innerEls))
+                        {
+                            Flush();
+                            outEls.Add(Delimited("(", ")", innerEls));
+                            i = close + 1;
+                            continue;
+                        }
+                    }
+                }
+
                 text.Append(c);
                 i++;
             }
             Flush();
             return outEls;
+        }
+
+        // Index de la ')' qui ferme la '(' en s[open], dans le MÊME groupe
+        // d'accolades (les parenthèses dans un {…} imbriqué sont ignorées ; une
+        // '}' qui ferme le groupe courant = pas de fermante). Les commandes
+        // (\left, \frac…) sont sautées ; \left( … \right) reste équilibré.
+        // -1 si non trouvée.
+        private static int FindMatchingParen(string s, int open)
+        {
+            int depth = 1, brace = 0;
+            for (int k = open + 1; k < s.Length; k++)
+            {
+                char ch = s[k];
+                if (ch == '\\')
+                {
+                    // \{ \} \( … : caractère échappé, sauté ; \cmd : nom sauté.
+                    if (k + 1 < s.Length && !char.IsLetter(s[k + 1])) { k++; continue; }
+                    while (k + 1 < s.Length && char.IsLetter(s[k + 1])) k++;
+                    continue;
+                }
+                if (ch == '{') { brace++; continue; }
+                if (ch == '}') { if (brace == 0) return -1; brace--; continue; }
+                if (brace > 0) continue;
+                if (ch == '(') depth++;
+                else if (ch == ')' && --depth == 0) return k;
+            }
+            return -1;
+        }
+
+        // Structures qui dépassent la hauteur du texte : une parenthèse autour
+        // doit s'étirer.
+        private static readonly HashSet<string> TallStructures = new HashSet<string>
+            { "f", "rad", "nary", "m", "limLow", "d", "eqArr" };
+
+        private static bool ContainsTall(List<XElement> els)
+        {
+            foreach (var el in els)
+                foreach (var d in el.DescendantsAndSelf())
+                    if (d.Name.Namespace == M && TallStructures.Contains(d.Name.LocalName))
+                        return true;
+            return false;
         }
 
         // Exp/indice (+ combiné) attaché à une base. La base est soit le

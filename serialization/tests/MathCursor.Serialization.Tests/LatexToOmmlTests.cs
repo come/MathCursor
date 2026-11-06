@@ -462,5 +462,51 @@ namespace MathCursor.Serialization.Tests
 
         private static string AllRunText(XElement r)
             => string.Concat(r.Elements(M + "t").Select(t => t.Value));
+
+        // ── Parenthèses extensibles (ADR 2026-11-06-Feat-stretchy-parens-around-tall-content) ──
+
+        [Fact]
+        public void Parenthese_autour_d_une_fraction_devient_m_d()
+        {
+            var x = LatexToOmml.Convert(@"\cos(\frac{\pi}{4})=\frac{\sqrt{2}}{2}");
+            var d = Assert.Single(x.Elements(M + "d"));
+            Assert.Equal("(", Attr(d.Element(M + "dPr"), "begChr", "val"));
+            Assert.Equal(")", Attr(d.Element(M + "dPr"), "endChr", "val"));
+            Assert.Single(d.Element(M + "e").Elements(M + "f"));
+            Assert.DoesNotContain("(", AllText(x));
+            Assert.DoesNotContain(")", AllText(x));
+        }
+
+        [Fact]
+        public void Exposant_apres_parenthese_haute_s_attache_au_delimiteur()
+        {
+            var x = LatexToOmml.Convert(@"(\frac{1}{2})^{4}=\frac{1}{16}");
+            var sup = Assert.Single(x.Elements(M + "sSup"));
+            Assert.Single(sup.Element(M + "e").Elements(M + "d"));
+            Assert.Equal("4", string.Concat(sup.Element(M + "sup").Descendants(M + "t").Select(t => t.Value)));
+        }
+
+        [Theory]
+        [InlineData(@"f(x)=2x+1")]
+        [InlineData(@"(n+1)^{2}+3(n+1)")]
+        [InlineData(@"B(1;18)")]
+        [InlineData(@"P(X\geq 1)=1-P(X=0)")]
+        public void Parenthese_autour_d_un_contenu_simple_reste_du_texte(string latex)
+        {
+            var x = LatexToOmml.Convert(latex);
+            Assert.Empty(x.Descendants(M + "d"));
+            Assert.Contains("(", AllText(x));
+        }
+
+        [Fact]
+        public void Parentheses_imbriquees_et_groupes()
+        {
+            // la paire externe entoure une fraction → m:d ; la paire interne (x) reste du texte
+            var x = LatexToOmml.Convert(@"g(\frac{f(x)}{2})");
+            var d = Assert.Single(x.Elements(M + "d"));
+            Assert.Contains("f(x)", AllText(d));
+            // parenthèse ouvrante sans fermante : texte, pas d'exception
+            Assert.Contains("(", AllText(LatexToOmml.Convert(@"(\frac{1}{2}")));
+        }
     }
 }
