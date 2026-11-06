@@ -6,10 +6,12 @@
  * jour sur les 30 derniers jours, pour la section « Formules converties » de
  * /admin/stats.html.
  *
- * Stratégie (même pattern que reports/list.js) :
- *   1. LIST tous les objets sous usage/ (API REST R2, paginé).
- *   2. Pour chaque .json, GET via binding R2 → additionne `count`.
- *   3. Réponse mise en cache 60 sec côté CF edge.
+ * Stratégie (ADR 2026-11-06-Fix-admin-usage-counter-metadata) :
+ *   1. LIST des 30 préfixes usage/<date>/ EN PARALLÈLE, avec
+ *      include: ['customMetadata'] : le `count` se lit dans le listing.
+ *   2. Repli GET seulement pour les objets sans customMetadata.count (écrits
+ *      avant le correctif ; ils sortent de la fenêtre en 30 jours).
+ *   3. Réponse mise en cache 5 min côté CF edge.
  *
  * Auth : middleware /admin/_middleware.js gère le Basic Auth en amont.
  *
@@ -18,11 +20,11 @@
 
 const CACHE_SECONDS = 300;   // 5 min : réduit la fréquence de recalcul (cf. incident 429)
 const WINDOW_DAYS = 30;
-// Plafond de lectures d'objets par calcul, pour rester sous la limite de
-// sous-requêtes du worker (1000/invocation). Au-delà, on plafonne et on
-// signale `truncated` (le total est alors sous-évalué — le vrai fix = agrégation,
-// cf. dette notée pour la migration Analytics Engine).
-const MAX_OBJECT_READS = 800;
+// Plafond des lectures GET de REPLI (objets sans customMetadata.count, écrits
+// avant le 2026-11-06), pour rester sous la limite de sous-requêtes du worker
+// (1000/invocation). Les objets récents ne coûtent aucune lecture : le compte
+// est dans le listing. `truncated` ne signale plus que ce repli plafonné.
+const MAX_FALLBACK_READS = 800;
 
 export async function onRequestGet({ env, request }) {
   // Depuis l'incident 429 (2026-08-16) on n'utilise PLUS l'API REST
@@ -57,43 +59,46 @@ async function handleUsage({ env, cache, cacheKey, force }) {
   }
 
   // Listing via le BINDING R2 (env.REPORTS_BUCKET.list), PAS l'API REST
-  // api.cloudflare.com : le binding n'est pas soumis à la rate-limit compte qui
-  // a causé l'incident 429 du 2026-08-16. On ne parcourt que les préfixes des
-  // 30 derniers jours (usage/<date>/) — la fenêtre affichée — et on borne le
-  // nombre de lectures d'objets à MAX_OBJECT_READS pour rester sous le plafond
-  // de sous-requêtes du worker.
+  // api.cloudflare.com (rate-limit compte, incident 429 du 2026-08-16). Les 30
+  // préfixes de la fenêtre sont listés EN PARALLÈLE, métadonnées incluses : le
+  // `count` posé par /api/v1/usage se lit sans ouvrir l'objet.
   const windowDates = lastNDates(WINDOW_DAYS);   // ["YYYY-MM-DD", ...] ASC
   const byDate = new Map();
   let batches = 0;
   let truncated = false;
+  const add = (date, count) => {
+    if (!Number.isFinite(count) || count <= 0) return;
+    batches += 1;
+    byDate.set(date, (byDate.get(date) || 0) + count);
+  };
 
   try {
-    // 1) Collecte des clés de la fenêtre (borne dure MAX_OBJECT_READS).
-    const keysByDate = [];
-    for (const date of windowDates) {
+    // 1) Listing parallèle ; compte lu dans customMetadata, sinon repli.
+    const fallback = [];   // anciens objets sans métadonnées
+    await Promise.all(windowDates.map(async (date) => {
       let cursor;
       do {
-        const listing = await env.REPORTS_BUCKET.list({ prefix: `usage/${date}/`, cursor, limit: 1000 });
+        const listing = await env.REPORTS_BUCKET.list({
+          prefix: `usage/${date}/`, cursor, limit: 1000, include: ['customMetadata'],
+        });
         for (const obj of listing.objects) {
           if (!obj.key.endsWith('.json')) continue;
-          if (keysByDate.length >= MAX_OBJECT_READS) { truncated = true; break; }
-          keysByDate.push({ key: obj.key, date });
+          const meta = obj.customMetadata && obj.customMetadata.count;
+          if (meta !== undefined) add(date, Number(meta));
+          else fallback.push({ key: obj.key, date });
         }
-        cursor = (!truncated && listing.truncated) ? listing.cursor : undefined;
+        cursor = listing.truncated ? listing.cursor : undefined;
       } while (cursor);
-      if (truncated) break;
-    }
+    }));
 
-    // 2) Lecture concurrente des `count` (objets illisibles ignorés).
-    await Promise.all(keysByDate.map(async ({ key, date }) => {
+    // 2) Repli : lecture des anciens objets (borne dure MAX_FALLBACK_READS).
+    if (fallback.length > MAX_FALLBACK_READS) truncated = true;
+    await Promise.all(fallback.slice(0, MAX_FALLBACK_READS).map(async ({ key, date }) => {
       try {
         const r2obj = await env.REPORTS_BUCKET.get(key);
         if (!r2obj) return;
         const data = JSON.parse(await r2obj.text());
-        const count = Number(data.count);
-        if (!Number.isFinite(count) || count <= 0) return;
-        batches += 1;
-        byDate.set(date, (byDate.get(date) || 0) + count);
+        add(date, Number(data.count));
       } catch { /* objet illisible : ignoré */ }
     }));
   } catch (e) {
@@ -101,7 +106,7 @@ async function handleUsage({ env, cache, cacheKey, force }) {
     return jsonError(`Agrégation R2 échouée : ${e.message}`, 502);
   }
   if (truncated) {
-    console.warn(`[usage] lecture plafonnée à ${MAX_OBJECT_READS} objets sur la fenêtre — total sous-évalué (dette : agrégation).`);
+    console.warn(`[usage] repli plafonné à ${MAX_FALLBACK_READS} anciens objets — total sous-évalué jusqu'à leur sortie de la fenêtre.`);
   }
 
   const byDay = fillMissingDays(byDate, WINDOW_DAYS);

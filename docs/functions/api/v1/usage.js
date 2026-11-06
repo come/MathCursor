@@ -118,6 +118,9 @@ export async function onRequestPost({ request, env }) {
   try {
     await env.REPORTS_BUCKET.put(key, JSON.stringify(batch, null, 2), {
       httpMetadata: { contentType: 'application/json' },
+      // Le compte est aussi en métadonnées : /admin/api/usage le lit dans le
+      // listing, sans ouvrir l'objet. ADR 2026-11-06-Fix-admin-usage-counter-metadata.
+      customMetadata: { count: String(count), version },
     });
   } catch (err) {
     return jsonResponse({ ok: false, error: 'storage_failed', detail: String(err).slice(0, 500) }, 500);

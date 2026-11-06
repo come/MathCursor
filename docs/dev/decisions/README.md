@@ -20,6 +20,7 @@ Format et conventions : voir
 ## Index chronologique (plus récent en haut)
 
 ### 2026-11-06
+- `[molle]` Fix — [Compteur d'usage de l'admin : compte lu dans les métadonnées R2](2026-11-06-Fix-admin-usage-counter-metadata.md) — `/api/v1/usage` pose `count` en `customMetadata` ; `/admin/api/usage` liste les 30 jours en parallèle avec `include: ['customMetadata']`, sans ouvrir les objets (≈30 appels au lieu de ~830), plus de plafond à 800 (total exact) ; repli `get` pour les anciens objets. Analytics Engine et totaux journaliers écartés.
 - `[molle]` Feat — [Parenthèses extensibles autour d'un contenu haut](2026-11-06-Feat-stretchy-parens-around-tall-content.md) — dans `LatexToOmml`, une paire `( … )` qui entoure une fraction, racine, somme, matrice ou lim devient `<m:d>` (s'étire dans Word), de même pour les accolades d'ensemble `\{ … \}` ; contenu simple inchangé ; exposant attaché au délimiteur. Correction dans le moteur et « toutes les paires » écartées.
 - `[molle]` Feat — [Style des mots-clés (italique / droit) à côté de la police math](2026-11-06-Feat-upright-keywords-style.md) — liste « Style math » sous « Police math », italique par défaut, réglage global (`math_style`), prochaines conversions seulement ; `LatexToOmml` émet `m:sty p` sur `\mathrm`/`\operatorname`/`\text`/fonctions/`\lim` si demandé, le walker pose `Font.Italic = 0` (POC validé). Bouton par document, rétroactif et droit par défaut écartés.
 
