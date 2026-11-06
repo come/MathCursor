@@ -121,7 +121,7 @@ pub fn render(n: &Node, cu: &Culture) -> String {
                 .iter()
                 .map(|x| render(x, cu))
                 .collect::<Vec<_>>()
-                .join(",")
+                .join(n.sep.as_deref().unwrap_or(","))
         ),
         NType::Set => format!(
             "\\{{{}\\}}",
@@ -131,7 +131,7 @@ pub fn render(n: &Node, cu: &Culture) -> String {
                 .iter()
                 .map(|x| render(x, cu))
                 .collect::<Vec<_>>()
-                .join(",")
+                .join(n.sep.as_deref().unwrap_or(","))
         ),
         NType::Paren => format!(
             "{}{}{}",

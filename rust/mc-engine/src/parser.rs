@@ -108,6 +108,20 @@ fn match_brace(toks: &[Token], i: usize) -> i64 {
 }
 
 fn comma_segs(toks: &[Token], a: usize, b: usize) -> Option<Vec<(usize, usize)>> {
+    sep_segs(toks, a, b, ",")
+}
+
+/// Point-virgule de la culture (FR « ; ») comme séparateur d'éléments, seulement si la
+/// culture ne sépare pas déjà par la virgule. ADR 2026-11-03-Feat-semicolon-points-and-sets.
+fn semi_sep(cu: &Culture) -> Option<&str> {
+    if cu.interval_sep != "," {
+        Some(cu.interval_sep.as_str())
+    } else {
+        None
+    }
+}
+
+fn sep_segs(toks: &[Token], a: usize, b: usize, sep: &str) -> Option<Vec<(usize, usize)>> {
     let mut segs: Vec<(usize, usize)> = Vec::new();
     let mut depth = 0i32;
     let mut start = a;
@@ -116,7 +130,7 @@ fn comma_segs(toks: &[Token], a: usize, b: usize) -> Option<Vec<(usize, usize)>>
         match t.kind.as_str() {
             "lparen" | "lbrace" => depth += 1,
             "rparen" | "rbrace" => depth -= 1,
-            "sep" if depth == 0 && t.sym.as_deref() == Some(",") => {
+            "sep" if depth == 0 && t.sym.as_deref() == Some(sep) => {
                 segs.push((start, k));
                 start = k + 1;
             }
@@ -269,7 +283,18 @@ impl<'a> Forest<'a> {
 
         // ( E )
         if head.kind == "lparen" && match_close(toks, i) == (j - 1) as i64 {
-            let tuple_segs = comma_segs(toks, i + 1, j - 1);
+            let mut tuple_segs = comma_segs(toks, i + 1, j - 1);
+            let mut tuple_sep: Option<String> = None;
+            if tuple_segs.is_none() && toks[i].point_open {
+                if let Some(semi) = semi_sep(cu) {
+                    if let Some(ps) = sep_segs(toks, i + 1, j - 1, semi) {
+                        if ps.len() == 2 || ps.len() == 3 {
+                            tuple_segs = Some(ps);
+                            tuple_sep = Some(semi.to_string());
+                        }
+                    }
+                }
+            }
             if let Some(segs) = &tuple_segs {
                 let tlists: Vec<Vec<Node>> =
                     segs.iter().map(|(a, b)| self.parse_span(*a, *b)).collect();
@@ -281,7 +306,12 @@ impl<'a> Forest<'a> {
                             g
                         })
                         .collect();
-                    outl.push(Node { ntype: NType::Tuple, parts: Some(parts), ..Default::default() });
+                    outl.push(Node {
+                        ntype: NType::Tuple,
+                        parts: Some(parts),
+                        sep: tuple_sep.clone(),
+                        ..Default::default()
+                    });
                 }
             } else {
                 let interior = if let Some(f) = og {
@@ -306,10 +336,12 @@ impl<'a> Forest<'a> {
                     }
                 }
             }
-            let do_matrices = match &tuple_segs {
-                None => true,
-                Some(segs) => !is_repere(toks, segs),
-            };
+            // point B(1;18) : lecture unique, les matrices se taisent (comme le repère)
+            let do_matrices = tuple_sep.is_none()
+                && match &tuple_segs {
+                    None => true,
+                    Some(segs) => !is_repere(toks, segs),
+                };
             if do_matrices {
                 let m = self.matrices(i + 1, j - 1);
                 outl.extend(m);
@@ -386,7 +418,17 @@ impl<'a> Forest<'a> {
 
         // ENSEMBLE { e1, e2, … }
         if head.kind == "lbrace" && match_brace(toks, i) == (j - 1) as i64 {
-            let segs = comma_segs(toks, i + 1, j - 1).unwrap_or_else(|| vec![(i + 1, j - 1)]);
+            let mut set_sep: Option<String> = None;
+            let mut segs = comma_segs(toks, i + 1, j - 1);
+            if segs.is_none() {
+                if let Some(semi) = semi_sep(cu) {
+                    if let Some(ss) = sep_segs(toks, i + 1, j - 1, semi) {
+                        segs = Some(ss);
+                        set_sep = Some(semi.to_string());
+                    }
+                }
+            }
+            let segs = segs.unwrap_or_else(|| vec![(i + 1, j - 1)]);
             let lists: Vec<Vec<Node>> = segs.iter().map(|(a, b)| self.parse_span(*a, *b)).collect();
             for combo in cartesian(&lists) {
                 let parts: Vec<Node> = combo
@@ -396,7 +438,7 @@ impl<'a> Forest<'a> {
                         g
                     })
                     .collect();
-                outl.push(Node { ntype: NType::Set, parts: Some(parts), ..Default::default() });
+                outl.push(Node { ntype: NType::Set, parts: Some(parts), sep: set_sep.clone(), ..Default::default() });
             }
         }
 

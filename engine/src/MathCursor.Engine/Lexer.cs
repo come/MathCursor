@@ -498,7 +498,23 @@ internal static class Lexer
             if (ranked) t.Ranked = true;
             outp.Add(t);
         }
+        MarkPointOpens(outp);
         return outp;
+    }
+
+    // « ( » collée à une lettre MAJUSCULE seule (via la jonction implicite) : ouvre peut-être
+    // des coordonnées de point B(1;18). Marqué ici car la segmentation coupe à la jonction
+    // et le parseur ne voit plus la lettre. ADR 2026-11-03-Feat-semicolon-points-and-sets.
+    private static void MarkPointOpens(List<Token> toks)
+    {
+        for (int k = 2; k < toks.Count; k++)
+        {
+            var p = toks[k]; var j = toks[k - 1]; var a = toks[k - 2];
+            if (p.Kind == "lparen" && !p.SpaceBefore && j.Kind == "infix" && j.Implicit
+                && a.Kind == "atom" && a.Syms == null && !a.Num
+                && a.Sym is { Length: 1 } s && s[0] >= 'A' && s[0] <= 'Z')
+                p.PointOpen = true;
+        }
     }
 
     private static int PopCount(int m) { int c = 0; while (m != 0) { c += m & 1; m >>= 1; } return c; }

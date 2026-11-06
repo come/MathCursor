@@ -811,7 +811,33 @@ fn juxtapose(toks: Vec<Token>, physchem: bool) -> Vec<Token> {
         t.ranked = ranked;
         out.push(t);
     }
+    mark_point_opens(&mut out);
     out
+}
+
+/// « ( » collée à une lettre MAJUSCULE seule (via la jonction implicite) : ouvre peut-être
+/// des coordonnées de point B(1;18). Marqué ici car la segmentation coupe à la jonction
+/// et le parseur ne voit plus la lettre. ADR 2026-11-03-Feat-semicolon-points-and-sets.
+fn mark_point_opens(toks: &mut [Token]) {
+    for k in 2..toks.len() {
+        let hit = {
+            let (p, j, a) = (&toks[k], &toks[k - 1], &toks[k - 2]);
+            p.kind == "lparen"
+                && !p.space_before
+                && j.kind == "infix"
+                && j.implicit
+                && a.kind == "atom"
+                && a.syms.is_none()
+                && !a.num
+                && a.sym.as_deref().map_or(false, |s| {
+                    let mut it = s.chars();
+                    matches!((it.next(), it.next()), (Some(c), None) if c.is_ascii_uppercase())
+                })
+        };
+        if hit {
+            toks[k].point_open = true;
+        }
+    }
 }
 
 fn lex(

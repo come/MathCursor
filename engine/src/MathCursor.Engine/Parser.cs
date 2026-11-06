@@ -143,7 +143,13 @@ internal sealed class Forest
     }
 
     // découpe [a,b) aux virgules de profondeur 0 → spans des éléments. null si aucune.
-    private List<(int A, int B)>? CommaSegs(int a, int b)
+    private List<(int A, int B)>? CommaSegs(int a, int b) => SepSegs(a, b, ",");
+
+    // Point-virgule de la culture (FR « ; ») comme séparateur d'éléments, seulement si la
+    // culture ne sépare pas déjà par la virgule. ADR 2026-11-03-Feat-semicolon-points-and-sets.
+    private string? SemiSep => _culture.IntervalSep != "," ? _culture.IntervalSep : null;
+
+    private List<(int A, int B)>? SepSegs(int a, int b, string sep)
     {
         var segs = new List<(int, int)>();
         int depth = 0, start = a;
@@ -152,7 +158,7 @@ internal sealed class Forest
             var t = _toks[k];
             if (t.Kind == "lparen" || t.Kind == "lbrace") depth++;
             else if (t.Kind == "rparen" || t.Kind == "rbrace") depth--;
-            else if (depth == 0 && t.Kind == "sep" && t.Sym == ",") { segs.Add((start, k)); start = k + 1; }
+            else if (depth == 0 && t.Kind == "sep" && t.Sym == sep) { segs.Add((start, k)); start = k + 1; }
         }
         segs.Add((start, b));
         return segs.Count >= 2 ? segs : null;
@@ -229,6 +235,10 @@ internal sealed class Forest
             // virgules ne parse pas d'un bloc, et la liste nue y ferait un
             // doublon SANS parenthèses.
             var tupleSegs = CommaSegs(i + 1, j - 1);
+            string? tupleSep = null;
+            if (tupleSegs == null && SemiSep is { } semi && _toks[i].PointOpen
+                && SepSegs(i + 1, j - 1, semi) is { Count: 2 or 3 } pointSegs)
+            { tupleSegs = pointSegs; tupleSep = semi; }
             if (tupleSegs != null)
             {
                 var tlists = new List<List<Node>>();
@@ -237,7 +247,7 @@ internal sealed class Forest
                 {
                     var parts = new List<Node>();
                     foreach (var e in combo) { var g = e.Clone(); g.Grouped = true; parts.Add(g); }
-                    outl.Add(new Node { Type = "tuple", Parts = parts });
+                    outl.Add(new Node { Type = "tuple", Parts = parts, Sep = tupleSep });
                 }
             }
             else
@@ -257,7 +267,8 @@ internal sealed class Forest
             // REPÈRE (O, ⃗ı, ⃗ȷ) : pattern matché → les lectures matrices se
             // taisent, le tuple reste seul dans la fenêtre → AUTO, à toute
             // profondeur d'imbrication.
-            if (tupleSegs == null || !IsRepere(tupleSegs))
+            // point B(1;18) : lecture unique, les matrices se taisent (comme le repère)
+            if (tupleSep == null && (tupleSegs == null || !IsRepere(tupleSegs)))
                 foreach (var m in Matrices(i + 1, j - 1)) outl.Add(m);
         }
 
@@ -296,14 +307,18 @@ internal sealed class Forest
         // ENSEMBLE en extension : { e1, e2, … }
         if (head.Kind == "lbrace" && MatchBrace(i) == j - 1)
         {
-            var segs = CommaSegs(i + 1, j - 1) ?? new List<(int, int)> { (i + 1, j - 1) };
+            string? setSep = null;
+            var segs = CommaSegs(i + 1, j - 1);
+            if (segs == null && SemiSep is { } semi && SepSegs(i + 1, j - 1, semi) is { } semiSegs)
+            { segs = semiSegs; setSep = semi; }
+            segs ??= new List<(int, int)> { (i + 1, j - 1) };
             var lists = new List<List<Node>>();
             foreach (var (a, b) in segs) lists.Add(ParseSpan(a, b));
             foreach (var combo in Cartesian(lists))
             {
                 var parts = new List<Node>();
                 foreach (var e in combo) { var g = e.Clone(); g.Grouped = true; parts.Add(g); }
-                outl.Add(new Node { Type = "set", Parts = parts });
+                outl.Add(new Node { Type = "set", Parts = parts, Sep = setSep });
             }
         }
 

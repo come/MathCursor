@@ -281,12 +281,12 @@ fn sm(n: &Node, cu: &Culture) -> String {
         }
         NType::Tuple => {
             let parts: Vec<String> = n.parts.as_ref().unwrap().iter().map(|x| sm(x, cu)).collect();
-            format!("left ( {} right )", parts.join(" , "))
+            format!("left ( {} right )", parts.join(&format!(" {} ", n.sep.as_deref().unwrap_or(","))))
         }
         NType::List => n.parts.as_ref().unwrap().iter().map(|x| sm(x, cu)).collect::<Vec<_>>().join(" , "),
         NType::Set => {
             let parts: Vec<String> = n.parts.as_ref().unwrap().iter().map(|x| sm(x, cu)).collect();
-            format!("lbrace {} rbrace", parts.join(" , "))
+            format!("lbrace {} rbrace", parts.join(&format!(" {} ", n.sep.as_deref().unwrap_or(","))))
         }
         NType::Interval => {
             let p = n.parts.as_ref().unwrap();

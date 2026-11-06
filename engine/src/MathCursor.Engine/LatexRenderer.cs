@@ -73,9 +73,9 @@ internal static class LatexRenderer
             case "list":
                 return string.Join(",", n.Parts!.Select(x => Render(x, cu)));
             case "tuple": // (e1, e2, …) — virgules et parenthèses CONSERVÉES
-                return "(" + string.Join(",", n.Parts!.Select(x => Render(x, cu))) + ")";
+                return "(" + string.Join(n.Sep ?? ",", n.Parts!.Select(x => Render(x, cu))) + ")";
             case "set":
-                return "\\{" + string.Join(",", n.Parts!.Select(x => Render(x, cu))) + "\\}";
+                return "\\{" + string.Join(n.Sep ?? ",", n.Parts!.Select(x => Render(x, cu))) + "\\}";
             case "paren": // parenthèses/crochets TAPÉS conservés (ADR 2026-06-16)
                 return (n.Lb ?? "(") + Render(n.Parts![0], cu) + (n.Rb ?? ")");
             case "postfix":

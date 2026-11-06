@@ -72,6 +72,7 @@ pub struct Node {
     pub alt: bool,
     pub lb: Option<String>, // interval/paren : délimiteur gauche
     pub rb: Option<String>, // interval/paren : délimiteur droit
+    pub sep: Option<String>, // tuple/set : séparateur tapé (None = « , ») — ADR 2026-11-03-Feat-semicolon-points-and-sets
 }
 
 impl Default for Node {
@@ -94,6 +95,7 @@ impl Default for Node {
             alt: false,
             lb: None,
             rb: None,
+            sep: None,
         }
     }
 }
@@ -126,6 +128,7 @@ pub struct Token {
     pub implicit: bool,
     pub rank: i32, // sep : 0 = "," , 2 = ";"
     pub unit_word: bool,
+    pub point_open: bool, // « ( » collée à une majuscule seule : B(1;18) = point (ADR 2026-11-03)
     pub opens: bool,    // crochet [ ou ] en position d'ouverture (aucune valeur avant) : ]-2;3[
     pub sign_sup: bool, // sup issu d'un postSign (0⁺) : jamais un chapeau orphelin
     pub ranked: bool,   // syms ordonnés par préférence : les suivantes sont des lectures secondaires
@@ -146,6 +149,7 @@ impl Default for Token {
             hard: false,
             implicit: false,
             rank: 0,
+            point_open: false,
             unit_word: false,
             opens: false,
             sign_sup: false,

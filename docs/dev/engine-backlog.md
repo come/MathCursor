@@ -30,6 +30,17 @@ ADR + plan (`/mathcursor-plan`) au moment de l'implémentation.
   normal). Touche l'API Word au revert → POC ruban d'abord. Cf. ADR
   `2026-10-14-Feat-word-subscript-superscript-format` (limites).
 
+- [x] **[adapter VSTO / sérialisation — idée] Option « unités droites »** ✅ Fait 2026-11-06 : liste « Style math » (ADR `2026-11-06-Feat-upright-keywords-style`). à côté de « Police
+  math » dans le ruban (28/10) : `\mathrm`, `\operatorname`, `	ext` sont aujourd'hui rendus
+  en italique dans Word (pas de `m:sty p` dans `LatexToOmml`, l'aperçu WpfMath les montre
+  droits). L'utilisateur trouve l'italique acceptable ; option à cadrer (ADR) si demandée.
+
+- [ ] **[moteur — piste] Découpler écriture/rendu du séparateur décimal** — la
+  virgule collée `d,d` est lue comme décimal en fr (`ppcm(6,4)` → `ppcm(6{,}4)`,
+  `(1,2;3,4)` → vecteur de décimaux au lieu d'une matrice 2×2). Idée : écriture `.`
+  + rendu `,`/`.` selon préférence. Brief exploratoire (non acté, 3 mondes A/B/C +
+  tradeoffs) : [`briefs/2026-07-02-decimal-separator-input-vs-render.md`](briefs/2026-07-02-decimal-separator-input-vs-render.md).
+
 - [x] **[adapter VSTO] Clignotement popup matrice partielle** — ✅ fait 2026-06-30
   (ADR `2026-06-29-Fix-auto-detect-anchor-unclosed-bracket`) : le NER fragmente
   parfois une matrice partielle et ne renvoie que la queue au caret (`c d`),
@@ -88,3 +99,9 @@ ADR + plan (`/mathcursor-plan`) au moment de l'implémentation.
   texte → popup au caret → **rendu KaTeX** de la zone reconnue. Objectif : sentir
   le flow réel (saisie au fil de l'eau, déclenchement, choix dans la popup,
   insertion) plutôt qu'un simple champ « input → output ».
+
+- [x] **Coordonnées d'un point lues comme un vecteur** ✅ Fait 2026-11-03 (avec les ensembles `{1 ; 3}`) — ADR `2026-11-03-Feat-semicolon-points-and-sets`. (cas réel 03/11, exercice
+  de 1re) : `B(1;18)` et `A(1 ; 4)` donnent `B\begin{pmatrix}1 \ 18\end{pmatrix}`.
+  En notation française, une lettre majuscule collée à `(x ; y)` est un point :
+  attendu `B(1\,;\,18)`. Le vecteur colonne reste la lecture de `(1;18)` seul ou
+  après une flèche (`vec u(1;18)`).

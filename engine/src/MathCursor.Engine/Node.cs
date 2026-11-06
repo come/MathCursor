@@ -45,6 +45,7 @@ internal sealed class Node
     public bool Alt;                 // matrix : orientation non-défaut
     public string? Lb;               // interval : crochet gauche
     public string? Rb;               // interval : crochet droit
+    public string? Sep;              // tuple/set : séparateur tapé (null = « , ») — ADR 2026-11-03-Feat-semicolon-points-and-sets
 
     public Node Clone() => new Node
     {
@@ -65,6 +66,7 @@ internal sealed class Node
         Alt = Alt,
         Lb = Lb,
         Rb = Rb,
+        Sep = Sep,
     };
 
     // parts(n) de score.js : matrix → cellules aplaties ; sinon Parts ; sinon vide.
@@ -102,5 +104,6 @@ internal sealed class Token
     public bool Implicit;            // juxtaposition (rendu collé)
     public int Rank;                 // sep : rang (0 = "," , 2 = ";")
     public bool UnitWord;            // atome mot-unité
+    public bool PointOpen;           // « ( » collée à une majuscule seule : B(1;18) = point (ADR 2026-11-03)
     public string? Coh;              // groupe de cohérence (atome ambigu)
 }
