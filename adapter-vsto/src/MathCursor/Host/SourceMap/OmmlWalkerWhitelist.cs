@@ -53,6 +53,15 @@ namespace MathCursor.Host.SourceMap
             return true;
         }
 
+        /// <summary>Vrai si <paramref name="rPr"/> vaut exactement
+        /// <c>&lt;m:rPr&gt;&lt;m:sty m:val="p"/&gt;&lt;/m:rPr&gt;</c>.</summary>
+        internal static bool IsUprightRPr(XElement rPr)
+        {
+            var kids = rPr.Elements().ToList();
+            return kids.Count == 1 && kids[0].Name == M + "sty"
+                && (string)kids[0].Attribute(M + "val") == "p";
+        }
+
         private static bool CheckItem(XElement el, ref string reason)
         {
             if (el.Name.Namespace != M) { reason = "ns étranger <" + el.Name + ">"; return false; }
@@ -61,7 +70,14 @@ namespace MathCursor.Host.SourceMap
             {
                 case "r":
                     foreach (var c in el.Elements())
-                        if (c.Name != M + "t") { reason = "m:r avec <" + c.Name.LocalName + ">"; return false; }
+                    {
+                        if (c.Name == M + "t") continue;
+                        // m:rPr = seulement <m:sty m:val="p"/> (mot-clé droit,
+                        // ADR 2026-11-06-Feat-upright-keywords-style) : le walker
+                        // le pose via Font.Italic = 0.
+                        if (c.Name == M + "rPr" && IsUprightRPr(c)) continue;
+                        reason = "m:r avec <" + c.Name.LocalName + ">"; return false;
+                    }
                     return true;
                 case "f":
                 {

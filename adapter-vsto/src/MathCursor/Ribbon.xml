@@ -141,6 +141,17 @@
                     getItemLabel="OnGetMathFontItemLabel"
                     getSelectedItemIndex="OnGetMathFontSelectedIndex"
                     onAction="OnMathFontSelected" />
+          <!-- Style des mots-clés (cos, lim, symboles chimiques, unités) :
+               Italique (défaut) / Droit. Réglage global, prochaines conversions
+               seulement. Cf. ADR 2026-11-06-Feat-upright-keywords-style. -->
+          <dropDown id="MathStyleDropDown"
+                    getLabel="OnGetMathStyleLabel"
+                    getScreentip="OnGetMathStyleScreentip"
+                    getItemCount="OnGetMathStyleItemCount"
+                    getItemID="OnGetMathStyleItemId"
+                    getItemLabel="OnGetMathStyleItemLabel"
+                    getSelectedItemIndex="OnGetMathStyleSelectedIndex"
+                    onAction="OnMathStyleSelected" />
           <button id="SettingsButton"
                   getLabel="OnGetSettingsButtonLabel"
                   getScreentip="OnGetSettingsButtonScreentip"

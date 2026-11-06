@@ -81,7 +81,11 @@ namespace MathCursor.Host
             int absStart, int absEnd, string latex, string source)
         {
             System.Xml.Linq.XElement oMathEl;
-            try { oMathEl = MathCursor.Serialization.LatexToOmml.Convert(latex); }
+            try
+            {
+                bool upright = Settings.SettingsStore.Current?.UprightKeywords == true;
+                oMathEl = MathCursor.Serialization.LatexToOmml.Convert(latex, upright);
+            }
             catch (Exception ex) { _log("insert_l2o_error: " + ex.Message); return (absStart, absEnd, null); }
             return InsertCore(absStart, absEnd, oMathEl, latex, source, blockType: null);
         }

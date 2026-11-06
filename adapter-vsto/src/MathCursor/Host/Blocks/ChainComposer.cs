@@ -181,7 +181,9 @@ namespace MathCursor.Host.Blocks
         private static void Graft(XElement e, string latex)
         {
             if (string.IsNullOrEmpty(latex)) return;
-            foreach (var el in LatexToOmml.Convert(latex).Elements())
+            // Style des mots-clés (ADR 2026-11-06-Feat-upright-keywords-style).
+            bool upright = Settings.SettingsStore.Current?.UprightKeywords == true;
+            foreach (var el in LatexToOmml.Convert(latex, upright).Elements())
                 e.Add(el);
         }
 

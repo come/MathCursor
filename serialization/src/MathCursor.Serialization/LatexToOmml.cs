@@ -40,14 +40,27 @@ namespace MathCursor.Serialization
             "http://schemas.openxmlformats.org/officeDocument/2006/math";
 
         /// <summary>Convertit un LaTeX en élément <c>&lt;m:oMath&gt;</c>.</summary>
-        public static XElement Convert(string latex)
+        public static XElement Convert(string latex) => Convert(latex, uprightKeywords: false);
+
+        /// <summary>Convertit un LaTeX en élément <c>&lt;m:oMath&gt;</c>.
+        /// <paramref name="uprightKeywords"/> : les mots-clés (<c>\mathrm</c>,
+        /// <c>\operatorname</c>, <c>\text</c>, fonctions <c>\sin</c>… et
+        /// <c>\lim</c>…) portent <c>&lt;m:sty m:val="p"/&gt;</c> (droit). Faux =
+        /// sortie inchangée (italique Word). ADR 2026-11-06-Feat-upright-keywords-style.</summary>
+        public static XElement Convert(string latex, bool uprightKeywords)
         {
             var oMath = new XElement(M + "oMath");
             if (!string.IsNullOrEmpty(latex))
             {
-                int i = 0;
-                foreach (var el in ParseSeq(latex, ref i, stopAtBrace: false))
-                    oMath.Add(el);
+                bool saved = _upright;
+                _upright = uprightKeywords;
+                try
+                {
+                    int i = 0;
+                    foreach (var el in ParseSeq(latex, ref i, stopAtBrace: false))
+                        oMath.Add(el);
+                }
+                finally { _upright = saved; }
             }
             return oMath;
         }
@@ -55,6 +68,36 @@ namespace MathCursor.Serialization
         /// <summary>Sérialise l'<c>&lt;m:oMath&gt;</c> en string (tests/debug).</summary>
         public static string ConvertToString(string latex)
             => Convert(latex).ToString(SaveOptions.DisableFormatting);
+
+        /// <summary>Idem, mots-clés droits ou non (tests/debug).</summary>
+        public static string ConvertToString(string latex, bool uprightKeywords)
+            => Convert(latex, uprightKeywords).ToString(SaveOptions.DisableFormatting);
+
+        // Mode « mots-clés droits » de la conversion EN COURS (fil courant :
+        // la conversion est récursive et statique, pas d'état partagé entre fils).
+        [ThreadStatic] private static bool _upright;
+
+        // Noms de fonctions rendus droits en mode _upright (mêmes clés que la
+        // fin de la table Symbols).
+        private static readonly HashSet<string> FunctionNames =
+            new HashSet<string> { "sin", "cos", "tan", "ln", "log", "exp" };
+
+        // Run d'un mot-clé : droit si _upright, sinon run ordinaire.
+        private static XElement KeywordRun(string t)
+        {
+            var r = Run(t);
+            if (_upright) MarkUpright(r);
+            return r;
+        }
+
+        // Pose <m:rPr><m:sty m:val="p"/></m:rPr> sur tous les runs de l'arbre.
+        private static void MarkUpright(XElement el)
+        {
+            foreach (var r in el.DescendantsAndSelf(M + "r"))
+                if (r.Element(M + "rPr") == null)
+                    r.AddFirst(new XElement(M + "rPr",
+                        new XElement(M + "sty", new XAttribute(M + "val", "p"))));
+        }
 
         // ── Parsing récursif : LaTeX → liste d'éléments OMML ──────────────
         // Émet une séquence de runs (<m:r>) et de structures (<m:f>, <m:rad>,
@@ -243,7 +286,10 @@ namespace MathCursor.Serialization
                     // Parse le contenu comme math (préserve \cdot, exposants… des unités
                     // composées \mathrm{m\cdot s^{-1}}) plutôt que de le dumper en texte brut.
                     flush();
-                    outEls.AddRange(ParseFragment(arg));
+                    var frag = ParseFragment(arg);
+                    if (_upright && (cmd == "mathrm" || cmd == "operatorname" || cmd == "text"))
+                        foreach (var el in frag) MarkUpright(el);
+                    outEls.AddRange(frag);
                     return null;
                 }
                 case "lim": case "limsup": case "liminf":
@@ -325,6 +371,14 @@ namespace MathCursor.Serialization
                     text.Append('¬'); return null;
                 }
                 default:
+                    // Fonction en mode mots-clés droits : run propre, droit.
+                    if (_upright && FunctionNames.Contains(cmd))
+                    {
+                        flush();
+                        outEls.Add(KeywordRun(cmd));
+                        if (i < s.Length && s[i] == ' ') i++;
+                        return null;
+                    }
                     // Symbole littéral (grec, opérateur, relation, fonction trig).
                     if (Symbols.TryGetValue(cmd, out var rep)) text.Append(rep);
                     else text.Append(cmd); // inconnu : nom brut
@@ -348,10 +402,10 @@ namespace MathCursor.Serialization
                 var sub = ReadArg(s, ref i);
                 fName = new XElement(M + "fName",
                     new XElement(M + "limLow",
-                        new XElement(M + "e", Run(name)),
+                        new XElement(M + "e", KeywordRun(name)),
                         new XElement(M + "lim", ParseFragment(sub))));
             }
-            else fName = new XElement(M + "fName", Run(name));
+            else fName = new XElement(M + "fName", KeywordRun(name));
             // opérande = reste jusqu'à fin (le moteur a déjà scopé le corps).
             var bodyEls = ParseSeq(s, ref i, stopAtBrace: true);
             return new XElement(M + "func", fName, new XElement(M + "e", bodyEls));

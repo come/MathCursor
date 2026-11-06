@@ -404,5 +404,63 @@ namespace MathCursor.Serialization.Tests
         [Fact]
         public void Unknown_command_degrades_to_raw_name()
             => Assert.Contains("zzunknown", AllText(LatexToOmml.Convert(@"\zzunknown x")));
+
+        // ── Mots-clés droits (ADR 2026-11-06-Feat-upright-keywords-style) ──
+
+        private static bool IsUpright(XElement r)
+            => r.Element(M + "rPr")?.Element(M + "sty")?.Attribute(M + "val")?.Value == "p";
+
+        private static XElement RunWith(XElement omath, string text)
+            => omath.Descendants(M + "r").First(r => string.Concat(r.Elements(M + "t").Select(t => t.Value)) == text);
+
+        [Theory]
+        [InlineData(@"\cos(x)=\frac{1}{2}")]
+        [InlineData(@"\mathrm{MnO}_{4}^{-}+8\mathrm{H}^{+}")]
+        [InlineData(@"\lim_{x\to +\infty } f(x)=2")]
+        [InlineData(@"5\,\mathrm{cm}^{3}")]
+        public void Italique_par_defaut_aucun_rPr(string latex)
+        {
+            Assert.Empty(LatexToOmml.Convert(latex).Descendants(M + "rPr"));
+            Assert.Equal(LatexToOmml.ConvertToString(latex), LatexToOmml.ConvertToString(latex, false));
+        }
+
+        [Fact]
+        public void Droit_fonction_trig_run_propre_droit_variable_italique()
+        {
+            var x = LatexToOmml.Convert(@"\cos(x)=\frac{1}{2}", uprightKeywords: true);
+            Assert.True(IsUpright(RunWith(x, "cos")));
+            Assert.Equal("cos(x)=12", AllText(x));
+            Assert.All(x.Descendants(M + "r").Where(r => AllRunText(r) != "cos"), r => Assert.False(IsUpright(r)));
+        }
+
+        [Fact]
+        public void Droit_mathrm_chimie_et_unites()
+        {
+            var x = LatexToOmml.Convert(@"\mathrm{Mn}\mathrm{O}_{4}^{-}+5\,\mathrm{cm}", uprightKeywords: true);
+            Assert.True(IsUpright(RunWith(x, "Mn")));
+            Assert.True(IsUpright(RunWith(x, "O")));
+            Assert.True(IsUpright(RunWith(x, "cm")));
+            // l'indice 4 et la charge ne viennent pas de \mathrm : non marqués
+            Assert.False(IsUpright(RunWith(x, "4")));
+        }
+
+        [Fact]
+        public void Droit_lim_nom_droit_borne_italique()
+        {
+            var x = LatexToOmml.Convert(@"\lim_{x\to 1} f(x)", uprightKeywords: true);
+            var fName = Assert.Single(x.Descendants(M + "fName"));
+            Assert.True(IsUpright(fName.Descendants(M + "r").First()));
+            Assert.False(IsUpright(RunWith(x, "x→1")));
+        }
+
+        [Fact]
+        public void Droit_ne_fuit_pas_sur_la_conversion_suivante()
+        {
+            LatexToOmml.Convert(@"\cos x", uprightKeywords: true);
+            Assert.Empty(LatexToOmml.Convert(@"\cos x").Descendants(M + "rPr"));
+        }
+
+        private static string AllRunText(XElement r)
+            => string.Concat(r.Elements(M + "t").Select(t => t.Value));
     }
 }

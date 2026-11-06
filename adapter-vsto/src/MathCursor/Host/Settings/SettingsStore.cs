@@ -106,6 +106,9 @@ namespace MathCursor.Host.Settings
                 sb.Append(",\"math_font\":\"").Append(s.MathFont).Append('"');
             if (s.CurveStyle == Curves.CurveStyle.Hand)
                 sb.Append(",\"curve_style\":\"hand\"");
+            // Italique (défaut) = clé absente ; seul « upright » est écrit.
+            if (s.UprightKeywords)
+                sb.Append(",\"math_style\":\"upright\"");
             sb.Append('}');
             return sb.ToString();
         }
@@ -148,6 +151,9 @@ namespace MathCursor.Host.Settings
 
             // Clé absente → style propre (ADR 2026-10-31-Feat-insert-curves).
             if (ExtractString(json, "curve_style") == "hand") s.CurveStyle = Curves.CurveStyle.Hand;
+
+            // Clé absente → italique (ADR 2026-11-06-Feat-upright-keywords-style).
+            if (ExtractString(json, "math_style") == "upright") s.UprightKeywords = true;
 
             return s;
         }

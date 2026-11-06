@@ -335,6 +335,34 @@ namespace MathCursor
             catch (Exception ex) { LogDebug("mathfont_selected_error: " + ex.Message); }
         }
 
+        // ── Style math (mots-clés italique / droit) ─────────────────────
+        // ADR 2026-11-06-Feat-upright-keywords-style : 0 = Italique (défaut),
+        // 1 = Droit. Réglage global, prochaines conversions seulement.
+        public string OnGetMathStyleLabel(IRibbonControl control) => Strings.MathStyleLabel;
+        public string OnGetMathStyleScreentip(IRibbonControl control) => Strings.MathStyleScreentip;
+        public int OnGetMathStyleItemCount(IRibbonControl control) => 2;
+        public string OnGetMathStyleItemId(IRibbonControl control, int index) => "mathstyle_" + index;
+        public string OnGetMathStyleItemLabel(IRibbonControl control, int index)
+            => index == 1 ? Strings.MathStyleUpright : Strings.MathStyleItalic;
+
+        public int OnGetMathStyleSelectedIndex(IRibbonControl control)
+        {
+            try { return Host.Settings.SettingsStore.Current.UprightKeywords ? 1 : 0; }
+            catch { return 0; }
+        }
+
+        public void OnMathStyleSelected(IRibbonControl control, string itemId, int index)
+        {
+            try
+            {
+                var s = Host.Settings.SettingsStore.Current.Clone();
+                s.UprightKeywords = index == 1;
+                Host.Settings.SettingsStore.Save(s);
+                LogDebug("mathstyle_selected " + (s.UprightKeywords ? "upright" : "italic"));
+            }
+            catch (Exception ex) { LogDebug("mathstyle_selected_error: " + ex.Message); }
+        }
+
         public void OnReportIssueClicked(IRibbonControl control)
         {
             try

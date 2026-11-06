@@ -59,12 +59,16 @@ namespace MathCursor.Tests.SourceMap
                 foreach (var latex in cands)
                 {
                     if (string.IsNullOrEmpty(latex) || !seen.Add(latex)) continue;
-                    XElement oMath;
-                    try { oMath = MathCursor.Serialization.LatexToOmml.Convert(latex); }
-                    catch (Exception ex) { fails.Add($"✗ \"{latex}\" — LatexToOmml: {ex.Message}"); continue; }
-                    checkedCount++;
-                    if (!OmmlWalkerWhitelist.IsSupported(oMath, out string why))
-                        fails.Add($"✗ \"{latex}\" — {why}");
+                    // italique (défaut) ET mots-clés droits (ADR 2026-11-06-Feat-upright-keywords-style)
+                    foreach (bool upright in new[] { false, true })
+                    {
+                        XElement oMath;
+                        try { oMath = MathCursor.Serialization.LatexToOmml.Convert(latex, upright); }
+                        catch (Exception ex) { fails.Add($"✗ \"{latex}\" — LatexToOmml: {ex.Message}"); continue; }
+                        checkedCount++;
+                        if (!OmmlWalkerWhitelist.IsSupported(oMath, out string why))
+                            fails.Add($"✗ \"{latex}\" (droit={upright}) — {why}");
+                    }
                 }
             }
 
@@ -108,6 +112,23 @@ namespace MathCursor.Tests.SourceMap
                     new XElement(m + "borderBoxPr"),
                     new XElement(m + "e", Run("x"))));
             Assert.False(OmmlWalkerWhitelist.IsSupported(oMath, out _));
+        }
+
+        [Fact]
+        public void RunDroit_EstConstructible_AutreRPr_EstRefuse()
+        {
+            XNamespace m = M;
+            var droit = new XElement(m + "oMath",
+                new XElement(m + "r",
+                    new XElement(m + "rPr", new XElement(m + "sty", new XAttribute(m + "val", "p"))),
+                    new XElement(m + "t", "cos")));
+            Assert.True(OmmlWalkerWhitelist.IsSupported(droit, out string why), why);
+
+            var gras = new XElement(m + "oMath",
+                new XElement(m + "r",
+                    new XElement(m + "rPr", new XElement(m + "sty", new XAttribute(m + "val", "b"))),
+                    new XElement(m + "t", "x")));
+            Assert.False(OmmlWalkerWhitelist.IsSupported(gras, out _));
         }
 
         private static XElement Run(string t)

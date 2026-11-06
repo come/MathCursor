@@ -954,6 +954,31 @@ namespace MathCursor
             _    => "Picks the font for equations (Cambria, Latin Modern, STIX, Lete Sans). Lete Sans Math is sans-serif, often easier to read for dyslexic students. Applies it to every equation in the document and keeps it for the next ones. Fonts other than Cambria are installed with MathCursor.",
         };
 
+        // Style des mots-clés (ADR 2026-11-06-Feat-upright-keywords-style).
+        public static string MathStyleLabel => Lang switch
+        {
+            "fr" => "Style math",
+            _    => "Math style",
+        };
+
+        public static string MathStyleScreentip => Lang switch
+        {
+            "fr" => "Style des mots-clés dans les équations : noms de fonctions (cos, ln, lim), symboles chimiques et unités. Italique par défaut, ou droit comme dans les manuels. S'applique aux prochaines équations, pas à celles déjà écrites.",
+            _    => "Style of keywords in equations: function names (cos, ln, lim), chemical symbols and units. Italic by default, or upright as in textbooks. Applies to the next equations, not to those already written.",
+        };
+
+        public static string MathStyleItalic => Lang switch
+        {
+            "fr" => "Italique",
+            _    => "Italic",
+        };
+
+        public static string MathStyleUpright => Lang switch
+        {
+            "fr" => "Droit",
+            _    => "Upright",
+        };
+
         public static string MathFontDefaultSuffix => Lang switch
         {
             "fr" => "(défaut)",

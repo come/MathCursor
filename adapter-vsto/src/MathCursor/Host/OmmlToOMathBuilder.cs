@@ -59,6 +59,10 @@ namespace MathCursor.Host
         /// (jamais de demi-équation dans le doc), l'appelant restaure la
         /// sténo (pas de repli InsertXML).
         /// </summary>
+        // Runs « mot-clé droit » posés pendant la construction en cours (fil
+        // courant), stylés à la fin de Build.
+        [ThreadStatic] private static List<Word.Range> _uprightRuns;
+
         public static Word.OMath Build(Word.Document doc, int position,
             XElement oMathEl, Action<string> log)
         {
@@ -80,7 +84,14 @@ namespace MathCursor.Host
                 doc.Range(position, position).Text = "¤¤";
                 var omRange = doc.OMaths.Add(doc.Range(position, position + 2));
                 om = omRange.OMaths[1];
+                _uprightRuns = new List<Word.Range>();
                 BuildSequence(doc, om, om.Range.Start + 1, oMathEl.Elements());
+                foreach (var ur in _uprightRuns)
+                {
+                    try { ur.Font.Italic = 0; }
+                    catch (Exception exU) { log?.Invoke("walker_upright_error: " + exU.Message); }
+                }
+                _uprightRuns = null;
                 try
                 {
                     var seeds = new List<Word.Range>();
@@ -133,6 +144,14 @@ namespace MathCursor.Host
                     if (txt.Length == 0) continue;
                     var r = doc.Range(pos, pos);
                     r.Text = txt;
+                    // Mot-clé droit (m:sty p) : le style est posé APRÈS toute la
+                    // construction (Font.Italic = 0 → <m:sty m:val="p"/>, POC Word
+                    // 2026-11-06). Posé tout de suite, le texte inséré juste après
+                    // (« ( », « x » de \cos x) héritait du droit.
+                    // ADR 2026-11-06-Feat-upright-keywords-style.
+                    var rPr = el.Element(M + "rPr");
+                    if (rPr != null && _uprightRuns != null && SourceMap.OmmlWalkerWhitelist.IsUprightRPr(rPr))
+                        _uprightRuns.Add(r);
                     pos = r.End;
                     continue;
                 }

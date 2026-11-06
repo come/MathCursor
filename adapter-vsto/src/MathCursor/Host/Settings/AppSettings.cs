@@ -72,6 +72,12 @@ namespace MathCursor.Host.Settings
         /// Cf. ADR 2026-06-22-Feat-math-font-selector.</summary>
         public string MathFont { get; set; }
 
+        /// <summary>Mots-clés droits (\mathrm, \operatorname, 	ext, fonctions, lim…)
+        /// dans les équations insérées. Faux = italique (défaut, comportement Word
+        /// historique). Prochaines conversions seulement. Liste « Style math » du
+        /// ruban, à côté de la police. Cf. ADR 2026-11-06-Feat-upright-keywords-style.</summary>
+        public bool UprightKeywords { get; set; }
+
         /// <summary>Style des nouveaux dessins de courbes : propre (défaut) ou main levée.
         /// Un dessin modifié garde le sien. Cf. ADR 2026-10-31-Feat-insert-curves.</summary>
         public Curves.CurveStyle CurveStyle { get; set; } = Curves.CurveStyle.Clean;

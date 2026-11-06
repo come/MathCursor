@@ -19,6 +19,9 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-11-06
+- `[molle]` Feat — [Style des mots-clés (italique / droit) à côté de la police math](2026-11-06-Feat-upright-keywords-style.md) — liste « Style math » sous « Police math », italique par défaut, réglage global (`math_style`), prochaines conversions seulement ; `LatexToOmml` émet `m:sty p` sur `\mathrm`/`\operatorname`/`\text`/fonctions/`\lim` si demandé, le walker pose `Font.Italic = 0` (POC validé). Bouton par document, rétroactif et droit par défaut écartés.
+
 ### 2026-11-02
 - `[molle]` Feat — [Bouton « Unités » : reconnaissance des unités désactivable par document](2026-11-02-Feat-units-toggle.md) — `EngineCulture.Units` (défaut vrai, parité Rust) ; bouton ruban « Unités » à côté de Physique-chimie, coché par défaut, mémorisé par document, forcé par Physique-chimie. Corrige « 6h » lu 6 heures dans un taux d'accroissement. Deviner la nature de la lettre et réglage global écartés.
 - `[molle]` Feat — [Chat en direct sur le site (réponse depuis /admin, alerte e-mail)](2026-11-02-Feat-site-live-chat.md) — port indépendant du chat des démos WanadevDigital : fonctions Pages + D1 `mathcursor-chat`, widget Shadow DOM sans build (`chat-widget.js`), `admin/chat.html` derrière le Basic Auth existant, alerte e-mail via un petit Worker `send_email` (Email Routing). E-mail seulement (public mineur), pas d'audience, purge à 12 mois. IA d'abord, réutilisation de `wd-relay` et fournisseur e-mail tiers écartés.
