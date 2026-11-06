@@ -499,6 +499,25 @@ namespace MathCursor.Serialization.Tests
         }
 
         [Fact]
+        public void Accolades_d_ensemble_autour_de_fractions_deviennent_m_d()
+        {
+            var x = LatexToOmml.Convert(@"S=\{\frac{-\pi }{3};\frac{\pi }{3}\}");
+            var d = Assert.Single(x.Elements(M + "d"));
+            Assert.Equal("{", Attr(d.Element(M + "dPr"), "begChr", "val"));
+            Assert.Equal("}", Attr(d.Element(M + "dPr"), "endChr", "val"));
+            Assert.Equal(2, d.Element(M + "e").Elements(M + "f").Count());
+            Assert.DoesNotContain("{", AllText(x));
+        }
+
+        [Fact]
+        public void Accolades_d_ensemble_simples_restent_du_texte()
+        {
+            var x = LatexToOmml.Convert(@"S=\{1;3\}");
+            Assert.Empty(x.Descendants(M + "d"));
+            Assert.Equal("S={1;3}", AllText(x));
+        }
+
+        [Fact]
         public void Parentheses_imbriquees_et_groupes()
         {
             // la paire externe entoure une fraction → m:d ; la paire interne (x) reste du texte

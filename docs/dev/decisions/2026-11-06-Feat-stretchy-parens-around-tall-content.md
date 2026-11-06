@@ -15,6 +15,9 @@
 > « tentons ! » — utilisateur, 2026-11-06, sur la proposition : corriger dans la
 > sérialisation, limité aux paires qui entourent une structure haute.
 
+> « pareil pour ={(-π)/3;π/3} les acolades non ? » — utilisateur, 2026-11-06
+> (extension aux accolades d'ensemble).
+
 ## Contexte
 
 Le moteur rend les parenthèses en caractères nus : `\cos(\frac{\pi}{4})`,
@@ -30,6 +33,8 @@ taille du texte et la fraction déborde (vu en tournage le 06/11 : cos(π/3),
   matrice (`m:m`), `lim` (`m:limLow`), délimiteur déjà haut (`m:d`), `m:eqArr`.
 - Contenu simple (`f(x)`, `(n + 1)^2`, `B(1;18)`) : inchangé, texte comme
   aujourd'hui, pour ne pas modifier plus d'équations que nécessaire.
+- **Accolades d'ensemble** : même règle pour `\{ … \}` (ensemble de
+  solutions `S = \{-\frac{\pi}{3};\frac{\pi}{3}\}`) → `<m:d>` `{` `}`.
 - Un exposant après la paire s'attache au délimiteur : `(\frac12)^4` →
   `sSup(e = m:d)`.
 - Le walker construit déjà les `m:d` (matrices, `\left`) : aucun changement.
@@ -43,4 +48,4 @@ taille du texte et la fraction déborde (vu en tournage le 06/11 : cos(π/3),
 
 ## Hors périmètre
 
-- Crochets d'intervalle et accolades d'ensemble (même idée possible plus tard).
+- Crochets d'intervalle (`]-\pi;\pi]`, souvent non appariés) : même idée possible plus tard.

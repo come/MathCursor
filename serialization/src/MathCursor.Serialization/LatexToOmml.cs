@@ -138,6 +138,24 @@ namespace MathCursor.Serialization
                         if (next == ';' || next == ':') { text.Append(' '); i = j + 1; continue; }
                         if (next == ' ') { text.Append(' '); i = j + 1; continue; }
                         if (next == '!') { i = j + 1; continue; }
+                        // \{ … \} autour d'un contenu HAUT (ensemble de solutions
+                        // en fractions) → <m:d> extensible ; sinon texte.
+                        // ADR 2026-11-06-Feat-stretchy-parens-around-tall-content.
+                        if (next == '{')
+                        {
+                            int close = FindMatchingEscapedBrace(s, i);
+                            if (close > i)
+                            {
+                                var innerEls = ParseFragment(s.Substring(i + 2, close - i - 2));
+                                if (ContainsTall(innerEls))
+                                {
+                                    Flush();
+                                    outEls.Add(Delimited("{", "}", innerEls));
+                                    i = close + 2;
+                                    continue;
+                                }
+                            }
+                        }
                         if (next == '{' || next == '}') { text.Append(next); i = j + 1; continue; }
                         i = j; continue;
                     }
@@ -219,6 +237,32 @@ namespace MathCursor.Serialization
                 if (brace > 0) continue;
                 if (ch == '(') depth++;
                 else if (ch == ')' && --depth == 0) return k;
+            }
+            return -1;
+        }
+
+        // Index du '\' de la '\}' qui ferme la '\{' en s[open] ('\' en open),
+        // dans le même groupe d'accolades nues. -1 si non trouvée.
+        private static int FindMatchingEscapedBrace(string s, int open)
+        {
+            int depth = 1, brace = 0;
+            for (int k = open + 2; k < s.Length; k++)
+            {
+                char ch = s[k];
+                if (ch == '\\')
+                {
+                    if (k + 1 < s.Length && s[k + 1] == '{') { if (brace == 0) depth++; k++; continue; }
+                    if (k + 1 < s.Length && s[k + 1] == '}')
+                    {
+                        if (brace == 0 && --depth == 0) return k;
+                        k++; continue;
+                    }
+                    if (k + 1 < s.Length && !char.IsLetter(s[k + 1])) { k++; continue; }
+                    while (k + 1 < s.Length && char.IsLetter(s[k + 1])) k++;
+                    continue;
+                }
+                if (ch == '{') { brace++; continue; }
+                if (ch == '}') { if (brace == 0) return -1; brace--; }
             }
             return -1;
         }
