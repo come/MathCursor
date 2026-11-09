@@ -60,9 +60,18 @@ tuto↔moteur est testé par `TutorialSpecTests` (étape 1). Cf. ADR
 
 ## Étape 2 — Build payload + ISCC
 
+**Toujours signer (Certum, ADR 2026-11-02-Feat-code-signing-certum)** : un build
+destiné à `/deploy-prod` passe `-SignThumbprint`. Empreinte = certificat Certum de
+`Cert:\CurrentUser\My` (issuer Certum) ; session SimplySign ouverte sinon signtool
+échoue → stop et demander à l'utilisateur d'ouvrir SimplySign.
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File adapter-vsto/installer/build.ps1
+$thumb = (Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Issuer -match 'Certum' -and $_.NotAfter -gt (Get-Date) } | Select-Object -First 1).Thumbprint
+powershell -ExecutionPolicy Bypass -File adapter-vsto/installer/build.ps1 -SignThumbprint $thumb
 ```
+
+Le log doit afficher `Signature : CN=Open Source Developer …`, **jamais**
+`Signature : aucune` (incident 0.15.0 : build non signé uploadé en prod).
 
 Ce script :
 1. MSBuild Release du `MathCursor.csproj` VSTO
@@ -172,6 +181,15 @@ foreach ($f in @('models/latest/model_quantized.onnx', 'models/latest/vocab.txt'
         $sizeMB = [math]::Round((Get-Item $p).Length / 1MB, 1)
         Write-Host "  OK $f ($sizeMB Mo)" -ForegroundColor Green
     }
+}
+
+# 5ter) Signature Authenticode Certum (installeur + DLL first-party)
+foreach ($p in @($exe) + @('MathCursor.dll', 'MathCursor.Engine.dll', 'MathCursor.Serialization.dll', 'MathCursor.HostContract.dll' | ForEach-Object { Join-Path $Payload $_ })) {
+    if (-not (Test-Path $p)) { continue }
+    $sig = Get-AuthenticodeSignature $p
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Issuer -notmatch 'Certum' -or -not $sig.TimeStamperCertificate) {
+        $problems += "NON SIGNÉ (Certum + horodatage) : $p ($($sig.Status))"
+    } else { Write-Host "  OK signé : $(Split-Path $p -Leaf)" -ForegroundColor Green }
 }
 
 # 6) EXE final
