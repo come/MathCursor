@@ -104,12 +104,13 @@ namespace MathCursor.Host.Curves
         public static PlotWindow WindowFor(CurveSpec spec, IReadOnlyList<Item> items)
         {
             var fs = items.Select(i => i.Function).ToList();
-            var (ax, bx) = Sampler.AutoX(fs);
+            var (ax, bx) = Sampler.AutoX(fs, spec.XScale);
             double x0 = spec.XMin ?? ax, x1 = spec.XMax ?? bx;
-            if (!(x1 > x0)) { x0 = ax; x1 = bx; }
-            var (ay, by) = Sampler.AutoY(fs, x0, x1);
+            // axe log : une borne <= 0 n'a pas de sens, on revient à l'automatique
+            if (!(x1 > x0) || (spec.XScale == AxisScale.Log && !(x0 > 0))) { x0 = ax; x1 = bx; }
+            var (ay, by) = Sampler.AutoY(fs, x0, x1, spec.XScale, spec.YScale);
             double y0 = spec.YMin ?? ay, y1 = spec.YMax ?? by;
-            if (!(y1 > y0)) { y0 = ay; y1 = by; }
+            if (!(y1 > y0) || (spec.YScale == AxisScale.Log && !(y0 > 0))) { y0 = ay; y1 = by; }
             return new PlotWindow(x0, x1, y0, y1);
         }
 
@@ -125,17 +126,19 @@ namespace MathCursor.Host.Curves
             {
                 dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, Width, Height));
                 var plot = new Rect(PadL, PadT, Width - PadL - PadR, Height - PadT - PadB);
-                var map = new Mapper(w, plot);
+                var map = new Mapper(w, plot, spec.XScale, spec.YScale);
                 var jitter = hand ? new Jitter(7) : null;
 
-                if (spec.Grid && !hand) DrawGrid(dc, map, w);
-                DrawAxes(dc, map, w, hand, jitter);
+                var xt = Axis.Ticks(spec.XScale, w.XMin, w.XMax, spec.XStep);
+                var yt = Axis.Ticks(spec.YScale, w.YMin, w.YMax, spec.YStep, 8);
+                if (spec.Grid && !hand) DrawGrid(dc, map, w, xt, yt);
+                DrawAxes(dc, map, w, spec, xt, yt, hand, jitter);
 
                 dc.PushClip(new RectangleGeometry(plot));
                 foreach (var it in items)
                 {
                     var pen = new Pen(Brush(it.Color), hand ? 2.6 : 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-                    foreach (var line in Sampler.Sample(it.Function, w))
+                    foreach (var line in Sampler.Sample(it.Function, w, spec.XScale, spec.YScale))
                     {
                         var pts = line.Select(p => map.ToScreen(p.X, p.Y)).ToList();
                         if (jitter != null) pts = jitter.Apply(pts);
@@ -144,7 +147,7 @@ namespace MathCursor.Host.Curves
                 }
                 dc.Pop();
 
-                PlaceLabels(dc, map, w, plot, labels);
+                PlaceLabels(dc, map, w, spec.XScale, plot, labels);
             }
 
             var bmp = new RenderTargetBitmap((int)(Width * Scale), (int)(Height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
@@ -162,31 +165,41 @@ namespace MathCursor.Host.Curves
 
         // ── Repère ─────────────────────────────────────────────────────
 
+        // Coordonnées mathématiques -> pixels ; log10 sur les axes logarithmiques.
         private sealed class Mapper
         {
-            private readonly PlotWindow _w; private readonly Rect _r;
-            public Mapper(PlotWindow w, Rect r) { _w = w; _r = r; }
+            private readonly Rect _r; private readonly AxisScale _xs, _ys;
+            private readonly double _x0, _x1, _y0, _y1;
+            public Mapper(PlotWindow w, Rect r, AxisScale xs, AxisScale ys)
+            {
+                _r = r; _xs = xs; _ys = ys;
+                _x0 = Axis.Forward(xs, w.XMin); _x1 = Axis.Forward(xs, w.XMax);
+                _y0 = Axis.Forward(ys, w.YMin); _y1 = Axis.Forward(ys, w.YMax);
+            }
             public Point ToScreen(double x, double y) => new Point(
-                _r.Left + (x - _w.XMin) / (_w.XMax - _w.XMin) * _r.Width,
-                _r.Bottom - (y - _w.YMin) / (_w.YMax - _w.YMin) * _r.Height);
+                _r.Left + (Axis.Forward(_xs, x) - _x0) / (_x1 - _x0) * _r.Width,
+                _r.Bottom - (Axis.Forward(_ys, y) - _y0) / (_y1 - _y0) * _r.Height);
         }
 
-        private static void DrawGrid(DrawingContext dc, Mapper map, PlotWindow w)
+        private static void DrawGrid(DrawingContext dc, Mapper map, PlotWindow w, IReadOnlyList<AxisTick> xt, IReadOnlyList<AxisTick> yt)
         {
             var pen = new Pen(new SolidColorBrush(Color.FromRgb(228, 228, 228)), 0.8);
-            foreach (var t in Sampler.Ticks(w.XMin, w.XMax))
-                dc.DrawLine(pen, map.ToScreen(t, w.YMin), map.ToScreen(t, w.YMax));
-            foreach (var t in Sampler.Ticks(w.YMin, w.YMax, 8))
-                dc.DrawLine(pen, map.ToScreen(w.XMin, t), map.ToScreen(w.XMax, t));
+            var minor = new Pen(new SolidColorBrush(Color.FromRgb(242, 242, 242)), 0.6);
+            foreach (var t in xt)
+                dc.DrawLine(t.Major ? pen : minor, map.ToScreen(t.Value, w.YMin), map.ToScreen(t.Value, w.YMax));
+            foreach (var t in yt)
+                dc.DrawLine(t.Major ? pen : minor, map.ToScreen(w.XMin, t.Value), map.ToScreen(w.XMax, t.Value));
         }
 
-        private static void DrawAxes(DrawingContext dc, Mapper map, PlotWindow w, bool hand, Jitter jitter)
+        private static void DrawAxes(DrawingContext dc, Mapper map, PlotWindow w, CurveSpec spec,
+            IReadOnlyList<AxisTick> xt, IReadOnlyList<AxisTick> yt, bool hand, Jitter jitter)
         {
             var ink = new SolidColorBrush(Color.FromRgb(40, 40, 40));
             var pen = new Pen(ink, hand ? 1.8 : 1.2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             // axes en 0 s'il est dans le cadre, sinon au bord
-            double ax = w.YMin <= 0 && 0 <= w.YMax ? 0 : w.YMin;
-            double ay = w.XMin <= 0 && 0 <= w.XMax ? 0 : w.XMin;
+            // (jamais en 0 sur un axe log : 0 n'y existe pas)
+            double ax = spec.YScale != AxisScale.Log && w.YMin <= 0 && 0 <= w.YMax ? 0 : w.YMin;
+            double ay = spec.XScale != AxisScale.Log && w.XMin <= 0 && 0 <= w.XMax ? 0 : w.XMin;
             var xa = map.ToScreen(w.XMin, ax); var xb = map.ToScreen(w.XMax, ax);
             var ya = map.ToScreen(ay, w.YMin); var yb = map.ToScreen(ay, w.YMax);
             xb.X += 8; yb.Y -= 8;
@@ -195,23 +208,27 @@ namespace MathCursor.Host.Curves
 
             var font = hand ? HandFont : CleanFont;
             Text(dc, "x", font, 12, ink, new Point(xb.X - 8, xb.Y - 19), italic: !hand);   // au-dessus : la dernière graduation est dessous
-            Text(dc, "y", font, 12, ink, new Point(yb.X - 13, yb.Y - 4), italic: !hand);
+            // une graduation tout en haut (axe log : borne = puissance de 10) : « y » passe à droite de la flèche
+            bool topLabel = yt.Any(t => t.Major && map.ToScreen(ay, t.Value).Y < yb.Y + 22);
+            Text(dc, "y", font, 12, ink, new Point(topLabel ? yb.X + 6 : yb.X - 13, yb.Y - 4), italic: !hand);
 
             var tick = new Pen(ink, 1);
             var gray = new SolidColorBrush(Color.FromRgb(90, 90, 90));
-            foreach (var t in Sampler.Ticks(w.XMin, w.XMax))
+            foreach (var t in xt)
             {
-                if (t == ay && ay == 0) continue;
-                var p = map.ToScreen(t, ax);
-                dc.DrawLine(tick, new Point(p.X, p.Y - 3), new Point(p.X, p.Y + 3));
-                Text(dc, Fmt(t), font, 10, gray, new Point(p.X, p.Y + 5), center: true);
+                if (t.Value == ay && ay == 0) continue;
+                var p = map.ToScreen(t.Value, ax);
+                double l = t.Major ? 3 : 1.5;
+                dc.DrawLine(tick, new Point(p.X, p.Y - l), new Point(p.X, p.Y + l));
+                if (t.Major) Text(dc, t.Label, font, 10, gray, new Point(p.X, p.Y + 5), center: true);
             }
-            foreach (var t in Sampler.Ticks(w.YMin, w.YMax, 8))
+            foreach (var t in yt)
             {
-                if (t == ax && ax == 0) continue;
-                var p = map.ToScreen(ay, t);
-                dc.DrawLine(tick, new Point(p.X - 3, p.Y), new Point(p.X + 3, p.Y));
-                Text(dc, Fmt(t), font, 10, gray, new Point(p.X - 5, p.Y - 7), right: true);
+                if (t.Value == ax && ax == 0) continue;
+                var p = map.ToScreen(ay, t.Value);
+                double l = t.Major ? 3 : 1.5;
+                dc.DrawLine(tick, new Point(p.X - l, p.Y), new Point(p.X + l, p.Y));
+                if (t.Major) Text(dc, t.Label, font, 10, gray, new Point(p.X - 5, p.Y - 7), right: true);
             }
             if (ax == 0 && ay == 0)
             {
@@ -270,8 +287,9 @@ namespace MathCursor.Host.Curves
             return bmp;
         }
 
-        private static void PlaceLabels(DrawingContext dc, Mapper map, PlotWindow w, Rect plot, List<(Item It, BitmapSource Img)> labels)
+        private static void PlaceLabels(DrawingContext dc, Mapper map, PlotWindow w, AxisScale xs, Rect plot, List<(Item It, BitmapSource Img)> labels)
         {
+            double u0 = Axis.Forward(xs, w.XMin), u1 = Axis.Forward(xs, w.XMax);
             var taken = new List<Rect>();
             foreach (var (it, img) in labels)
             {
@@ -279,7 +297,7 @@ namespace MathCursor.Host.Curves
                 Point? anchor = null;
                 for (int i = 0; i <= 200 && anchor == null; i++)
                 {
-                    double x = w.XMax - (w.XMax - w.XMin) * (0.06 + 0.9 * i / 200);
+                    double x = Axis.Inverse(xs, u1 - (u1 - u0) * (0.06 + 0.9 * i / 200));
                     double y = it.Function.Evaluate(x);
                     if (!double.IsNaN(y) && y >= w.YMin && y <= w.YMax) anchor = map.ToScreen(x, y);
                 }
@@ -327,11 +345,7 @@ namespace MathCursor.Host.Curves
         }
 
         /// <summary>Nombre à la française : virgule décimale, signe moins typographique.</summary>
-        internal static string Fmt(double v)
-        {
-            var s = Math.Round(v, 6).ToString("0.######", CultureInfo.InvariantCulture).Replace('.', ',');
-            return s.StartsWith("-") ? "−" + s.Substring(1) : s;
-        }
+        internal static string Fmt(double v) => Axis.Format(v);
 
         private static void Text(DrawingContext dc, string s, FontFamily font, double size, Brush brush, Point at,
             bool center = false, bool right = false, bool italic = false)

@@ -428,13 +428,19 @@ namespace MathCursor.Host.Curves
                 var w = CurveRenderer.WindowFor(_current, items);
                 double k = Math.Pow(0.8, delta / 120.0);
                 var (fx, fy) = CurveRenderer.PlotFraction((_zoomX - _imgL) / (double)_imgW, (_zoomY - _imgT) / (double)_imgH);
-                double ax = w.XMin + fx * (w.XMax - w.XMin), ay = w.YMin + fy * (w.YMax - w.YMin);
-                double x0 = ax - (ax - w.XMin) * k, x1 = ax + (w.XMax - ax) * k;
-                double y0 = ay - (ay - w.YMin) * k, y1 = ay + (w.YMax - ay) * k;
-                if (!(x1 - x0 > 1e-6) || !(y1 - y0 > 1e-6) || x1 - x0 > 1e6 || y1 - y0 > 1e6) return;
+                // zoom dans l'espace visuel (log10 sur un axe log : zoom multiplicatif)
+                var xs = _current.XScale; var ys = _current.YScale;
+                var v = Engine.Plot.Sampler.Visual(w, xs, ys);
+                if (v == null) return;
+                double ax = v.XMin + fx * (v.XMax - v.XMin), ay = v.YMin + fy * (v.YMax - v.YMin);
+                double u0 = ax - (ax - v.XMin) * k, u1 = ax + (v.XMax - ax) * k;
+                double t0 = ay - (ay - v.YMin) * k, t1 = ay + (v.YMax - ay) * k;
+                if (!(u1 - u0 > 1e-6) || !(t1 - t0 > 1e-6) || u1 - u0 > 1e6 || t1 - t0 > 1e6) return;
+                double x0 = Engine.Plot.Axis.Inverse(xs, u0), x1 = Engine.Plot.Axis.Inverse(xs, u1);
+                double y0 = Engine.Plot.Axis.Inverse(ys, t0), y1 = Engine.Plot.Axis.Inverse(ys, t1);
                 double sx = x1 - x0, sy = y1 - y0;
-                x0 = Round(x0, sx); x1 = Round(x1, sx);
-                y0 = Round(y0, sy); y1 = Round(y1, sy);
+                x0 = Round(x0, sx, xs); x1 = Round(x1, sx, xs);
+                y0 = Round(y0, sy, ys); y1 = Round(y1, sy, ys);
 
                 var spec = _current.Clone();
                 spec.XMin = x0; spec.XMax = x1; spec.YMin = y0; spec.YMax = y1;
@@ -445,6 +451,14 @@ namespace MathCursor.Host.Curves
         }
 
         // Bornes lisibles dans les champs : 3 chiffres significatifs à l'échelle de l'intervalle.
+        // Axe log : 3 chiffres significatifs de la borne elle-même (0,0123 ne doit pas tomber à 0).
+        private static double Round(double v, double span, Engine.Plot.AxisScale scale)
+        {
+            if (scale != Engine.Plot.AxisScale.Log || !(v > 0)) return Round(v, span);
+            double step = Math.Pow(10, Math.Floor(Math.Log10(v)) - 2);
+            return Math.Round(Math.Round(v / step) * step, 12);
+        }
+
         private static double Round(double v, double span)
         {
             double step = Math.Pow(10, Math.Floor(Math.Log10(span)) - 2);
@@ -461,7 +475,7 @@ namespace MathCursor.Host.Curves
             items.Count == 0
                 ? Strings.CurveWindowTitle
                 : Strings.CurveDescribe + string.Join(Strings.CurveAnd, items.Select(i => "y = " + i.Function.Latex))
-                  + " [" + CurveRenderer.Fmt(w.XMin) + " ; " + CurveRenderer.Fmt(w.XMax) + "]";
+                  + " [" + Engine.Plot.Axis.Format(w.XMin, preferPi: true) + " ; " + Engine.Plot.Axis.Format(w.XMax, preferPi: true) + "]";
 
         // Source tapée de l'équation la plus proche qui se trace : sous le caret,
         // juste derrière, sinon la dernière du paragraphe.

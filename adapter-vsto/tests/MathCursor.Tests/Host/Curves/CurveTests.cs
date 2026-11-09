@@ -16,6 +16,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using MathCursor.Engine;
 using MathCursor.Host.Curves;
 using MathCursor.Tests.UI;
@@ -48,6 +49,44 @@ namespace MathCursor.Tests.Host.Curves
             Assert.False(back.Grid);
             Assert.Equal(CurveStyle.Hand, back.Style);
             Assert.Equal(8.5, back.WidthCm);
+        }
+
+        // ADR 2026-11-09-Feat-curve-axis-scales
+        [Fact]
+        public void Axis_scales_round_trip_through_xml()
+        {
+            var spec = new CurveSpec
+            {
+                Functions = { "sin x" },
+                XMin = 0, XMax = 2 * Math.PI,
+                XScale = Engine.Plot.AxisScale.Step, XStep = Math.PI / 3,
+                YScale = Engine.Plot.AxisScale.Log,
+            };
+            var back = CurveSpec.FromXml(spec.ToXml());
+            Assert.Equal(Engine.Plot.AxisScale.Step, back.XScale);
+            Assert.Equal(Math.PI / 3, back.XStep.Value, 12);
+            Assert.Equal(Engine.Plot.AxisScale.Log, back.YScale);
+            Assert.Null(back.YStep);
+        }
+
+        [Fact]
+        public void Spec_without_scale_attributes_stays_standard()
+        {
+            var plain = new CurveSpec { Functions = { "x" } };
+            var xml = plain.ToXml();
+            Assert.DoesNotContain("scale", xml);                 // rien d'écrit en standard
+            var back = CurveSpec.FromXml(xml);
+            Assert.Equal(Engine.Plot.AxisScale.Linear, back.XScale);
+            Assert.Equal(Engine.Plot.AxisScale.Linear, back.YScale);
+        }
+
+        [Fact]
+        public void Log_axis_with_non_positive_bound_falls_back_to_auto()
+        {
+            var spec = new CurveSpec { Functions = { "e^x" }, YMin = -1, YMax = 100, YScale = Engine.Plot.AxisScale.Log };
+            var items = CurveRenderer.Compile(spec, EngineCulture.Fr, out _);
+            var w = CurveRenderer.WindowFor(spec, items);
+            Assert.True(w.YMin > 0);
         }
 
         [Fact]
@@ -113,6 +152,31 @@ namespace MathCursor.Tests.Host.Curves
             var dir = Path.Combine(Path.GetDirectoryName(typeof(CurveTests).Assembly.Location), ".render-probes", "curves");
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, $"x-sqrt-inv-{tag}.png");
+            File.WriteAllBytes(file, png);
+            _out.WriteLine(file);
+        }
+
+        // Sondes visuelles des graduations (ADR 2026-11-09-Feat-curve-axis-scales).
+        [Theory]
+        [InlineData("trig-pi", "sin x|cos x", "pi", "linear", 0.0, 2 * Math.PI, false)]
+        [InlineData("trig-pi-hand", "sin x|cos x", "pi", "linear", -Math.PI, Math.PI, true)]
+        [InlineData("exp-ylog", "e^x|x^2", "linear", "log", 0.0, 5.0, false)]
+        [InlineData("ln-xlog", "ln x|rac x", "log", "linear", 0.01, 1000.0, false)]
+        public void Renders_axis_scales(string tag, string fs, string xs, string ys, double x0, double x1, bool hand)
+        {
+            var xml = $"<curve xmlns=\"{CurveSpec.Ns}\" id=\"t\" xscale=\"{xs}\" yscale=\"{ys}\" style=\"{(hand ? "hand" : "clean")}\" " +
+                      $"xmin=\"{x0.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" xmax=\"{x1.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\">" +
+                      string.Concat(fs.Split('|').Select(f => $"<f>{f}</f>")) + "</curve>";
+            var spec = CurveSpec.FromXml(xml);
+            var png = StaRunner.Run(() =>
+            {
+                var items = CurveRenderer.Compile(spec, EngineCulture.Fr, out var errors);
+                Assert.Empty(errors);
+                return CurveRenderer.ToPng(CurveRenderer.Render(spec, items));
+            });
+            var dir = Path.Combine(Path.GetDirectoryName(typeof(CurveTests).Assembly.Location), ".render-probes", "curves");
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, $"scale-{tag}.png");
             File.WriteAllBytes(file, png);
             _out.WriteLine(file);
         }

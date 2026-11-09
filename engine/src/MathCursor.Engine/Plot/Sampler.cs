@@ -49,7 +49,34 @@ public static class Sampler
     /// <summary>Polylignes de <paramref name="f"/> dans la fenêtre <paramref name="w"/> : une
     /// nouvelle polyligne à chaque trou du domaine (√x pour x &lt; 0) ou asymptote (1/x en 0).
     /// Les valeurs hors cadre sont bornées à 3 hauteurs du cadre (le rendu découpe).</summary>
-    public static IReadOnlyList<IReadOnlyList<PlotPoint>> Sample(CompiledFunction f, PlotWindow w)
+    public static IReadOnlyList<IReadOnlyList<PlotPoint>> Sample(CompiledFunction f, PlotWindow w) =>
+        SampleCore(f.Evaluate, w);
+
+    /// <summary>Idem sur des axes éventuellement logarithmiques : l'échantillonnage et la
+    /// détection des asymptotes se font dans l'espace visuel (log₁₀), points rendus en
+    /// coordonnées mathématiques. y ≤ 0 sur un axe log = hors domaine.
+    /// ADR 2026-11-09-Feat-curve-axis-scales.</summary>
+    public static IReadOnlyList<IReadOnlyList<PlotPoint>> Sample(CompiledFunction f, PlotWindow w, AxisScale xs, AxisScale ys)
+    {
+        if (xs != AxisScale.Log && ys != AxisScale.Log) return Sample(f, w);
+        var tw = Visual(w, xs, ys);
+        if (tw == null) return Array.Empty<IReadOnlyList<PlotPoint>>();
+        double G(double u) => Axis.Forward(ys, f.Evaluate(Axis.Inverse(xs, u)));
+        return SampleCore(G, tw)
+            .Select(l => (IReadOnlyList<PlotPoint>)l.Select(p => new PlotPoint(Axis.Inverse(xs, p.X), Axis.Inverse(ys, p.Y))).ToList())
+            .ToList();
+    }
+
+    /// <summary>Fenêtre dans l'espace visuel (log₁₀ sur les axes log) ; null si une borne
+    /// d'un axe log est ≤ 0.</summary>
+    public static PlotWindow? Visual(PlotWindow w, AxisScale xs, AxisScale ys)
+    {
+        double x0 = Axis.Forward(xs, w.XMin), x1 = Axis.Forward(xs, w.XMax);
+        double y0 = Axis.Forward(ys, w.YMin), y1 = Axis.Forward(ys, w.YMax);
+        return double.IsNaN(x0) || double.IsNaN(x1) || double.IsNaN(y0) || double.IsNaN(y1) ? null : new PlotWindow(x0, x1, y0, y1);
+    }
+
+    private static IReadOnlyList<IReadOnlyList<PlotPoint>> SampleCore(Func<double, double> f, PlotWindow w)
     {
         double h = w.YMax - w.YMin, lo = w.YMin - 3 * h, hi = w.YMax + 3 * h;
         var lines = new List<IReadOnlyList<PlotPoint>>();
@@ -63,11 +90,11 @@ public static class Sampler
         }
 
         double dx = (w.XMax - w.XMin) / BaseSamples;
-        double px = w.XMin, py = f.Evaluate(px);
+        double px = w.XMin, py = f(px);
         Emit(px, py);
         for (int i = 1; i <= BaseSamples; i++)
         {
-            double x = w.XMin + i * dx, y = f.Evaluate(x);
+            double x = w.XMin + i * dx, y = f(x);
             Refine(f, px, py, x, y, w, 0, Emit, Cut);
             Emit(x, y);
             px = x; py = y;
@@ -81,7 +108,7 @@ public static class Sampler
     // Subdivise [x0;x1] quand la courbe y bouge beaucoup (pente raide, bord de domaine) ;
     // coupe la ligne quand elle traverse le cadre d'un bord à l'autre sans valeur
     // intermédiaire (asymptote verticale) ou quand le domaine s'interrompt.
-    private static void Refine(CompiledFunction f, double x0, double y0, double x1, double y1, PlotWindow w,
+    private static void Refine(Func<double, double> f, double x0, double y0, double x1, double y1, PlotWindow w,
         int depth, Action<double, double> emit, Action cut)
     {
         double h = w.YMax - w.YMin;
@@ -89,7 +116,7 @@ public static class Sampler
         bool steep = ok0 && ok1 && Math.Abs(y1 - y0) > 0.04 * h && (InView(y0, w) || InView(y1, w) || Opposite(y0, y1, w));
         bool edge = ok0 != ok1;
         if (!(steep || edge)) return;
-        double xm = (x0 + x1) / 2, ym = f.Evaluate(xm);
+        double xm = (x0 + x1) / 2, ym = f(xm);
         if (depth >= MaxDepth)
         {
             // asymptote : de part et d'autre du cadre, et la valeur au milieu ne fait pas le lien
@@ -108,6 +135,9 @@ public static class Sampler
 
     /// <summary>Intervalle en x par défaut : [−5 ; 5], ou [0 ; 10] si aucune fonction n'est
     /// définie à gauche de 0 (√x, ln x).</summary>
+    public static (double Min, double Max) AutoX(IEnumerable<CompiledFunction> fs, AxisScale xs) =>
+        xs == AxisScale.Log ? (0.1, 100) : AutoX(fs);
+
     public static (double Min, double Max) AutoX(IEnumerable<CompiledFunction> fs)
     {
         var list = fs.ToList();
@@ -117,15 +147,30 @@ public static class Sampler
 
     /// <summary>Intervalle en y qui montre l'essentiel des courbes sur [xMin ; xMax] : quantiles
     /// 2 %-98 % (une asymptote n'écrase pas le reste), marge de 10 %, 0 inclus s'il est proche.</summary>
-    public static (double Min, double Max) AutoY(IEnumerable<CompiledFunction> fs, double xMin, double xMax)
+    public static (double Min, double Max) AutoY(IEnumerable<CompiledFunction> fs, double xMin, double xMax) =>
+        AutoY(fs, xMin, xMax, AxisScale.Linear, AxisScale.Linear);
+
+    /// <summary>Idem avec les échelles : x échantillonné dans l'espace visuel ; y log =
+    /// quantiles des valeurs &gt; 0, arrondis aux puissances de 10 qui les encadrent.</summary>
+    public static (double Min, double Max) AutoY(IEnumerable<CompiledFunction> fs, double xMin, double xMax, AxisScale xs, AxisScale yScale)
     {
+        double u0 = Axis.Forward(xs, xMin), u1 = Axis.Forward(xs, xMax);
         var ys = new List<double>();
-        foreach (var f in fs)
-            for (int i = 0; i <= BaseSamples; i++)
-            {
-                double y = f.Evaluate(xMin + (xMax - xMin) * i / BaseSamples);
-                if (Ok(y)) ys.Add(y);
-            }
+        if (!double.IsNaN(u0) && !double.IsNaN(u1))
+            foreach (var f in fs)
+                for (int i = 0; i <= BaseSamples; i++)
+                {
+                    double y = Axis.Forward(yScale, f.Evaluate(Axis.Inverse(xs, u0 + (u1 - u0) * i / BaseSamples)));
+                    if (Ok(y)) ys.Add(y);
+                }
+        if (yScale == AxisScale.Log)
+        {
+            if (ys.Count == 0) return (0.1, 100);
+            ys.Sort();
+            double a = Math.Floor(ys[(int)(0.02 * (ys.Count - 1))]), b = Math.Ceiling(ys[(int)Math.Ceiling(0.98 * (ys.Count - 1))]);
+            if (b <= a) b = a + 1;
+            return (Math.Pow(10, a), Math.Pow(10, b));
+        }
         if (ys.Count == 0) return (-5, 5);
         ys.Sort();
         double lo = ys[(int)(0.02 * (ys.Count - 1))], hi = ys[(int)Math.Ceiling(0.98 * (ys.Count - 1))];

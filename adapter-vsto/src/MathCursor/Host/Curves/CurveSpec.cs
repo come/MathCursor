@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
+using MathCursor.Engine.Plot;
 
 namespace MathCursor.Host.Curves
 {
@@ -53,6 +54,13 @@ namespace MathCursor.Host.Curves
         public double? YMin { get; set; }
         public double? YMax { get; set; }
 
+        /// <summary>Graduations de chaque axe ; <see cref="XStep"/>/<see cref="YStep"/> ne
+        /// servent qu'en <see cref="AxisScale.Step"/> (ADR 2026-11-09-Feat-curve-axis-scales).</summary>
+        public AxisScale XScale { get; set; } = AxisScale.Linear;
+        public AxisScale YScale { get; set; } = AxisScale.Linear;
+        public double? XStep { get; set; }
+        public double? YStep { get; set; }
+
         public bool Grid { get; set; } = true;
         public CurveStyle Style { get; set; } = CurveStyle.Clean;
         /// <summary>Largeur de l'image dans le document, en cm.</summary>
@@ -80,6 +88,11 @@ namespace MathCursor.Host.Curves
                 new XAttribute("width", Num(WidthCm)));
             AddOpt(root, "xmin", XMin); AddOpt(root, "xmax", XMax);
             AddOpt(root, "ymin", YMin); AddOpt(root, "ymax", YMax);
+            // standard = rien d'écrit : les images d'avant la fonctionnalité restent identiques
+            if (XScale != AxisScale.Linear) root.Add(new XAttribute("xscale", ScaleName(XScale)));
+            if (YScale != AxisScale.Linear) root.Add(new XAttribute("yscale", ScaleName(YScale)));
+            if (XScale == AxisScale.Step) AddOpt(root, "xstep", XStep);
+            if (YScale == AxisScale.Step) AddOpt(root, "ystep", YStep);
             for (int i = 0; i < Functions.Count; i++)
             {
                 var f = new XElement(ns + "f", Functions[i]);
@@ -107,6 +120,9 @@ namespace MathCursor.Host.Curves
                     WidthCm = Opt(root, "width") ?? 10,
                     XMin = Opt(root, "xmin"), XMax = Opt(root, "xmax"),
                     YMin = Opt(root, "ymin"), YMax = Opt(root, "ymax"),
+                    XScale = ParseScale((string)root.Attribute("xscale")),
+                    YScale = ParseScale((string)root.Attribute("yscale")),
+                    XStep = Opt(root, "xstep"), YStep = Opt(root, "ystep"),
                     Functions = root.Elements(ns + "f").Select(e => e.Value).ToList(),
                     Picks = root.Elements(ns + "f").Select(e => (string)e.Attribute("pick")).ToList(),
                 };
@@ -118,6 +134,12 @@ namespace MathCursor.Host.Curves
         public static string IdFromTitle(string title) =>
             title != null && title.StartsWith(TitlePrefix, StringComparison.Ordinal)
                 ? title.Substring(TitlePrefix.Length) : null;
+
+        private static string ScaleName(AxisScale s) =>
+            s == AxisScale.Pi ? "pi" : s == AxisScale.Log ? "log" : s == AxisScale.Step ? "step" : "linear";
+
+        private static AxisScale ParseScale(string s) =>
+            s == "pi" ? AxisScale.Pi : s == "log" ? AxisScale.Log : s == "step" ? AxisScale.Step : AxisScale.Linear;
 
         private static string Num(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 

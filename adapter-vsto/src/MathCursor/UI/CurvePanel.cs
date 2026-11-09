@@ -25,6 +25,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using MathCursor.Engine.Plot;
 using MathCursor.Host;
 using MathCursor.Host.Curves;
 
@@ -71,7 +72,9 @@ namespace MathCursor.UI
         private readonly CurveSpec _spec;
         private readonly StackPanel _rows = new StackPanel();
         private readonly List<Row> _inputs = new List<Row>();
-        private readonly TextBox _xMin, _xMax, _yMin, _yMax;
+        private readonly TextBox _xMin, _xMax, _yMin, _yMax, _xStep, _yStep;
+        private readonly ComboBox _xScale, _yScale;
+        private readonly TextBlock _axisError;
         private readonly CheckBox _grid;
         private readonly ComboBox _style;
         private readonly DispatcherTimer _debounce;
@@ -131,8 +134,16 @@ namespace MathCursor.UI
             settings.Children.Add(Header(Strings.CurveAxesHeader));
             _xMin = NumBox(_spec.XMin); _xMax = NumBox(_spec.XMax);
             _yMin = NumBox(_spec.YMin); _yMax = NumBox(_spec.YMax);
+            _xStep = NumBox(_spec.XStep); _yStep = NumBox(_spec.YStep);
+            _xStep.Width = _yStep.Width = 56; _xStep.ToolTip = _yStep.ToolTip = Strings.CurveStepTip;
+            _xScale = ScaleBox(_spec.XScale, _xStep); _yScale = ScaleBox(_spec.YScale, _yStep);
             settings.Children.Add(RangeRow("x", _xMin, _xMax));
+            settings.Children.Add(ScaleRow(_xScale, _xStep));
             settings.Children.Add(RangeRow("y", _yMin, _yMax));
+            settings.Children.Add(ScaleRow(_yScale, _yStep));
+            _axisError = new TextBlock { Foreground = ErrorBrush, FontSize = 11, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Margin = new Thickness(16, 0, 0, 4) };
+            settings.Children.Add(_axisError);
+            settings.Children.Add(new TextBlock { Text = Strings.CurveBoundsHint, Foreground = Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 0, 0, 2) });
             var auto = new Button { Content = Strings.CurveAxesAuto, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(16, 2, 0, 4) };
             auto.Click += (_, __) =>
             {
@@ -213,8 +224,8 @@ namespace MathCursor.UI
             _silent = true;
             try
             {
-                _xMin.Text = CurveRenderer.Fmt(x0); _xMax.Text = CurveRenderer.Fmt(x1);
-                _yMin.Text = CurveRenderer.Fmt(y0); _yMax.Text = CurveRenderer.Fmt(y1);
+                _xMin.Text = Axis.Format(x0, preferPi: true); _xMax.Text = Axis.Format(x1, preferPi: true);
+                _yMin.Text = Axis.Format(y0, preferPi: true); _yMax.Text = Axis.Format(y1, preferPi: true);
             }
             finally { _silent = false; }
         }
@@ -347,6 +358,9 @@ namespace MathCursor.UI
             _spec.Picks = _inputs.Select(i => i.Pick).ToList();
             _spec.XMin = Num(_xMin); _spec.XMax = Num(_xMax);
             _spec.YMin = Num(_yMin); _spec.YMax = Num(_yMax);
+            _spec.XScale = (AxisScale)_xScale.SelectedIndex; _spec.YScale = (AxisScale)_yScale.SelectedIndex;
+            _spec.XStep = Num(_xStep); _spec.YStep = Num(_yStep);
+            ShowAxisError();
             _spec.Grid = _grid.IsChecked == true;
             _spec.Style = _style.SelectedIndex == 1 ? CurveStyle.Hand : CurveStyle.Clean;
             Edited?.Invoke(_spec.Clone());
@@ -356,7 +370,7 @@ namespace MathCursor.UI
 
         private TextBox NumBox(double? v)
         {
-            var b = new TextBox { Width = 64, Text = v.HasValue ? CurveRenderer.Fmt(v.Value) : "", Padding = new Thickness(3, 1, 3, 1), HorizontalContentAlignment = HorizontalAlignment.Right };
+            var b = new TextBox { Width = 64, Text = v.HasValue ? Axis.Format(v.Value, preferPi: true) : "", Padding = new Thickness(3, 1, 3, 1), HorizontalContentAlignment = HorizontalAlignment.Right };
             b.TextChanged += (_, __) => Changed();
             b.PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter) { Now(); e.Handled = true; } };
             return b;
@@ -373,11 +387,47 @@ namespace MathCursor.UI
             return p;
         }
 
-        // « −2,5 », « -2.5 », « 1e3 » ; vide ou illisible = automatique
-        internal static double? Num(TextBox b)
+        // « −2,5 », « -2.5 », « 1e3 », « 2pi », « -pi/2 » ; vide ou illisible = automatique
+        internal static double? Num(TextBox b) =>
+            Axis.TryParseValue(b.Text, out var v) ? v : (double?)null;
+
+        // Ordre = valeurs de AxisScale (Linear, Pi, Log, Step).
+        private ComboBox ScaleBox(AxisScale scale, TextBox step)
         {
-            var s = (b.Text ?? "").Trim().Replace('−', '-').Replace(',', '.').Replace(" ", "");
-            return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : (double?)null;
+            var c = new ComboBox { Width = 118, Margin = new Thickness(0, 0, 6, 0) };
+            c.Items.Add(Strings.CurveScaleLinear);
+            c.Items.Add(Strings.CurveScalePi);
+            c.Items.Add(Strings.CurveScaleLog);
+            c.Items.Add(Strings.CurveScaleStep);
+            c.SelectedIndex = (int)scale;
+            step.Visibility = scale == AxisScale.Step ? Visibility.Visible : Visibility.Collapsed;
+            c.SelectionChanged += (_, __) =>
+            {
+                bool custom = c.SelectedIndex == (int)AxisScale.Step;
+                step.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
+                if (custom && step.Text.Length == 0) step.Focus();
+                Now();
+            };
+            return c;
+        }
+
+        private static UIElement ScaleRow(ComboBox scale, TextBox step)
+        {
+            var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 0, 8) };
+            p.Children.Add(new TextBlock { Text = Strings.CurveTicks, Foreground = Muted, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+            p.Children.Add(scale);
+            p.Children.Add(step);
+            return p;
+        }
+
+        // Échelle log avec une borne <= 0 : le dessin repasse en automatique, on dit pourquoi.
+        private void ShowAxisError()
+        {
+            var bad = new List<string>();
+            if (_spec.XScale == AxisScale.Log && (_spec.XMin <= 0 || _spec.XMax <= 0)) bad.Add("x");
+            if (_spec.YScale == AxisScale.Log && (_spec.YMin <= 0 || _spec.YMax <= 0)) bad.Add("y");
+            _axisError.Text = bad.Count == 0 ? "" : string.Format(Strings.CurveLogNeedsPositive, string.Join(", ", bad));
+            _axisError.Visibility = bad.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private static TextBlock Header(string text) => new TextBlock

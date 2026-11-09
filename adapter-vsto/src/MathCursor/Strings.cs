@@ -929,6 +929,15 @@ namespace MathCursor
         public static string CurveFrom => Lang switch { "fr" => "de", _ => "from" };
         public static string CurveTo => Lang switch { "fr" => "à", _ => "to" };
         public static string CurveGrid => Lang switch { "fr" => "Grille", _ => "Grid" };
+        // Graduations par axe (ADR 2026-11-09-Feat-curve-axis-scales).
+        public static string CurveTicks => Lang switch { "fr" => "graduations", _ => "ticks" };
+        public static string CurveScaleLinear => Lang switch { "fr" => "Standard", _ => "Standard" };
+        public static string CurveScalePi => Lang switch { "fr" => "En π", _ => "In π" };
+        public static string CurveScaleLog => Lang switch { "fr" => "Logarithmique", _ => "Logarithmic" };
+        public static string CurveScaleStep => Lang switch { "fr" => "Pas choisi", _ => "Custom step" };
+        public static string CurveStepTip => Lang switch { "fr" => "Pas entre deux graduations : 0,5, 2, pi/4…", _ => "Step between ticks: 0.5, 2, pi/4…" };
+        public static string CurveBoundsHint => Lang switch { "fr" => "Les bornes acceptent pi : 2pi, -pi/2…", _ => "Bounds accept pi: 2pi, -pi/2…" };
+        public static string CurveLogNeedsPositive => Lang switch { "fr" => "Échelle log : les bornes de {0} doivent être > 0.", _ => "Log scale: the bounds of {0} must be > 0." };
         public static string CurveStyleHeader => Lang switch { "fr" => "Style", _ => "Style" };
         public static string CurveStyleClean => Lang switch { "fr" => "Propre", _ => "Clean" };
         public static string CurveStyleHand => Lang switch { "fr" => "Main levée", _ => "Hand-drawn" };
