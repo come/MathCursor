@@ -164,30 +164,10 @@ pub fn split_top_level_latex(latex: &str) -> (String, Option<String>) {
     (latex.to_string(), None)
 }
 
-/// Tokens de relation StarMath (ce qu'émet `infix_sm`).
-const SM_RELS: &[&str] = &[
-    "=", "<", ">", "<=", ">=", "<>", "approx", "sim", "prop", "in", "notin", "subset", "subseteq",
-    "supset", "supseteq", "nsubset", "equiv", "cong", "parallel", "ortho", "divides",
-];
-
-/// Équivalent StarMath de `split_top_level_latex` : 1er token-relation à
-/// profondeur d'accolades 0 (les `{…}` groupent : `sum from {i = 1}` ignoré).
-pub fn split_top_level_starmath(sm: &str) -> (String, Option<String>) {
-    let toks: Vec<&str> = sm.split_whitespace().collect();
-    let mut depth: i32 = 0;
-    for (k, t) in toks.iter().enumerate() {
-        if depth == 0 && SM_RELS.contains(t) {
-            return (toks[..k].join(" "), Some(toks[k..].join(" ")));
-        }
-        for c in t.chars() {
-            match c {
-                '{' => depth += 1,
-                '}' => depth -= 1,
-                _ => {}
-            }
-        }
-    }
-    (sm.to_string(), None)
+/// Membre LaTeX (côté d'une relation) → StarMath, sans le fantôme de tête que
+/// `latex_to_starmath` pose devant une relation : la cellule le pose elle-même.
+fn sm_of(latex: &str) -> String {
+    crate::latex2sm::convert_bare(latex)
 }
 
 /// Une ligne source d'une chaîne : sa sténo + l'index du candidat choisi (popup).
@@ -215,10 +195,16 @@ fn pick(rest: &str, index: usize, cu: &Culture) -> (String, String) {
 
 
 /// Compose les lignes en UN bloc aligné (LaTeX `aligned` + StarMath `matrix`).
-/// Alignement unique au signe ; connecteur (⟺…) préfixé au membre gauche.
+/// LaTeX : alignement unique au signe, connecteur (⟺…) préfixé au membre gauche.
+/// StarMath : double alignement comme l'eqArr de Word (ChainComposer.cs) — sans
+/// connecteur, 2 colonnes [lhs | signe+rhs] ; dès qu'une ligne porte ⟺/⟹,
+/// 3 colonnes [connecteur | lhs | signe+rhs] : les connecteurs s'alignent entre
+/// eux, les signes entre eux.
 pub fn compose_chain(lines: &[ChainLine], cu: &Culture) -> ComposeResult {
     let mut latex_rows: Vec<String> = Vec::with_capacity(lines.len());
-    let mut sm_rows: Vec<String> = Vec::with_capacity(lines.len());
+    // (connecteur?, lhs, signe+rhs) par ligne ; assemblé après la boucle, quand on
+    // sait si le bloc a une colonne connecteur.
+    let mut sm_cells: Vec<(Option<&str>, String, String)> = Vec::with_capacity(lines.len());
 
     for ln in lines {
         // LaTeX : (membre gauche complet, membre droit avec son signe).
@@ -230,9 +216,10 @@ pub fn compose_chain(lines: &[ChainLine], cu: &Culture) -> ComposeResult {
                 // Équation complète (1ʳᵉ ligne) : scinde au signe top-level.
                 None => {
                     let (lx, sx) = pick(ln.steno, ln.index, cu);
+                    let _ = sx;
                     let (ll, lr) = split_top_level_latex(&lx);
-                    let (s_lhs, s_rhs) = split_top_level_starmath(&sx);
-                    (ll, lr.unwrap_or_default(), None, s_lhs, s_rhs.unwrap_or_default())
+                    let (s_lhs, s_rhs) = (sm_of(&ll), lr.as_deref().map(sm_of).unwrap_or_default());
+                    (ll, lr.unwrap_or_default(), None, s_lhs, s_rhs)
                 }
                 // Marqueur-RELATION (« = 2x ») : le signe EST l'alignement, lhs vide.
                 Some(d) if !d.is_connector => {
@@ -248,14 +235,15 @@ pub fn compose_chain(lines: &[ChainLine], cu: &Culture) -> ComposeResult {
                 // Connecteur (« ⟺ x=3 ») : la flèche préfixe le membre gauche.
                 Some(d) => {
                     let (lx, sx) = pick(&d.rest, ln.index, cu);
+                    let _ = sx;
                     let (ll, lr) = split_top_level_latex(&lx);
-                    let (s_lhs, s_rhs) = split_top_level_starmath(&sx);
+                    let (s_lhs, s_rhs) = (sm_of(&ll), lr.as_deref().map(sm_of).unwrap_or_default());
                     (
                         format!("{}{}", d.marker_latex, ll),
                         lr.unwrap_or_default(),
                         Some(d.marker_starmath),
                         s_lhs,
-                        s_rhs.unwrap_or_default(),
+                        s_rhs,
                     )
                 }
             };
@@ -263,18 +251,33 @@ pub fn compose_chain(lines: &[ChainLine], cu: &Culture) -> ComposeResult {
         // LaTeX : « {lhs} &{rhs} » (le & juste avant le signe de relation).
         latex_rows.push(format!("{left_l} &{rhs_l}"));
 
-        // StarMath 2 colonnes : « alignr {lhs} # alignl {{} = rhs} ».
-        let col1 = match conn_op {
-            Some(op) => format!("{{}} {op} {{{sl}}}"), // connecteur (opérateur fantôme) + lhs
-            None => sl,
-        };
-        let col2 = if relrhs.is_empty() {
-            "{}".to_string()
-        } else {
-            format!("{{}} {relrhs}") // opérande gauche fantôme → l'opérateur de relation rend
-        };
-        sm_rows.push(format!("alignr {{{col1}}} # alignl {{{col2}}}"));
+        sm_cells.push((conn_op, sl, relrhs));
     }
+
+    let any_connector = sm_cells.iter().any(|c| c.0.is_some());
+    let sm_rows: Vec<String> = sm_cells
+        .iter()
+        .map(|(conn, lhs, relrhs)| {
+            // opérande gauche fantôme `{}` : sans lui l'opérateur de relation (ou le
+            // connecteur, binaire lui aussi) rend un glyphe d'erreur.
+            let rel = if relrhs.is_empty() {
+                "{}".to_string()
+            } else if relrhs.starts_with("{} ") {
+                relrhs.clone() // déjà préfixé par la traduction (relation en tête)
+            } else {
+                format!("{{}} {relrhs}")
+            };
+            let two = format!("alignr {{{lhs}}} # alignl {{{rel}}}");
+            if !any_connector {
+                return two;
+            }
+            let conn_cell = match conn {
+                Some(op) => format!("{{}} {op} {{}}"),
+                None => String::new(),
+            };
+            format!("alignl {{{conn_cell}}} # {two}")
+        })
+        .collect();
 
     ComposeResult {
         latex: format!("\\begin{{aligned}}\n{}\n\\end{{aligned}}", latex_rows.join(" \\\\\n")),
@@ -440,15 +443,6 @@ mod tests {
     }
 
     #[test]
-    fn split_starmath_top_level() {
-        assert_eq!(split_top_level_starmath("x = 5"), ("x".into(), Some("= 5".into())));
-        // relation nichée dans accolades (sum) ignorée.
-        let (lhs, rhs) = split_top_level_starmath("sum from {i = 1} to {n} i = S");
-        assert_eq!(rhs, Some("= S".into()));
-        assert_eq!(lhs, "sum from {i = 1} to {n} i");
-    }
-
-    #[test]
     fn compose_two_line_chain() {
         // f(x)=2x+2-2  /  = 2x
         let lines = [
@@ -514,6 +508,8 @@ mod tests {
         ];
         let r = compose_chain(&lines, fr());
         assert!(r.latex.contains("\\Leftrightarrow")); // connecteur rendu, préfixe le lhs
-        assert!(r.starmath.contains("dlrarrow")); // connecteur = opérateur StarMath (préfixe le lhs)
+        // connecteur dans SA colonne (3 colonnes), y compris sur la ligne sans connecteur.
+        assert!(r.starmath.contains("alignl {{} dlrarrow {}} # alignr {"));
+        assert!(r.starmath.contains("matrix{ alignl {} # alignr {"));
     }
 }

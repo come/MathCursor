@@ -129,23 +129,29 @@ fn starmath_gate() {
             analyze(input, Some(cu))
                 .ranked
                 .iter()
-                .map(|c| render_starmath(&c.node, cu))
-                .collect::<Vec<String>>()
+                .map(|c| (c.latex.clone(), render_starmath(&c.node, cu)))
+                .collect::<Vec<(String, String)>>()
         }));
         let cands = match rendered {
             Ok(c) => c,
             Err(_) => {
                 broken.push(format!("  {key}\n     PANIQUE au rendu StarMath"));
-                vec!["<panic>".to_string()]
+                vec![(String::new(), "<panic>".to_string())]
             }
         };
-        for c in &cands {
-            let v = violations(c);
+        for (latex, c) in &cands {
+            let mut v = violations(c);
+            // Mêmes parenthèses visibles que le LaTeX (une matrice pmatrix en porte une
+            // paire côté StarMath) : l'ancien rendu en perdait, `(x+1)2` → « x+1² ».
+            let want = latex.matches('(').count() + latex.matches("\\begin{pmatrix}").count();
+            if c.matches('(').count() != want {
+                v.push("parenthèses ≠ LaTeX");
+            }
             if !v.is_empty() {
-                broken.push(format!("  {key}\n     {c}\n     -> {}", v.join(", ")));
+                broken.push(format!("  {key}\n     {latex}\n     {c}\n     -> {}", v.join(", ")));
             }
         }
-        got.insert(key, Value::Array(cands.into_iter().map(Value::String).collect()));
+        got.insert(key, Value::Array(cands.into_iter().map(|(_, c)| Value::String(c)).collect()));
     }
 
     let got_text = serde_json::to_string_pretty(&Value::Object(got.clone())).unwrap() + "\n";

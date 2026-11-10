@@ -1,240 +1,240 @@
 {
   " [fr]": [
-    "{}"
+    "<?>"
   ],
   "(-1 -2; -3 -4) [fr]": [
-    "left ( matrix{ -1 # -2 ## -3 # -4 } right )"
+    "left ( matrix{ {- 1} # {- 2} ## {- 3} # {- 4} } right )"
   ],
   "(-1 2; 3 4) [fr]": [
-    "left ( matrix{ -1 # 2 ## 3 # 4 } right )"
+    "left ( matrix{ {- 1} # {2} ## {3} # {4} } right )"
   ],
   "(0+) [fr]": [
-    "0^+"
+    "0^{\"+\"}"
   ],
   "(1 -2; 3 4) [fr]": [
-    "left ( matrix{ 1 # -2 ## 3 # 4 } right )"
+    "left ( matrix{ {1} # {- 2} ## {3} # {4} } right )"
   ],
   "(1 2 3;4 (sum k 1 n f(k)) 5) [fr]": [
-    "left ( matrix{ 1 # 2 # 3 ## 4 # sum from {k = 1} to {n} {f {left ( k right )}} # 5 } right )"
+    "left ( matrix{ {1} # {2} # {3} ## {4} # {sum from {k = 1} to {n} f ( k )} # {5} } right )"
   ],
   "(1 2; 3 ) [fr]": [
-    "left ( matrix{ 1 # 2 ## 3 # {} } right )"
+    "left ( matrix{ {1} # {2} ## {3} # {<?>} } right )"
   ],
   "(1 2; 3 -4) [fr]": [
-    "left ( matrix{ 1 # 2 ## 3 # -4 } right )"
+    "left ( matrix{ {1} # {2} ## {3} # {- 4} } right )"
   ],
   "(1, 2) [fr]": [
-    "left ( 1 , 2 right )",
-    "left ( matrix{ 1 # 2 } right )",
-    "left ( matrix{ 1 ## 2 } right )"
+    "( 1,2 )",
+    "left ( matrix{ {1} # {2} } right )",
+    "left ( matrix{ {1} ## {2} } right )"
   ],
   "(1/2)x [fr]": [
-    "{left ( {1} over {2} right )} x"
+    "{{1} over {2}} x"
   ],
   "(1; 2) [fr]": [
-    "left ( matrix{ 1 ## 2 } right )"
+    "left ( matrix{ {1} ## {2} } right )"
   ],
   "(9 + 6h + h2 - 9)/h [fr+nounits]": [
-    "{9 + {{6 h} + {{h^2} - 9}}} over {h}"
+    "{{{9 + 6 h + h^{2} - 9}} over {h}}"
   ],
   "(9 + 6h + h2 - 9)/h [fr]": [
-    "{9 + {{6 \"h\"} + {{h^2} - 9}}} over {h}"
+    "{{{9 + 6 \"h\" + h^{2} - 9}} over {h}}"
   ],
   "(A) ax2 + bx + c [fr]": [
-    "{left ( A right )} ~ {{ax^2} + {bx + c}}"
+    "( A ) ~ a x^{2} + b x + c"
   ],
   "(A) x + 1 [fr]": [
-    "{left ( A right )} ~ {x + 1}"
+    "( A ) ~ x + 1"
   ],
   "(AB) // (CD) [fr+physchem]": [
-    "{left ( AB right )} parallel {left ( CD right )}"
+    "( A B ) parallel ( C D )"
   ],
   "(AB) // (CD) [fr]": [
-    "{left ( AB right )} parallel {left ( CD right )}"
+    "( A B ) parallel ( C D )"
   ],
   "(AB) [fr]": [
-    "left ( AB right )"
+    "( A B )"
   ],
   "(AB) perp (CD) [fr]": [
-    "{left ( AB right )} ortho {left ( CD right )}"
+    "( A B ) ortho ( C D )"
   ],
   "(BC)2 [fr+physchem]": [
-    "{( \"B\" \"C\" )_{2}}",
-    "(BC)^{2}"
+    "{( \"B\" \"C\" )}_{2}",
+    "{( B C )}^{2}"
   ],
   "(E) f(x)=1/x [fr]": [
-    "{{left ( E right )} ~ {f {left ( x right )}}} = {{1} over {x}}"
+    "( E ) ~ f ( x ) = {{1} over {x}}"
   ],
   "(E) x=0 [fr]": [
-    "{{left ( E right )} ~ x} = 0"
+    "( E ) ~ x = 0"
   ],
   "(E)x=0 [fr]": [
-    "{{left ( E right )} x} = 0"
+    "( E ) x = 0"
   ],
   "(E_1) x=0 [fr]": [
-    "{{left ( E_1 right )} ~ x} = 0"
+    "( E_{1} ) ~ x = 0"
   ],
   "(NH4)2SO4 [fr+physchem]": [
-    "{( \"N\" \"H\"_{4} )_{2} \"S\" \"O\"_{4}}"
+    "{( \"N\" \"H\"_{4} )}_{2} \"S\" \"O\"_{4}"
   ],
   "(O, vec i, vec j) [fr]": [
-    "left ( O , vec i , vec j right )"
+    "( O , vec {i} , vec {j} )"
   ],
   "(O, veci, vecj) [fr]": [
-    "left ( O , vec i , vec j right )"
+    "( O , vec {i} , vec {j} )"
   ],
   "(O, veci, vecj, veck) [fr]": [
-    "left ( O , vec i , vec j , vec k right )"
+    "( O , vec {i} , vec {j} , vec {k} )"
   ],
   "(R*) [fr]": [
-    "R^%ast",
-    "setR^%ast"
+    "R^{\"*\"}",
+    "setR^{\"*\"}"
   ],
   "(R+) [fr]": [
-    "R^+",
-    "setR^+"
+    "R^{\"+\"}",
+    "setR^{\"+\"}"
   ],
   "(U_n) [fr]": [
-    "left ( U_n right )"
+    "( U_{n} )"
   ],
   "(a (b) c) [fr]": [
-    "left ( matrix{ a # left ( b right ) # c } right )",
-    "left ( matrix{ a ## left ( b right ) ## c } right )"
+    "left ( matrix{ {a} # {( b )} # {c} } right )",
+    "left ( matrix{ {a} ## {( b )} ## {c} } right )"
   ],
   "(a +b +c +d +e +f +g +h +i) [fr]": [
-    "{{{{{{{a + b} + c} + d} + e} + f} + g} + h} + i"
+    "a + b + c + d + e + f + g + h + i"
   ],
   "(a +b)/2 [fr]": [
-    "{a + b} over {2}"
+    "{{{a + b}} over {2}}"
   ],
   "(a -2 ; [fr]": [
-    "left ( matrix{ a # -2 ## {} # {} } right )"
+    "left ( matrix{ {a} # {- 2} ## {<?>} # {<?>} } right )"
   ],
   "(a -2 [fr]": [
     "a - 2",
-    "left ( matrix{ a # -2 } right )",
-    "left ( matrix{ a ## -2 } right )"
+    "left ( matrix{ {a} # {- 2} } right )",
+    "left ( matrix{ {a} ## {- 2} } right )"
   ],
   "(a -2 c [fr]": [
-    "left ( matrix{ a # -2 # c } right )",
-    "left ( matrix{ a ## -2 ## c } right )"
+    "left ( matrix{ {a} # {- 2} # {c} } right )",
+    "left ( matrix{ {a} ## {- 2} ## {c} } right )"
   ],
   "(a 1/2x+1 b ; d e f) [fr]": [
-    "left ( matrix{ a # {{1} over {2 x}} + 1 # b ## d # e # f } right )",
-    "left ( matrix{ a # {1} over {{2 x} + 1} # b ## d # e # f } right )",
-    "left ( matrix{ a # {{{1} over {2}} x} + 1 # b ## d # e # f } right )"
+    "left ( matrix{ {a} # {{{1} over {{2 x}}} + 1} # {b} ## {d} # {e} # {f} } right )",
+    "left ( matrix{ {a} # {{{1} over {{2 x + 1}}}} # {b} ## {d} # {e} # {f} } right )",
+    "left ( matrix{ {a} # {{{1} over {2}} x + 1} # {b} ## {d} # {e} # {f} } right )"
   ],
   "(a b ; c d [fr]": [
-    "left ( matrix{ a # b ## c # d } right )"
+    "left ( matrix{ {a} # {b} ## {c} # {d} } right )"
   ],
   "(a b ; c d e) [fr]": [
-    "left ( matrix{ a # b # {} ## c # d # e } right )"
+    "left ( matrix{ {a} # {b} # {<?>} ## {c} # {d} # {e} } right )"
   ],
   "(a b c, d e f) [fr]": [
-    "left ( matrix{ a # {} ## b # {} ## c # d ## e # {} ## f # {} } right )"
+    "left ( matrix{ {a} # {<?>} ## {b} # {<?>} ## {c} # {d} ## {e} # {<?>} ## {f} # {<?>} } right )"
   ],
   "(a b c; d e f) [fr]": [
-    "left ( matrix{ a # b # c ## d # e # f } right )"
+    "left ( matrix{ {a} # {b} # {c} ## {d} # {e} # {f} } right )"
   ],
   "(a b; c d)^-1 [fr]": [
-    "{left ( matrix{ a # b ## c # d } right )}^{-1}"
+    "{left ( matrix{ {a} # {b} ## {c} # {d} } right )}^{- 1}"
   ],
   "(a c... b ; v... d... v...) [fr]": [
-    "left ( matrix{ a # dotsaxis # b ## dotsvert # dotsdown # dotsvert } right )"
+    "left ( matrix{ {a} # {dotsaxis} # {b} ## {dotsvert} # {dotsdown} # {dotsvert} } right )"
   ],
   "(a cdots b ; vdots ddots vdots) [fr]": [
-    "left ( matrix{ a # dotsaxis # b ## dotsvert # dotsdown # dotsvert } right )"
+    "left ( matrix{ {a} # {dotsaxis} # {b} ## {dotsvert} # {dotsdown} # {dotsvert} } right )"
   ],
   "(a,b,c) [fr]": [
-    "left ( a , b , c right )",
-    "left ( matrix{ a # b # c } right )",
-    "left ( matrix{ a ## b ## c } right )"
+    "( a , b , c )",
+    "left ( matrix{ {a} # {b} # {c} } right )",
+    "left ( matrix{ {a} ## {b} ## {c} } right )"
   ],
   "(a,b,c;d,e,f) [fr]": [
-    "left ( matrix{ a # b # c ## d # e # f } right )"
+    "left ( matrix{ {a} # {b} # {c} ## {d} # {e} # {f} } right )"
   ],
   "(a;b;c) [fr]": [
-    "left ( matrix{ a ## b ## c } right )"
+    "left ( matrix{ {a} ## {b} ## {c} } right )"
   ],
   "(a_i) [fr]": [
-    "left ( a_i right )"
+    "( a_{i} )"
   ],
   "(cos x) [fr]": [
-    "cos x"
+    "cos ( x )"
   ],
   "(n+1)! [fr]": [
-    "{n + 1}!"
+    "( n + 1 ) !"
   ],
   "(x -1) [fr]": [
     "x - 1"
   ],
   "(x -1; y 2) [fr]": [
-    "left ( matrix{ x # -1 ## y # 2 } right )"
+    "left ( matrix{ {x} # {- 1} ## {y} # {2} } right )"
   ],
   "(x 1/2) [fr]": [
-    "left ( matrix{ x # {1} over {2} } right )",
-    "left ( matrix{ x ## {1} over {2} } right )"
+    "left ( matrix{ {x} # {{{1} over {2}}} } right )",
+    "left ( matrix{ {x} ## {{{1} over {2}}} } right )"
   ],
   "(x) [fr]": [
-    "left ( x right )"
+    "( x )"
   ],
   "(x+1)(y+2) [fr]": [
-    "{left ( x + 1 right )} {left ( y + 2 right )}"
+    "( x + 1 ) ( y + 2 )"
   ],
   "(x+1)**2 [fr]": [
-    "{x + 1}^2"
+    "{( x + 1 )}^{2}"
   ],
   "(x+1)*2 [fr]": [
-    "{left ( x + 1 right )} times 2"
+    "( x + 1 ) times 2"
   ],
   "(x+1)/(x+2) [fr]": [
-    "{x + 1} over {x + 2}"
+    "{{{x + 1}} over {{x + 2}}}"
   ],
   "(x+1)2 [fr]": [
-    "{x + 1}^2"
+    "{( x + 1 )}^{2}"
   ],
   "(x+1)2+3 [fr]": [
-    "{{x + 1}^2} + 3"
+    "{( x + 1 )}^{2} + 3"
   ],
   "(x+1)² [fr]": [
-    "{x + 1}^2"
+    "{( x + 1 )}^{2}"
   ],
   "(x+1)2 [fr]": [
-    "{x + 1}^2"
+    "{( x + 1 )}^{2}"
   ],
   "(x, y) in R2 [fr]": [
-    "{left ( x , y right )} in {R^2}",
-    "{left ( x , y right )} in {setR^2}",
-    "{left ( matrix{ x # y } right )} in {R^2}",
-    "{left ( matrix{ x # y } right )} in {setR^2}",
-    "{left ( matrix{ x ## y } right )} in {R^2}"
+    "( x , y ) in R^{2}",
+    "( x , y ) in setR^{2}",
+    "left ( matrix{ {x} # {y} } right ) in R^{2}",
+    "left ( matrix{ {x} # {y} } right ) in setR^{2}",
+    "left ( matrix{ {x} ## {y} } right ) in R^{2}"
   ],
   "(x^2) [fr]": [
-    "x^2"
+    "x^{2}"
   ],
   "* x [fr]": [],
   "+ 3 [fr]": [
-    "+3"
+    "+ 3"
   ],
   "+inf [fr]": [
-    "+infinity"
+    "+ infinity"
   ],
   ", V x in R/{3} [fr]": [],
   ", x [fr]": [],
   "-(x+1) [fr]": [
-    "-{x + 1}"
+    "- ( x + 1 )"
   ],
   "-2x [fr]": [
-    "-{2 x}"
+    "- 2 x"
   ],
   "-inf [fr]": [
-    "-infinity"
+    "- infinity"
   ],
   "-x [fr]": [
-    "-x"
+    "- x"
   ],
   "-x^2 [fr]": [
-    "{-x}^2"
+    "- x^{2}"
   ],
   "... [fr]": [
     "dotslow"
@@ -242,158 +242,158 @@
   "/ x [fr]": [],
   "/x [fr]": [],
   "0+ [fr]": [
-    "0 + {}"
+    "0 + <?>"
   ],
   "0+5 [fr]": [
     "0 + 5"
   ],
   "1 + 2 + ... + n [fr]": [
-    "1 + {2 + {dotslow + n}}"
+    "1 + 2 + dotslow + n"
   ],
   "1 +2 +3 +4 +5 +6 +7 +8 +9 [fr]": [
-    "{{{{{{{1 + 2} + 3} + 4} + 5} + 6} + 7} + 8} + 9"
+    "1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9"
   ],
   "1 cm [fr]": [
-    "1 \"cm\""
+    "1 ` \"cm\""
   ],
   "1 cm2 [fr]": [
-    "{1 \"cm\"}^2"
+    "1 ` \"cm\"^{2}"
   ],
   "1 m [fr]": [
-    "1 \"m\""
+    "1 ` \"m\""
   ],
   "1*10-4 [fr]": [
-    "1 times {10^{-4}}",
-    "{1 times 10} - 4",
-    "1 times {10 - 4}",
-    "{1 times 10}^{-4}"
+    "1 times 10^{- 4}",
+    "1 times 10 - 4",
+    "1 times ( 10 - 4 )",
+    "{( 1 times 10 )}^{- 4}"
   ],
   "1+2+3 [fr]": [
-    "1 + {2 + 3}"
+    "1 + 2 + 3"
   ],
   "1+2+3+4+5+6+7+8+9+10 [fr]": [
-    "{{{{{{{{1 + 2} + 3} + 4} + 5} + 6} + 7} + 8} + 9} + 10"
+    "1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10"
   ],
   "1+inf [fr]": [
     "1 + infinity"
   ],
   "1, 2, ..., n [fr]": [
-    "1 , 2 , dotslow , n"
+    "1,2 , dotslow , n"
   ],
   "1/ [fr]": [
-    "{1} over {{}}"
+    "{{1} over {<?>}}"
   ],
   "1/(a +b) [fr]": [
-    "{1} over {a + b}"
+    "{{1} over {{a + b}}}"
   ],
   "1/(a=b) [fr]": [
-    "{1} over {a = b}"
+    "{{1} over {{a = b}}}"
   ],
   "1/(x+ [fr]": [
-    "{1} over {x + {}}"
+    "{{1} over {{x + <?>}}}"
   ],
   "1/(x+1 [fr]": [
-    "{1} over {x + 1}"
+    "{{1} over {{x + 1}}}"
   ],
   "1/2 + 1/2x [fr]": [
-    "{{1} over {2}} + {{1} over {2 x}}",
-    "{{1} over {2}} + {{{1} over {2}} x}"
+    "{{1} over {2}} + {{1} over {{2 x}}}",
+    "{{1} over {2}} + {{1} over {2}} x"
   ],
   "1/2 x [fr]": [
     "{{1} over {2}} x"
   ],
   "1/2 x=0 [fr]": [
-    "{{{1} over {2}} x} = 0"
+    "{{1} over {2}} x = 0"
   ],
   "1/2x + 1/2x2 [fr]": [
-    "{{1} over {2 x}} + {{1} over {2 {x^2}}}",
-    "{{1} over {2 x}} + {{1} over {{2 x}^2}}",
-    "{{1} over {2 x}} + {{{1} over {2}} {x^2}}",
-    "{{1} over {2 x}} + {{{1} over {2 x}}^2}",
-    "{{{1} over {2}} x} + {{{1} over {2}} {x^2}}"
+    "{{1} over {{2 x}}} + {{1} over {{2 x^{2}}}}",
+    "{{1} over {{2 x}}} + {{1} over {{( 2 x )}^{2}}}",
+    "{{1} over {{2 x}}} + {{1} over {2}} x^{2}",
+    "{{1} over {{2 x}}} + {left ( {{1} over {{2 x}}} right )}^{2}",
+    "{{1} over {2}} x + {{1} over {2}} x^{2}"
   ],
   "1/2x + 1/2y [fr]": [
-    "{{1} over {2 x}} + {{1} over {2 y}}",
-    "{{{1} over {2}} x} + {{{1} over {2}} y}"
+    "{{1} over {{2 x}}} + {{1} over {{2 y}}}",
+    "{{1} over {2}} x + {{1} over {2}} y"
   ],
   "1/2x [fr]": [
-    "{1} over {2 x}",
+    "{{1} over {{2 x}}}",
     "{{1} over {2}} x"
   ],
   "1/2x+1 [fr]": [
-    "{{1} over {2 x}} + 1",
-    "{1} over {{2 x} + 1}",
-    "{{{1} over {2}} x} + 1"
+    "{{1} over {{2 x}}} + 1",
+    "{{1} over {{2 x + 1}}}",
+    "{{1} over {2}} x + 1"
   ],
   "1/2x2 [fr]": [
-    "{1} over {2 {x^2}}",
-    "{{1} over {2}} {x^2}",
-    "{1} over {{2 x}^2}",
-    "{{1} over {2 x}}^2"
+    "{{1} over {{2 x^{2}}}}",
+    "{{1} over {2}} x^{2}",
+    "{{1} over {{( 2 x )}^{2}}}",
+    "{left ( {{1} over {{2 x}}} right )}^{2}"
   ],
   "1/4,5 [fr]": [
-    "{1} over {4,5}"
+    "{{1} over {4,5}}"
   ],
   "1/alpha+1 [fr]": [
     "{{1} over {%alpha}} + 1",
-    "{1} over {%alpha + 1}"
+    "{{1} over {{%alpha + 1}}}"
   ],
   "1/x +1 [fr]": [
     "{{1} over {x}} + 1"
   ],
   "1/x cos x [fr]": [
-    "{{1} over {x}} {cos x}"
+    "{{1} over {x}} cos ( x )"
   ],
   "1/x+1 *1/x+2 *1/x+4 [fr]": [
-    "{{{1} over {x}} + 1} times {{{{1} over {x}} + 2} times {{{1} over {x}} + 4}}",
-    "{{1} over {x + 1}} times {{{1} over {x + 2}} times {{1} over {x + 4}}}"
+    "left ( {{1} over {x}} + 1 right ) times left ( {{1} over {x}} + 2 right ) times left ( {{1} over {x}} + 4 right )",
+    "{{1} over {{x + 1}}} times {{1} over {{x + 2}}} times {{1} over {{x + 4}}}"
   ],
   "1/x+1 +1/x+2 +1/x+3 [fr]": [
-    "{{{1} over {x}} + 1} + {{{{1} over {x}} + 2} + {{{1} over {x}} + 3}}",
-    "{{1} over {x + 1}} + {{{1} over {x + 2}} + {{1} over {x + 3}}}"
+    "{{1} over {x}} + 1 + {{1} over {x}} + 2 + {{1} over {x}} + 3",
+    "{{1} over {{x + 1}}} + {{1} over {{x + 2}}} + {{1} over {{x + 3}}}"
   ],
   "1/x+1 +1/x+2 [fr]": [
-    "{{{1} over {x}} + 1} + {{{1} over {x}} + 2}",
-    "{{1} over {x + 1}} + {{1} over {x + 2}}"
+    "{{1} over {x}} + 1 + {{1} over {x}} + 2",
+    "{{1} over {{x + 1}}} + {{1} over {{x + 2}}}"
   ],
   "1/x+1 = 1/x+1 [fr]": [
-    "{{{1} over {x}} + 1} = {{{1} over {x}} + 1}",
-    "{{1} over {x + 1}} = {{1} over {x + 1}}"
+    "{{1} over {x}} + 1 = {{1} over {x}} + 1",
+    "{{1} over {{x + 1}}} = {{1} over {{x + 1}}}"
   ],
   "1/x+1 > (1/x+1 + 1/x+2 + 1/x+3 + 1/x+4)/2 [fr]": [
-    "{{{1} over {x}} + 1} > {{{{{1} over {x}} + 1} + {{{{1} over {x}} + 2} + {{{{1} over {x}} + 3} + {{{1} over {x}} + 4}}}} over {2}}",
-    "{{1} over {x + 1}} > {{{{1} over {x + 1}} + {{{1} over {x + 2}} + {{{1} over {x + 3}} + {{1} over {x + 4}}}}} over {2}}"
+    "{{1} over {x}} + 1 > {{{{{1} over {x}} + 1 + {{1} over {x}} + 2 + {{1} over {x}} + 3 + {{1} over {x}} + 4}} over {2}}",
+    "{{1} over {{x + 1}}} > {{{{{1} over {{x + 1}}} + {{1} over {{x + 2}}} + {{1} over {{x + 3}}} + {{1} over {{x + 4}}}}} over {2}}"
   ],
   "1/x+1 [fr]": [
     "{{1} over {x}} + 1",
-    "{1} over {x + 1}"
+    "{{1} over {{x + 1}}}"
   ],
   "1/x+1+4 [fr]": [
-    "{{1} over {x}} + {1 + 4}",
-    "{1} over {x + {1 + 4}}",
-    "{{1} over {x + 1}} + 4"
+    "{{1} over {x}} + 1 + 4",
+    "{{1} over {{x + 1 + 4}}}",
+    "{{1} over {{x + 1}}} + 4"
   ],
   "1/x+x2 * 1/x-x2 [fr]": [
-    "{{{1} over {x}} + {x^2}} times {{{1} over {x}} - {x^2}}",
-    "{{1} over {x + {x^2}}} times {{1} over {x - {x^2}}}"
+    "left ( {{1} over {x}} + x^{2} right ) times left ( {{1} over {x}} - x^{2} right )",
+    "{{1} over {{x + x^{2}}}} times {{1} over {{x - x^{2}}}}"
   ],
   "1/x+x2 - 1/x-x2+x3 [fr]": [
-    "{{{1} over {x}} + {x^2}} - {{{1} over {x}} - {{x^2} + {x^3}}}",
-    "{{1} over {x + {x^2}}} - {{1} over {x - {{x^2} + {x^3}}}}",
-    "{{1} over {x + {x^2}}} - {{{1} over {x - {x^2}}} + {x^3}}"
+    "{{1} over {x}} + x^{2} - {{1} over {x}} - x^{2} + x^{3}",
+    "{{1} over {{x + x^{2}}}} - {{1} over {{x - x^{2} + x^{3}}}}",
+    "{{1} over {{x + x^{2}}}} - {{1} over {{x - x^{2}}}} + x^{3}"
   ],
   "1/x+x2 [fr]": [
-    "{{1} over {x}} + {x^2}",
-    "{1} over {x + {x^2}}"
+    "{{1} over {x}} + x^{2}",
+    "{{1} over {{x + x^{2}}}}"
   ],
   "1/x=2 [fr]": [
     "{{1} over {x}} = 2"
   ],
   "1/x2 [fr]": [
-    "{1} over {x^2}"
+    "{{1} over {x^{2}}}"
   ],
   "10 km/h [fr]": [
-    "10 \"km/h\""
+    "10 ` \"km/h\""
   ],
   "10-4 [fr]": [
     "10 - 4"
@@ -402,48 +402,48 @@
     "1 \"cm\""
   ],
   "1cm2 [fr]": [
-    "{1 \"cm\"}^2"
+    "1 \"cm\"^{2}"
   ],
   "2 1/2 [fr]": [
     "2 {{1} over {2}}"
   ],
   "2 Pa [fr+physchem]": [
-    "2 \"Pa\""
+    "2 ` \"Pa\""
   ],
   "2 cm + 3 cm [fr]": [
-    "{2 \"cm\"} + {3 \"cm\"}"
+    "2 ` \"cm\" + 3 ` \"cm\""
   ],
   "2 m.s-1 [fr]": [
-    "2 nitalic {m cdot s^{- 1}}"
+    "2 ` nitalic {m cdot s^{- 1}}"
   ],
   "2 parmi 4 [fr]": [
-    "binom 4 2"
+    "binom {4} {2}"
   ],
   "2 x [fr]": [],
   "2(NH4)2SO4 [fr+physchem]": [
-    "2 {( \"N\" \"H\"_{4} )_{2} \"S\" \"O\"_{4}}"
+    "2 {( \"N\" \"H\"_{4} )}_{2} \"S\" \"O\"_{4}"
   ],
   "2(x+1) [fr]": [
-    "2 {left ( x + 1 right )}"
+    "2 ( x + 1 )"
   ],
   "2*x [fr]": [
     "2 times x"
   ],
   "2,0*10-5s [fr]": [
-    "2,0 times {10^{-5} \"s\"}",
-    "{2,0 times 10} - {5 \"s\"}"
+    "2,0 times 10^{- 5} \"s\"",
+    "2,0 times 10 - 5 \"s\""
   ],
   "2,5*10-12 [fr]": [
-    "2,5 times {10^{-12}}",
-    "{2,5 times 10} - 12",
-    "2,5 times {10 - 12}",
-    "{2,5 times 10}^{-12}"
+    "2,5 times 10^{- 12}",
+    "2,5 times 10 - 12",
+    "2,5 times ( 10 - 12 )",
+    "{( 2,5 times 10 )}^{- 12}"
   ],
   "2,5*10-3 [fr]": [
-    "2,5 times {10^{-3}}",
-    "{2,5 times 10} - 3",
-    "2,5 times {10 - 3}",
-    "{2,5 times 10}^{-3}"
+    "2,5 times 10^{- 3}",
+    "2,5 times 10 - 3",
+    "2,5 times ( 10 - 3 )",
+    "{( 2,5 times 10 )}^{- 3}"
   ],
   "2,5*103 [fr]": [
     "2,5 times 103",
@@ -454,10 +454,10 @@
   ],
   "2/10-3 [fr]": [
     "{{2} over {10}} - 3",
-    "{2} over {10 - 3}"
+    "{{2} over {{10 - 3}}}"
   ],
   "25°C [fr]": [
-    "25^circ \"C\""
+    "25^{circ} \"C\""
   ],
   "2@p [fr]": [
     "2 %pi",
@@ -466,22 +466,22 @@
     "2 %psi"
   ],
   "2Fe + 2e- [fr+physchem]": [
-    "{2 \"Fe\"} + {2 \"e\"^{\"−\"}}"
+    "2 \"Fe\" + 2 \"e\"^{\"−\"}"
   ],
   "2H + 2e+ [fr+physchem]": [
-    "{2 \"H\"} + {2 \"e\"^{\"+\"}}"
+    "2 \"H\" + 2 \"e\"^{\"+\"}"
   ],
   "2H2 + O2 -> 2H2O [fr+physchem]": [
-    "{{2 \"H\"_{2}} + \"O\"_{2}} rightarrow {2 {\"H\"_{2} \"O\"}}",
-    "{{2 \"H\"_{2}} + O^{2}} rightarrow {2 {\"H\"_{2} \"O\"}}",
-    "{{2 H^{2}} + \"O\"_{2}} rightarrow {2 {\"H\"_{2} \"O\"}}",
-    "{{2 H^{2}} + O^{2}} rightarrow {2 {\"H\"_{2} \"O\"}}"
+    "2 \"H\"_{2} + \"O\"_{2} rightarrow 2 \"H\"_{2} \"O\"",
+    "2 \"H\"_{2} + O^{2} rightarrow 2 \"H\"_{2} \"O\"",
+    "2 H^{2} + \"O\"_{2} rightarrow 2 \"H\"_{2} \"O\"",
+    "2 H^{2} + O^{2} rightarrow 2 \"H\"_{2} \"O\""
   ],
   "2^ [fr]": [
-    "2^{}"
+    "2^{<?>}"
   ],
   "2^-1 [fr]": [
-    "2^{-1}"
+    "2^{- 1}"
   ],
   "2alpha [fr]": [
     "2 %alpha"
@@ -493,26 +493,26 @@
     "2 \"m\""
   ],
   "2n! [fr]": [
-    "2 {n!}"
+    "2 n !"
   ],
   "2pi [fr]": [
     "2 %pi"
   ],
   "2pir [fr]": [
-    "2 {%pi r}"
+    "2 %pi r"
   ],
   "2x + 2x2 [fr]": [
-    "{2 x} + {2 {x^2}}",
-    "{2 x} + {{2 x}^2}"
+    "2 x + 2 x^{2}",
+    "2 x + {( 2 x )}^{2}"
   ],
   "2x [fr]": [
     "2 x"
   ],
   "2x+1 [fr]": [
-    "{2 x} + 1"
+    "2 x + 1"
   ],
   "2x² [fr]": [
-    "2 {x^2}"
+    "2 x^{2}"
   ],
   "2½ [fr]": [
     "2 {{1} over {2}}"
@@ -521,20 +521,20 @@
     "3 times 4"
   ],
   "3*10 - 4 [fr]": [
-    "{3 times 10} - 4"
+    "3 times 10 - 4"
   ],
   "3*10-3 ms [fr]": [
-    "3 times {10^{-3} \"ms\"}",
-    "{3 times 10} - {3 \"ms\"}"
+    "3 times 10^{- 3} ` \"ms\"",
+    "3 times 10 - 3 ` \"ms\""
   ],
   "3*108 m/s [fr]": [
-    "3 times {108 \"m/s\"}",
-    "3 times {10^{8} \"m/s\"}",
-    "3 times 108 \"m/s\"",
-    "3 times 10^{8} \"m/s\""
+    "3 times 108 ` \"m/s\"",
+    "3 times 10^{8} ` \"m/s\"",
+    "( 3 times 108 ) ` \"m/s\"",
+    "( 3 times 10^{8} ) ` \"m/s\""
   ],
   "3*10^8 m/s [fr]": [
-    "3 times {10^8 \"m/s\"}"
+    "3 times 10^{8} ` \"m/s\""
   ],
   "3.14 [fr]": [
     "3,14"
@@ -547,26 +547,26 @@
   ],
   "3/4*1/2 [fr]": [
     "{{3} over {4}} times {{1} over {2}}",
-    "{3} over {4 times {{1} over {2}}}",
-    "{3} over {{4 times 1} over {2}}",
-    "{{3} over {4 times 1}} over {2}",
-    "{{{3} over {4}} times 1} over {2}"
+    "{{3} over {{4 times {{1} over {2}}}}}",
+    "{{3} over {{{{4 times 1}} over {2}}}}",
+    "{{{{3} over {{4 times 1}}}} over {2}}",
+    "{{{{{3} over {4}} times 1}} over {2}}"
   ],
   "3/4*cos(x)2 + 3x+1/2x+1 [fr]": [
-    "{{{3} over {4}} times {{cos {left ( x right )}}^2}} + {{3 x} + {{{1} over {2 x}} + 1}}",
-    "{{{3} over {4}} times {{cos {left ( x right )}}^2}} + {{{3 x} + 1} over {{2 x} + 1}}",
-    "{{3} over {4 times {{cos {left ( x right )}}^2}}} + {{3 x} + {{{1} over {2 x}} + 1}}",
-    "{{3} over {4 times {{cos {left ( x right )}}^2}}} + {{{3 x} + 1} over {{2 x} + 1}}",
-    "{{{3} over {4}} times {{cos {left ( x right )}}^2}} + {{3 x} + {{1} over {{2 x} + 1}}}"
+    "{{3} over {4}} times cos {( x )}^{2} + 3 x + {{1} over {{2 x}}} + 1",
+    "{{3} over {4}} times cos {( x )}^{2} + {{{3 x + 1}} over {{2 x + 1}}}",
+    "{{3} over {{4 times cos {( x )}^{2}}}} + 3 x + {{1} over {{2 x}}} + 1",
+    "{{3} over {{4 times cos {( x )}^{2}}}} + {{{3 x + 1}} over {{2 x + 1}}}",
+    "{{3} over {4}} times cos {( x )}^{2} + 3 x + {{1} over {{2 x + 1}}}"
   ],
   "30° [fr]": [
-    "30^circ"
+    "30^{circ}"
   ],
   "3×10-6 [fr]": [
-    "3 times {10^{-6}}",
-    "{3 times 10} - 6",
-    "3 times {10 - 6}",
-    "{3 times 10}^{-6}"
+    "3 times 10^{- 6}",
+    "3 times 10 - 6",
+    "3 times ( 10 - 6 )",
+    "{( 3 times 10 )}^{- 6}"
   ],
   "4*100 [fr]": [
     "4 times 100"
@@ -578,39 +578,39 @@
     "4,5"
   ],
   "4,5 cm [fr]": [
-    "4,5 \"cm\""
+    "4,5 ` \"cm\""
   ],
   "4.5 [fr]": [
     "4,5"
   ],
   "5 m/s [fr]": [
-    "5 \"m/s\""
+    "5 ` \"m/s\""
   ],
   "5 m2 [fr+physchem]": [
-    "{5 \"m\"}^2"
+    "5 ` \"m\"^{2}"
   ],
   "50% [fr]": [
     "50 \"%\""
   ],
   "6,5×10-5=x [fr]": [
-    "{6,5 times {10^{-5}}} = x",
-    "{{6,5 times 10} - 5} = x",
-    "{6,5 times {10 - 5}} = x",
-    "{{6,5 times 10}^{-5}} = x"
+    "6,5 times 10^{- 5} = x",
+    "6,5 times 10 - 5 = x",
+    "6,5 times ( 10 - 5 ) = x",
+    "{( 6,5 times 10 )}^{- 5} = x"
   ],
   "8:2 [fr]": [
     "8 div 2",
     "8 : 2"
   ],
   "8:2=4 [fr]": [
-    "{8 div 2} = 4",
-    "{8 : 2} = 4"
+    "8 div 2 = 4",
+    "8 : 2 = 4"
   ],
   "9 m/s2 [fr]": [
-    "9 nitalic {m / s^{2}}"
+    "9 ` nitalic {m / s^{2}}"
   ],
   "98°F [fr]": [
-    "98^circ \"F\""
+    "98^{circ} \"F\""
   ],
   ": c' [fr]": [],
   "; x = 2 [fr]": [],
@@ -691,46 +691,46 @@
     "A union B"
   ],
   "A(1 ; 4) [fr]": [
-    "A {left ( 1 ; 4 right )}"
+    "A ( 1 ; 4 )"
   ],
   "A(1, 2) [fr]": [
-    "A {left ( 1 , 2 right )}",
-    "A {left ( matrix{ 1 # 2 } right )}",
-    "A {left ( matrix{ 1 ## 2 } right )}"
+    "A ( 1,2 )",
+    "A left ( matrix{ {1} # {2} } right )",
+    "A left ( matrix{ {1} ## {2} } right )"
   ],
   "AB // CD [fr]": [
-    "AB parallel CD"
+    "A B parallel C D"
   ],
   "AB parallel CD [fr]": [
-    "AB parallel CD"
+    "A B parallel C D"
   ],
   "AB perp CD [fr]": [
-    "AB ortho CD"
+    "A B ortho C D"
   ],
   "Al2(SO4)3 [fr+physchem]": [
-    "{\"Al\"_{2} ( \"S\" \"O\"_{4} )_{3}}"
+    "\"Al\"_{2} {( \"S\" \"O\"_{4} )}_{3}"
   ],
   "Alpha [fr]": [
     "%alpha"
   ],
   "B(1;18) [fr]": [
-    "B {left ( 1 ; 18 right )}"
+    "B ( 1 ; 18 )"
   ],
   "BC [fr+physchem]": [
-    "BC",
-    "{\"B\" \"C\"}"
+    "B C",
+    "\"B\" \"C\""
   ],
   "C6H12O6 [fr+physchem]": [
-    "{\"C\"_{6} \"H\"_{12} \"O\"_{6}}"
+    "\"C\"_{6} \"H\"_{12} \"O\"_{6}"
   ],
   "CH3COOH [fr+physchem]": [
-    "{\"C\" \"H\"_{3} \"C\" \"O\" \"O\" \"H\"}"
+    "\"C\" \"H\"_{3} \"C\" \"O\" \"O\" \"H\""
   ],
   "CO2 [fr+physchem]": [
-    "{\"C\" \"O\"_{2}}"
+    "\"C\" \"O\"_{2}"
   ],
   "Ca(OH)2 [fr+physchem]": [
-    "{\"Ca\" ( \"O\" \"H\" )_{2}}"
+    "\"Ca\" {( \"O\" \"H\" )}_{2}"
   ],
   "Ceq [fr+physchem]": [
     "C_{\"eq\"}"
@@ -739,11 +739,11 @@
     "\"Cl\"_{2}"
   ],
   "Cos x [fr]": [
-    "cos x"
+    "cos ( x )"
   ],
   "Cu2+ + 2e- = Cu [fr+physchem]": [
-    "{\"Cu\"^{\"2+\"} + {2 \"e\"^{\"−\"}}} = \"Cu\"",
-    "{\"Cu\"_{2}^{\"+\"} + {2 \"e\"^{\"−\"}}} = \"Cu\""
+    "\"Cu\"^{\"2+\"} + 2 \"e\"^{\"−\"} = \"Cu\"",
+    "\"Cu\"_{2}^{\"+\"} + 2 \"e\"^{\"−\"} = \"Cu\""
   ],
   "Delta [fr]": [
     "%DELTA"
@@ -752,116 +752,116 @@
     "E_{\"c\"}"
   ],
   "Em = Ec + Ep [fr+physchem]": [
-    "E_{\"m\"} = {E_{\"c\"} + E_{\"p\"}}"
+    "E_{\"m\"} = E_{\"c\"} + E_{\"p\"}"
   ],
   "Fe + Cu2+ -> Fe2+ + Cu [fr+physchem]": [
-    "{\"Fe\" + \"Cu\"^{\"2+\"}} rightarrow {\"Fe\"^{\"2+\"} + \"Cu\"}",
-    "{\"Fe\" + \"Cu\"^{\"2+\"}} rightarrow {\"Fe\"_{2}^{\"+\"} + \"Cu\"}",
-    "{\"Fe\" + \"Cu\"_{2}^{\"+\"}} rightarrow {\"Fe\"^{\"2+\"} + \"Cu\"}",
-    "{\"Fe\" + \"Cu\"_{2}^{\"+\"}} rightarrow {\"Fe\"_{2}^{\"+\"} + \"Cu\"}"
+    "\"Fe\" + \"Cu\"^{\"2+\"} rightarrow \"Fe\"^{\"2+\"} + \"Cu\"",
+    "\"Fe\" + \"Cu\"^{\"2+\"} rightarrow \"Fe\"_{2}^{\"+\"} + \"Cu\"",
+    "\"Fe\" + \"Cu\"_{2}^{\"+\"} rightarrow \"Fe\"^{\"2+\"} + \"Cu\"",
+    "\"Fe\" + \"Cu\"_{2}^{\"+\"} rightarrow \"Fe\"_{2}^{\"+\"} + \"Cu\""
   ],
   "Fe [fr+physchem]": [
     "\"Fe\""
   ],
   "Fe2+ + H2O [fr+physchem]": [
-    "\"Fe\"^{\"2+\"} + {\"H\"_{2} \"O\"}",
-    "\"Fe\"_{2}^{\"+\"} + {\"H\"_{2} \"O\"}"
+    "\"Fe\"^{\"2+\"} + \"H\"_{2} \"O\"",
+    "\"Fe\"_{2}^{\"+\"} + \"H\"_{2} \"O\""
   ],
   "Fe2+ + H_2O [fr+physchem]": [
-    "\"Fe\"^{\"2+\"} + {\"H\"_{2} \"O\"}",
-    "\"Fe\"_{2}^{\"+\"} + {\"H\"_{2} \"O\"}"
+    "\"Fe\"^{\"2+\"} + \"H\"_{2} \"O\"",
+    "\"Fe\"_{2}^{\"+\"} + \"H\"_{2} \"O\""
   ],
   "Fe^2+ [fr+physchem]": [
     "\"Fe\"^{\"2+\"}"
   ],
   "Fe^3+ + 3OH- -> Fe(OH)3 [fr+physchem]": [
-    "{\"Fe\"^{\"3+\"} + {3 {\"O\" \"H\"^{\"−\"}}}} rightarrow {\"Fe\" ( \"O\" \"H\" )_{3}}"
+    "\"Fe\"^{\"3+\"} + 3 \"O\" \"H\"^{\"−\"} rightarrow \"Fe\" {( \"O\" \"H\" )}_{3}"
   ],
   "F2+1=x2 [fr]": [
-    "{F_2+1} = {x^2}"
+    "F_{2 + 1} = x^{2}"
   ],
   "Gamma [fr]": [
     "%GAMMA"
   ],
   "H2O [fr+physchem]": [
-    "{\"H\"_{2} \"O\"}"
+    "\"H\"_{2} \"O\""
   ],
   "H3O+ [fr+physchem]": [
-    "{\"H\"_{3} \"O\"^{\"+\"}}"
+    "\"H\"_{3} \"O\"^{\"+\"}"
   ],
   "H₂O [fr]": [
-    "{H_2} O"
+    "H_{2} O"
   ],
   "Im(z) [fr]": [
-    "\"Im\" {left ( z right )}"
+    "\"Im\" ( z )"
   ],
   "M(1;2;3) [fr]": [
-    "M {left ( 1 ; 2 ; 3 right )}"
+    "M ( 1 ; 2 ; 3 )"
   ],
   "NH4+ [fr+physchem]": [
-    "{\"N\" \"H\"^{\"4+\"}}",
-    "{\"N\" \"H\"_{4}^{\"+\"}}"
+    "\"N\" \"H\"^{\"4+\"}",
+    "\"N\" \"H\"_{4}^{\"+\"}"
   ],
   "Na+ + Cl- [fr+physchem]": [
     "\"Na\"^{\"+\"} + \"Cl\"^{\"−\"}"
   ],
   "Na+(aq) [fr+physchem]": [
-    "{\"Na\"^{\"+\"} ( \"aq\" )}"
+    "\"Na\"^{\"+\"} ( \"aq\" )"
   ],
   "NaCl(s) [fr+physchem]": [
-    "{\"Na\" \"Cl\" ( \"s\" )}"
+    "\"Na\" \"Cl\" ( \"s\" )"
   ],
   "O2 [fr+physchem]": [
     "\"O\"_{2}",
     "O^{2}"
   ],
   "P = RI2 [fr+physchem]": [
-    "P = {RI^2}",
-    "P = {RI_2}"
+    "P = R I^{2}",
+    "P = R I_{2}"
   ],
   "P = UI [fr+physchem]": [
-    "P = UI",
-    "P = {\"U\" \"I\"}"
+    "P = U I",
+    "P = \"U\" \"I\""
   ],
   "P(A giv M) [us]": [
-    "P {left ( A divides M right )}"
+    "P ( A divides M )"
   ],
   "P(A given M) [us]": [
-    "P {left ( A divides M right )}"
+    "P ( A divides M )"
   ],
   "P(A inter B) = P(A) * P_A(B) [fr]": [
-    "{P {left ( A intersection B right )}} = {{P {left ( A right )}} times {{P_A} {left ( B right )}}}"
+    "P ( A intersection B ) = P ( A ) times P_{A} ( B )"
   ],
   "P(A mid M) [fr]": [
-    "P {left ( A divides M right )}"
+    "P ( A divides M )"
   ],
   "P(A mid M) [us]": [
-    "P {left ( A divides M right )}"
+    "P ( A divides M )"
   ],
   "P(A sach M) [fr]": [
-    "P {left ( A divides M right )}"
+    "P ( A divides M )"
   ],
   "P(A sachant M) [fr]": [
-    "P {left ( A divides M right )}"
+    "P ( A divides M )"
   ],
   "P(A|B) [fr]": [
-    "P {left ( A divides B right )}"
+    "P ( A divides B )"
   ],
   "P_A(B) + P_A(C) [fr]": [
-    "{{P_A} {left ( B right )}} + {{P_A} {left ( C right )}}"
+    "P_{A} ( B ) + P_{A} ( C )"
   ],
   "P_A(B) = 0,3 [fr]": [
-    "{{P_A} {left ( B right )}} = 0,3"
+    "P_{A} ( B ) = 0,3"
   ],
   "P_A(B) [fr]": [
-    "{P_A} {left ( B right )}"
+    "P_{A} ( B )"
   ],
   "P_A(B)^2 [fr]": [
-    "{{P_A} {left ( B right )}}^2",
-    "{P_A} {{left ( B right )}^2}"
+    "P_{A} {( B )}^{2}",
+    "P_{A} ( {( B )}^{2} )"
   ],
   "P_bar(A)(B) [fr]": [
-    "{P_{overline {left ( A right )}}} {left ( B right )}"
+    "P_{overline {A}} ( B )"
   ],
   "Pi [fr]": [
     "%PI"
@@ -871,8 +871,8 @@
     "setR"
   ],
   "R* U N [fr]": [
-    "{R^%ast} union N",
-    "{setR^%ast} union setN"
+    "R^{\"*\"} union N",
+    "setR^{\"*\"} union setN"
   ],
   "R*N [fr]": [
     "R times N",
@@ -883,28 +883,28 @@
     "setR + setR"
   ],
   "R/{-1} [fr]": [
-    "{R} over {lbrace -1 rbrace}",
-    "{setR} over {lbrace -1 rbrace}"
+    "R setminus lbrace - 1 rbrace",
+    "setR setminus lbrace - 1 rbrace"
   ],
   "Re(z) [fr+physchem]": [
-    "\"Re\" {left ( z right )}"
+    "\"Re\" ( z )"
   ],
   "Re(z) [fr]": [
-    "\"Re\" {left ( z right )}"
+    "\"Re\" ( z )"
   ],
   "Req = R1 + R2 [fr+physchem]": [
-    "R_{\"eq\"} = {{R_1} + {R_2}}",
-    "R_{\"eq\"} = {{setR_1} + {setR_2}}"
+    "R_{\"eq\"} = R_{1} + R_{2}",
+    "R_{\"eq\"} = setR_{1} + setR_{2}"
   ],
   "S = 20 cm2 [fr+physchem]": [
-    "S = {{20 \"cm\"}^2}"
+    "S = 20 ` \"cm\"^{2}"
   ],
   "S = {1;3} [fr]": [
-    "S = {lbrace 1 ; 3 rbrace}"
+    "S = lbrace 1 ; 3 rbrace"
   ],
   "SO42- [fr+physchem]": [
-    "{\"S\" \"O\"_{4}^{\"2−\"}}",
-    "{\"S\" \"O\"_{42}^{\"−\"}}"
+    "\"S\" \"O\"_{4}^{\"2−\"}",
+    "\"S\" \"O\"_{42}^{\"−\"}"
   ],
   "Somme i 1 n i [fr]": [
     "sum from {i = 1} to {n} i"
@@ -913,23 +913,23 @@
     "sum from {k = 1} to {n} k"
   ],
   "T1 [fr+physchem]": [
-    "T_1",
-    "T^1"
+    "T_{1}",
+    "T^{1}"
   ],
   "T2 - T1 [fr+physchem]": [
-    "{T_2} - {T_1}"
+    "T_{2} - T_{1}"
   ],
   "T=20 μs [fr]": [
-    "T = {20 \"µs\"}"
+    "T = 20 ` \"µs\""
   ],
   "T=20µs [fr]": [
-    "T = {20 \"µs\"}"
+    "T = 20 \"µs\""
   ],
   "U_n [fr]": [
-    "U_n"
+    "U_{n}"
   ],
   "U_n+1 [fr]": [
-    "{U_n} + 1",
+    "U_{n} + 1",
     "U_{n + 1}"
   ],
   "V x [fr]": [
@@ -939,7 +939,7 @@
     "forall x"
   ],
   "V(X) [fr]": [
-    "V {left ( X right )}"
+    "V ( X )"
   ],
   "V=λ/T [fr]": [
     "V = {{%lambda} over {T}}"
@@ -948,19 +948,19 @@
     "V_{\"m\"}"
   ],
   "Vx [fr]": [
-    "Vx"
+    "V x"
   ],
   "X1=X0+x [fr+physchem]": [
-    "{X_1} = {{X_0} + x}"
+    "X_{1} = X_{0} + x"
   ],
   "[-2;3] [fr]": [
-    "left [ -2 ; 3 right ]"
+    "left [ - 2 ; 3 right ]"
   ],
   "[0,5;1,5] [fr]": [
     "left [ 0,5 ; 1,5 right ]"
   ],
   "[0; [fr]": [
-    "left [ 0 ; {} right ]"
+    "left [ 0 ; <?> right ]"
   ],
   "[0;1 [fr]": [
     "left [ 0 ; 1 right ]"
@@ -969,53 +969,53 @@
     "left [ 0 ; 1 right ["
   ],
   "[0;1] - 2 [fr]": [
-    "{left [ 0 ; 1 right ]} - 2"
+    "left [ 0 ; 1 right ] - 2"
   ],
   "[0;1] U [2;3] [fr]": [
-    "{left [ 0 ; 1 right ]} union {left [ 2 ; 3 right ]}"
+    "left [ 0 ; 1 right ] union left [ 2 ; 3 right ]"
   ],
   "[0;1] [fr]": [
     "left [ 0 ; 1 right ]"
   ],
   "[AB] // [CD] [fr]": [
-    "{left [ AB right ]} parallel {left [ CD right ]}"
+    "left [ A B right ] parallel left [ C D right ]"
   ],
   "[AB] [fr]": [
-    "left [ AB right ]"
+    "left [ A B right ]"
   ],
   "[a;b] [fr]": [
     "left [ a ; b right ]"
   ],
   "\\forall x \\in R [fr]": [
-    "{forall x} in R",
-    "{forall x} in setR"
+    "forall x in R",
+    "forall x in setR"
   ],
   "\\sqrt x [fr]": [
-    "sqrt x"
+    "sqrt {x}"
   ],
   "\\sum k 1 n k [fr]": [
     "sum from {k = 1} to {n} k"
   ],
   "]-2;3[ [fr]": [
-    "left ] -2 ; 3 right ["
+    "left ] - 2 ; 3 right ["
   ],
   "]-inf;-2[ U ]3;+inf[ [fr]": [
-    "{left ] -infinity ; -2 right [} union {left ] 3 ; +infinity right [}"
+    "left ] - infinity ; - 2 right [ union left ] 3 ; + infinity right ["
   ],
   "]0;-1[ [fr]": [
-    "left ] 0 ; -1 right ["
+    "left ] 0 ; - 1 right ["
   ],
   "]0;1[ [fr]": [
     "left ] 0 ; 1 right ["
   ],
   "^ABC [fr]": [
-    "hat ABC"
+    "widehat {{A B C}}"
   ],
   "^a [fr]": [
-    "hat a"
+    "hat {a}"
   ],
   "a > b - c [fr]": [
-    "a > {b - c}"
+    "a > b - c"
   ],
   "a U b [fr]": [
     "a union b"
@@ -1036,7 +1036,7 @@
     "a approx b"
   ],
   "a equiv b mod n [fr]": [
-    "a equiv {b nitalic mod n}"
+    "a equiv b nitalic mod n"
   ],
   "a inter b [fr]": [
     "a intersection b"
@@ -1066,38 +1066,38 @@
     "a <> b"
   ],
   "a**b [fr]": [
-    "a^b"
+    "a^{b}"
   ],
   "a+ [fr]": [
-    "a + {}"
+    "a + <?>"
   ],
   "a+b*c [fr]": [
-    "a + {b times c}",
-    "{a + b} times c"
+    "a + b times c",
+    "( a + b ) times c"
   ],
   "a+b/a+b [fr]": [
-    "a + {{{b} over {a}} + b}",
-    "{a + b} over {a + b}",
-    "a + {{b} over {a + b}}",
-    "{{a + b} over {a}} + b"
+    "a + {{b} over {a}} + b",
+    "{{{a + b}} over {{a + b}}}",
+    "a + {{b} over {{a + b}}}",
+    "{{{a + b}} over {a}} + b"
   ],
   "a+b=c [fr]": [
-    "{a + b} = c"
+    "a + b = c"
   ],
   "a+bi [fr]": [
-    "a + bi"
+    "a + b i"
   ],
   "a+x2 [fr]": [
-    "a + {x^2}"
+    "a + x^{2}"
   ],
   "a-b/a+b [fr]": [
-    "a - {{{b} over {a}} + b}",
-    "a - {{b} over {a + b}}",
-    "{a - b} over {a + b}",
-    "{{a - b} over {a}} + b"
+    "a - {{b} over {a}} + b",
+    "a - {{b} over {{a + b}}}",
+    "{{{a - b}} over {{a + b}}}",
+    "{{{a - b}} over {a}} + b"
   ],
   "a/b [fr]": [
-    "{a} over {b}"
+    "{{a} over {b}}"
   ],
   "a/b+a/b [fr]": [
     "{{a} over {b}} + {{a} over {b}}"
@@ -1106,147 +1106,147 @@
     "{{a} over {b}} + {{c} over {d}}"
   ],
   "a<b<c [fr]": [
-    "a < {b < c}"
+    "a < b < c"
   ],
   "a= [fr]": [
-    "a = {}"
+    "a = <?>"
   ],
   "a=b [fr]": [
     "a = b"
   ],
   "ab2 [fr]": [
-    "ab^2"
+    "a b^{2}"
   ],
   "abs z [fr]": [
-    "abs z"
+    "left lline z right rline"
   ],
   "abs z-conjz [fr]": [
-    "{abs z} - {overline z}",
-    "abs {z - {overline z}}"
+    "left lline z right rline - overline {z}",
+    "left lline z - overline {z} right rline"
   ],
   "abs(x+1) [fr]": [
-    "abs {x + 1}"
+    "left lline x + 1 right rline"
   ],
   "alpha [fr]": [
     "%alpha"
   ],
   "alpha^2 [fr]": [
-    "%alpha^2"
+    "%alpha^{2}"
   ],
   "angle ABC [fr]": [
-    "hat ABC"
+    "widehat {{A B C}}"
   ],
   "angle a [fr]": [
-    "hat a"
+    "hat {a}"
   ],
   "angles [fr]": [
-    "angles"
+    "a n g l e s"
   ],
   "arcsin x [fr]": [
-    "arcsin x"
+    "arcsin ( x )"
   ],
   "arg z [fr]": [
-    "\"arg\" z"
+    "\"arg\" ( z )"
   ],
   "asin [fr]": [
-    "asin",
-    "a {sin {}}"
+    "a s i n",
+    "a sin ( <?> )"
   ],
   "avec [fr]": [
-    "avec",
-    "a {vec {}}"
+    "a v e c",
+    "a widevec {<?>}"
   ],
   "avec x [fr]": [
-    "a {vec x}"
+    "a vec {x}"
   ],
   "a×b [fr]": [
     "a times b"
   ],
   "bar z [fr]": [
-    "overline z"
+    "overline {z}"
   ],
   "binom n k [fr]": [
-    "binom n k"
+    "binom {n} {k}"
   ],
   "cdots [fr]": [
     "dotsaxis"
   ],
   "ceil(x/2) [fr]": [
-    "lceil {x} over {2} rceil"
+    "lceil {{x} over {2}} rceil"
   ],
   "conj z [fr]": [
-    "overline z"
+    "overline {z}"
   ],
   "conjZ [fr]": [
-    "overline Z",
-    "overline setZ"
+    "overline {Z}",
+    "overline {setZ}"
   ],
   "conjugue [fr]": [
-    "conjugue"
+    "c o n j u g u e"
   ],
   "conjz [fr]": [
-    "overline z"
+    "overline {z}"
   ],
   "cos 1 / x [fr]": [
-    "{cos 1} over {x}"
+    "{{{cos ( 1 )}} over {x}}"
   ],
   "cos 1/x [fr]": [
-    "{cos 1} over {x}",
-    "cos {{1} over {x}}"
+    "{{{cos ( 1 )}} over {x}}",
+    "cos left ( {{1} over {x}} right )"
   ],
   "cos [fr]": [
-    "cos {}"
+    "cos ( <?> )"
   ],
   "cos x +1 [fr]": [
-    "{cos x} + 1"
+    "cos ( x ) + 1"
   ],
   "cos x [fr]": [
-    "cos x"
+    "cos ( x )"
   ],
   "cos x+1 [fr]": [
-    "{cos x} + 1",
-    "cos {x + 1}"
+    "cos ( x ) + 1",
+    "cos ( x + 1 )"
   ],
   "cos x-conjz [fr]": [
-    "{cos x} - {overline z}",
-    "cos {x - {overline z}}"
+    "cos ( x ) - overline {z}",
+    "cos ( x - overline {z} )"
   ],
   "cos( [fr]": [
-    "cos {}"
+    "cos ( <?> )"
   ],
   "cos(30°) [fr]": [
-    "cos {30^circ}"
+    "cos ( 30^{circ} )"
   ],
   "cos(x) [fr]": [
-    "cos {left ( x right )}"
+    "cos ( x )"
   ],
   "cos(x)+1 [fr]": [
-    "{cos {left ( x right )}} + 1"
+    "cos ( x ) + 1"
   ],
   "cos(x)2 [fr]": [
-    "{cos {left ( x right )}}^2"
+    "cos {( x )}^{2}"
   ],
   "cos(x)i [fr]": [
-    "{cos {left ( x right )}} i"
+    "cos ( x ) i"
   ],
   "cos(x2) [fr+physchem]": [
-    "cos {x^2}",
-    "cos {left ( x_2 right )}"
+    "cos ( x^{2} )",
+    "cos ( x_{2} )"
   ],
   "cos2 [fr]": [
-    "cos 2"
+    "cos ( 2 )"
   ],
   "cosh x [fr]": [
-    "cosh x"
+    "cosh ( x )"
   ],
   "cosinus [fr]": [
-    "cosinus"
+    "c o s i n u s"
   ],
   "d... [fr]": [
     "dotsdown"
   ],
   "d//d' [fr]": [
-    "d parallel {d'}"
+    "d parallel d '"
   ],
   "ddots [fr]": [
     "dotsdown"
@@ -1270,7 +1270,7 @@
     "e^{i times %pi}"
   ],
   "e^x [fr]": [
-    "e^x"
+    "e^{x}"
   ],
   "existe x [us]": [],
   "exists x,y [fr]": [
@@ -1283,17 +1283,17 @@
     "e^{x}"
   ],
   "exp(x)2 [fr]": [
-    "{e^{x}}^2"
+    "{( e^{x} )}^{2}"
   ],
   "e-x [fr]": [
-    "e^-x"
+    "e^{- x}"
   ],
   "f :R2->R [fr]": [
-    "{f : {R^2}} rightarrow R",
-    "{f : {setR^2}} rightarrow setR"
+    "f : R^{2} rightarrow R",
+    "f : setR^{2} rightarrow setR"
   ],
   "f = x mapsto x^2 [fr]": [
-    "{f = x} ↦ {x^2}"
+    "f = x ↦ x^{2}"
   ],
   "f circ g [fr]": [
     "f circ g"
@@ -1302,152 +1302,152 @@
     "f circ g"
   ],
   "f'' [fr]": [
-    "{f'}'"
+    "f ' '"
   ],
   "f''(x) [fr]": [
-    "{{f'}'} {left ( x right )}"
+    "f ' ' ( x )"
   ],
   "f'(x) [fr]": [
-    "{f'} {left ( x right )}"
+    "f ' ( x )"
   ],
   "f( [fr]": [
-    "f {}"
+    "f ( <?> )"
   ],
   "f(k+1)/2 [fr]": [
-    "{f {left ( k + 1 right )}} over {2}"
+    "{{{f ( k + 1 )}} over {2}}"
   ],
   "f(m) [fr]": [
-    "f {left ( m right )}"
+    "f ( m )"
   ],
   "f(x) = lim t +inf g(t) [fr]": [
-    "{f {left ( x right )}} = {lim from {t toward +infinity} {g {left ( t right )}}}"
+    "f ( x ) = lim from {t rightarrow + infinity} g ( t )"
   ],
   "f(x) [fr]": [
-    "f {left ( x right )}"
+    "f ( x )"
   ],
   "f(x) environ 3 [fr]": [
-    "{f {left ( x right )}} approx 3"
+    "f ( x ) approx 3"
   ],
   "f(x)=2x+1 [fr]": [
-    "{f {left ( x right )}} = {{2 x} + 1}"
+    "f ( x ) = 2 x + 1"
   ],
   "f(x)=x2 [fr+physchem]": [
-    "{f {left ( x right )}} = {x^2}",
-    "{f {left ( x right )}} = {x_2}"
+    "f ( x ) = x^{2}",
+    "f ( x ) = x_{2}"
   ],
   "f(x, y) [fr]": [
-    "f {left ( x , y right )}",
-    "f {left ( matrix{ x # y } right )}",
-    "f {left ( matrix{ x ## y } right )}"
+    "f ( x , y )",
+    "f left ( matrix{ {x} # {y} } right )",
+    "f left ( matrix{ {x} ## {y} } right )"
   ],
   "f(x2) [fr+physchem]": [
-    "f {left ( x^2 right )}",
-    "f {left ( x_2 right )}"
+    "f ( x^{2} )",
+    "f ( x_{2} )"
   ],
   "f(x2) [fr]": [
-    "f {left ( x^2 right )}"
+    "f ( x^{2} )"
   ],
   "f(x^2) [fr]": [
-    "f {left ( x^2 right )}"
+    "f ( x^{2} )"
   ],
   "f(x2) [fr]": [
-    "f {left ( x^2 right )}"
+    "f ( x^{2} )"
   ],
   "f:N->Z [fr]": [
-    "{f : N} rightarrow Z",
-    "{f : setN} rightarrow setZ"
+    "f : N rightarrow Z",
+    "f : setN rightarrow setZ"
   ],
   "f:R->R [fr]": [
-    "{f : R} rightarrow R",
-    "{f : setR} rightarrow setR"
+    "f : R rightarrow R",
+    "f : setR rightarrow setR"
   ],
   "f:x->1/x [fr]": [
-    "{f : x} rightarrow {{1} over {x}}"
+    "f : x rightarrow {{1} over {x}}"
   ],
   "f:x->1/x+1 [fr]": [
-    "{f : x} rightarrow {{{1} over {x}} + 1}",
-    "{f : x} rightarrow {{1} over {x + 1}}"
+    "f : x rightarrow {{1} over {x}} + 1",
+    "f : x rightarrow {{1} over {{x + 1}}}"
   ],
   "f_1_n(x) [fr]": [
-    "f_{1_{n {left ( x right )}}}",
-    "f_{{1_n} {left ( x right )}}",
-    "{f_1}_{n {left ( x right )}}",
-    "{f_{1_n}} {left ( x right )}",
-    "{{f_1}_n} {left ( x right )}"
+    "f_{1_{n ( x )}}",
+    "f_{1_{n} ( x )}",
+    "{( f_{1} )}_{n ( x )}",
+    "f_{1_{n}} ( x )",
+    "{( f_{1} )}_{n} ( x )"
   ],
   "f_n(x) [fr]": [
-    "{f_n} {left ( x right )}"
+    "f_{n} ( x )"
   ],
   "floor x [fr]": [
     "lfloor x rfloor"
   ],
   "forall x,y in R [fr]": [
-    "{forall x , y} in R",
-    "{forall x , y} in setR"
+    "forall x , y in R",
+    "forall x , y in setR"
   ],
   "f :R2->R [fr]": [
-    "{f : {R^2}} rightarrow R",
-    "{f : {setR^2}} rightarrow setR"
+    "f : R^{2} rightarrow R",
+    "f : setR^{2} rightarrow setR"
   ],
   "f :R2->R [fr]": [
-    "{f : {R^2}} rightarrow R",
-    "{f : {setR^2}} rightarrow setR"
+    "f : R^{2} rightarrow R",
+    "f : setR^{2} rightarrow setR"
   ],
   "f2+1 [fr]": [
-    "f_2+1"
+    "f_{2 + 1}"
   ],
   "f2+1 [fr]": [
-    "f_2+1"
+    "f_{2 + 1}"
   ],
   "fn+1(x) [fr]": [
-    "{f_n+1} {left ( x right )}"
+    "f_{n + 1} ( x )"
   ],
   "g(n) [fr]": [
-    "g {left ( n right )}"
+    "g ( n )"
   ],
   "g(x)=2x+2x2+3x3+x4 [fr]": [
-    "{g {left ( x right )}} = {{2 x} + {{2 {x^2}} + {{3 {x^3}} + {x^4}}}}",
-    "{g {left ( x right )}} = {{2 x} + {{{2 x}^2} + {{{3 x}^3} + {x^4}}}}"
+    "g ( x ) = 2 x + 2 x^{2} + 3 x^{3} + x^{4}",
+    "g ( x ) = 2 x + {( 2 x )}^{2} + {( 3 x )}^{3} + x^{4}"
   ],
   "g:x->2/x+3 [fr]": [
-    "{g : x} rightarrow {{{2} over {x}} + 3}",
-    "{g : x} rightarrow {{2} over {x + 3}}"
+    "g : x rightarrow {{2} over {x}} + 3",
+    "g : x rightarrow {{2} over {{x + 3}}}"
   ],
   "gcd(12,18) [fr]": [
-    "\"pgcd\" {left ( 12,18 right )}"
+    "\"pgcd\" ( 12,18 )"
   ],
   "h+t [fr]": [
     "h + t"
   ],
   "iiint 0 1 f x y z [fr]": [
-    "iiint from {0} to {1}  \" d\"f \" d\"x \" d\"y \" d\"z"
+    "iiint from {0} to {1} f ` d x ` d y ` d z"
   ],
   "iiint 0 n [fr]": [
-    "iiint from {0} to {n}  \" d\"{} \" d\"{} \" d\"{} \" d\"{}",
-    "iiint 0 \" d\"n \" d\"{} \" d\"{}"
+    "iiint from {0} to {n} <?> ` d <?> ` d <?> ` d <?>",
+    "iiint 0 ` d n ` d <?> ` d <?>"
   ],
   "iiint [fr]": [
-    "iiint from {{}} to {{}}  \" d\"{} \" d\"{} \" d\"{} \" d\"{}",
-    "iiint {} \" d\"{} \" d\"{} \" d\"{}"
+    "iiint from {<?>} to {<?>} <?> ` d <?> ` d <?> ` d <?>",
+    "iiint <?> ` d <?> ` d <?> ` d <?>"
   ],
   "iiint f x y z [fr]": [
-    "iiint f \" d\"x \" d\"y \" d\"z",
-    "iiint from {f} to {x}  \" d\"y \" d\"z \" d\"{} \" d\"{}"
+    "iiint f ` d x ` d y ` d z",
+    "iiint from {f} to {x} y ` d z ` d <?> ` d <?>"
   ],
   "iint 0 1 f x y [fr]": [
-    "iint from {0} to {1}  \" d\"f \" d\"x \" d\"y"
+    "iint from {0} to {1} f ` d x ` d y"
   ],
   "iint 0 n [fr]": [
-    "iint from {0} to {n}  \" d\"{} \" d\"{} \" d\"{}",
-    "iint 0 \" d\"n \" d\"{}"
+    "iint from {0} to {n} <?> ` d <?> ` d <?>",
+    "iint 0 ` d n ` d <?>"
   ],
   "iint [fr]": [
-    "iint from {{}} to {{}}  \" d\"{} \" d\"{} \" d\"{}",
-    "iint {} \" d\"{} \" d\"{}"
+    "iint from {<?>} to {<?>} <?> ` d <?> ` d <?>",
+    "iint <?> ` d <?> ` d <?>"
   ],
   "iint f x y [fr]": [
-    "iint f \" d\"x \" d\"y",
-    "iint from {f} to {x}  \" d\"y \" d\"{} \" d\"{}"
+    "iint f ` d x ` d y",
+    "iint from {f} to {x} y ` d <?> ` d <?>"
   ],
   "ilexiste x [fr]": [
     "exists x"
@@ -1456,319 +1456,319 @@
     "infinity"
   ],
   "int 0 1 [fr]": [
-    "int from {0} to {1} {} \" d\"{}"
+    "int from {0} to {1} <?> ` d <?>"
   ],
   "int 0 1 f(x) x [fr]": [
-    "int from {0} to {1} {f {left ( x right )}} \" d\"x"
+    "int from {0} to {1} f ( x ) ` d x"
   ],
   "int 0 n [fr]": [
-    "int 0 \" d\"n",
-    "int from {0} to {n} {} \" d\"{}"
+    "int 0 ` d n",
+    "int from {0} to {n} <?> ` d <?>"
   ],
   "int [fr]": [
-    "int from {{}} to {{}} {} \" d\"{}",
-    "int {} \" d\"{}"
+    "int from {<?>} to {<?>} <?> ` d <?>",
+    "int <?> ` d <?>"
   ],
   "int f(x) x [fr]": [
-    "int {f {left ( x right )}} \" d\"x",
-    "int from {f {left ( x right )}} to {x} {} \" d\"{}"
+    "int f ( x ) ` d x",
+    "int from {f ( x )} to {x} <?> ` d <?>"
   ],
   "integrale 0 1 f(x) x [fr]": [
-    "int from {0} to {1} {f {left ( x right )}} \" d\"x"
+    "int from {0} to {1} f ( x ) ` d x"
   ],
   "itheta [fr]": [
     "i %theta"
   ],
   "k parmi n [fr]": [
-    "binom n k"
+    "binom {n} {k}"
   ],
   "k parmi n [us]": [],
   "k parmi n+1 [fr]": [
-    "binom {n + 1} k"
+    "binom {{n + 1}} {k}"
   ],
   "lim [fr]": [
-    "lim from {{} toward {}} {}",
-    "lim {}"
+    "lim from {<?> rightarrow <?>} <?>",
+    "lim <?>"
   ],
   "lim n 0 1/n [fr]": [
-    "lim from {n toward 0} {{1} over {n}}",
-    "{lim from {n toward 0} 1} over {n}"
+    "lim from {n rightarrow 0} {{1} over {n}}",
+    "{{{lim from {n rightarrow 0} 1}} over {n}}"
   ],
   "lim n inf u_n = 0 [fr]": [
-    "{lim from {n toward infinity} {u_n}} = 0"
+    "lim from {n rightarrow infinity} u_{n} = 0"
   ],
   "lim u_n [fr]": [
-    "lim {u_n}",
-    "lim from {u_n toward {}} {}"
+    "lim u_{n}",
+    "lim from {u_{n} rightarrow <?>} <?>"
   ],
   "lim x +inf [fr]": [
-    "lim from {x toward +infinity} {}"
+    "lim from {x rightarrow + infinity} <?>"
   ],
   "lim x +inf f(k)/k+1 = 1/2x+1 [fr]": [
-    "{{lim from {x toward +infinity} {{f {left ( k right )}} over {k}}} + 1} = {{{1} over {2 x}} + 1}",
-    "{lim from {x toward +infinity} {{f {left ( k right )}} over {k + 1}}} = {{{1} over {2 x}} + 1}",
-    "{{lim from {x toward +infinity} {{f {left ( k right )}} over {k}}} + 1} = {{1} over {{2 x} + 1}}",
-    "{{lim from {x toward +infinity} {{f {left ( k right )}} over {k}}} + 1} = {{{{1} over {2}} x} + 1}"
+    "lim from {x rightarrow + infinity} {{{f ( k )}} over {k}} + 1 = {{1} over {{2 x}}} + 1",
+    "lim from {x rightarrow + infinity} {{{f ( k )}} over {{k + 1}}} = {{1} over {{2 x}}} + 1",
+    "lim from {x rightarrow + infinity} {{{f ( k )}} over {k}} + 1 = {{1} over {{2 x + 1}}}",
+    "lim from {x rightarrow + infinity} {{{f ( k )}} over {k}} + 1 = {{1} over {2}} x + 1"
   ],
   "lim x -inf 1/x [fr]": [
-    "lim from {x toward -infinity} {{1} over {x}}"
+    "lim from {x rightarrow - infinity} {{1} over {x}}"
   ],
   "lim x -inf [fr]": [
-    "lim from {x toward -infinity} {}"
+    "lim from {x rightarrow - infinity} <?>"
   ],
   "lim x 0 [fr]": [
-    "lim from {x toward 0} {}"
+    "lim from {x rightarrow 0} <?>"
   ],
   "lim x 0 g(x) [fr]": [
-    "lim from {x toward 0} {g {left ( x right )}}"
+    "lim from {x rightarrow 0} g ( x )"
   ],
   "lim x 0 m(x) [fr]": [
-    "lim from {x toward 0} {m {left ( x right )}}"
+    "lim from {x rightarrow 0} m ( x )"
   ],
   "lim x 0+  [fr]": [
-    "lim from {x toward 0^+} {}",
-    "{lim from {x toward 0} {}}^+"
+    "lim from {x rightarrow 0^{\"+\"}} <?>",
+    "lim from {x rightarrow 0} <?>^{\"+\"}"
   ],
   "lim x 0+ 1/x = +inf [fr]": [
-    "{lim from {x toward 0^+} {{1} over {x}}} = {+infinity}"
+    "lim from {x rightarrow 0^{\"+\"}} {{1} over {x}} = + infinity"
   ],
   "lim x 0+ f(k) [fr]": [
-    "lim from {x toward 0^+} {f {left ( k right )}}"
+    "lim from {x rightarrow 0^{\"+\"}} f ( k )"
   ],
   "lim x 0-  [fr]": [
-    "lim from {x toward 0^-} {}",
-    "{lim from {x toward 0} {}}^-"
+    "lim from {x rightarrow 0^{\"−\"}} <?>",
+    "lim from {x rightarrow 0} <?>^{\"−\"}"
   ],
   "limite x 0 f(x) [fr]": [
-    "lim from {x toward 0} {f {left ( x right )}}"
+    "lim from {x rightarrow 0} f ( x )"
   ],
   "ln x [fr]": [
-    "ln x"
+    "ln ( x )"
   ],
   "ln(x) [fr]": [
-    "ln {left ( x right )}"
+    "ln ( x )"
   ],
   "m+1 [fr]": [
     "m + 1"
   ],
   "m/s [fr]": [
-    "{m} over {s}"
+    "{{m} over {s}}"
   ],
   "m1 + m2 [fr+physchem]": [
-    "{m_1} + {m_2}"
+    "m_{1} + m_{2}"
   ],
   "module z [fr]": [
-    "abs z"
+    "left lline z right rline"
   ],
   "module z [us]": [],
   "n = m/M [fr+physchem]": [
     "n = {{m} over {M}}"
   ],
   "n! [fr]": [
-    "n!"
+    "n !"
   ],
   "n!+1 [fr]": [
-    "{n!} + 1"
+    "n ! + 1"
   ],
   "nabla f [fr]": [
     "nabla f"
   ],
   "norm AB [fr]": [
-    "left ldline AB right rdline"
+    "left ldline A B right rdline"
   ],
   "norm vec AB [fr]": [
-    "left ldline vec AB right rdline"
+    "left ldline widevec {{A B}} right rdline"
   ],
   "not p [fr]": [
     "neg p"
   ],
   "oui, non [fr]": [],
   "part f x [fr]": [
-    "{partial f} over {partial x}"
+    "{{{partial f}} over {{partial x}}}"
   ],
   "part x [fr]": [
     "partial x",
-    "{partial x} over {partial {}}"
+    "{{{partial x}} over {{partial <?>}}}"
   ],
   "part x y [fr]": [
-    "{partial x} over {partial y}"
+    "{{{partial x}} over {{partial y}}}"
   ],
   "partial x [fr]": [
     "partial x",
-    "{partial x} over {partial {}}"
+    "{{{partial x}} over {{partial <?>}}}"
   ],
   "pgcd(12,18) [fr]": [
-    "\"pgcd\" {left ( 12,18 right )}"
+    "\"pgcd\" ( 12,18 )"
   ],
   "pi [fr]": [
     "%pi"
   ],
   "pir2 [fr]": [
-    "%pi {r^2}",
-    "{%pi r}^2"
+    "%pi r^{2}",
+    "{( %pi r )}^{2}"
   ],
   "pm x [fr]": [
-    "+-x"
+    "+- x"
   ],
   "pourtout x [fr]": [
     "forall x"
   ],
   "ppcm(4,6) [fr]": [
-    "\"ppcm\" {left ( 4,6 right )}"
+    "\"ppcm\" ( 4,6 )"
   ],
   "prod i 1 n a [fr]": [
     "prod from {i = 1} to {n} a"
   ],
   "prod i a_i [fr]": [
-    "prod from {i} {a_i}",
-    "prod from {i = a_i} to {{}} {}"
+    "prod from {i} a_{i}",
+    "prod from {i = a_{i}} to {<?>} <?>"
   ],
   "produit i a_i [fr]": [
-    "prod from {i} {a_i}",
-    "prod from {i = a_i} to {{}} {}"
+    "prod from {i} a_{i}",
+    "prod from {i = a_{i}} to {<?>} <?>"
   ],
   "racn 3 8 [fr]": [
-    "nroot 3 8"
+    "nroot {3} {8}"
   ],
   "rectangle [fr]": [
-    "rectangle"
+    "r e c t a n g l e"
   ],
   "rexp(itheta) [fr]": [
-    "r {e^{i %theta}}"
+    "r e^{i %theta}"
   ],
   "root 3 8 [fr]": [
-    "nroot 3 8"
+    "nroot {3} {8}"
   ],
   "root n (x+1) [fr]": [
-    "nroot n {x + 1}"
+    "nroot {n} {{x + 1}}"
   ],
   "s^2 [fr]": [
-    "s^2"
+    "s^{2}"
   ],
   "sinh x [fr]": [
-    "sinh x"
+    "sinh ( x )"
   ],
   "sinus [fr]": [
-    "sinus"
+    "s i n u s"
   ],
   "somme i 1 n i [fr]": [
     "sum from {i = 1} to {n} i"
   ],
   "spin [fr]": [
-    "spin"
+    "s p i n"
   ],
   "sqrt x [fr]": [
-    "sqrt x"
+    "sqrt {x}"
   ],
   "sqrt(x+1) [fr]": [
-    "sqrt {x + 1}"
+    "sqrt {{x + 1}}"
   ],
   "sum 0 n [fr]": [
     "sum from {0} n",
-    "sum from {0 = n} to {{}} {}"
+    "sum from {0 = n} to {<?>} <?>"
   ],
   "sum [fr]": [
-    "sum from {{} = {}} to {{}} {}",
-    "sum from {{}} {}"
+    "sum from {<?> = <?>} to {<?>} <?>",
+    "sum from {<?>} <?>"
   ],
   "sum k 1 [fr]": [
-    "sum from {k = 1} to {{}} {}"
+    "sum from {k = 1} to {<?>} <?>"
   ],
   "sum k 1 n [fr]": [
-    "sum from {k = 1} to {n} {}"
+    "sum from {k = 1} to {n} <?>"
   ],
   "sum k 1 n f(k) [fr]": [
-    "sum from {k = 1} to {n} {f {left ( k right )}}"
+    "sum from {k = 1} to {n} f ( k )"
   ],
   "sum k 1 n f(k)/k+1 [fr]": [
-    "{sum from {k = 1} to {n} {{f {left ( k right )}} over {k}}} + 1",
-    "sum from {k = 1} to {n} {{f {left ( k right )}} over {k + 1}}",
-    "{sum from {k = 1} to {n} {f {left ( k right )}}} over {k + 1}",
-    "{{sum from {k = 1} to {n} {f {left ( k right )}}} over {k}} + 1"
+    "sum from {k = 1} to {n} {{{f ( k )}} over {k}} + 1",
+    "sum from {k = 1} to {n} {{{f ( k )}} over {{k + 1}}}",
+    "{{{sum from {k = 1} to {n} f ( k )}} over {{k + 1}}}",
+    "{{{sum from {k = 1} to {n} f ( k )}} over {k}} + 1"
   ],
   "sum k 1 n k [fr]": [
     "sum from {k = 1} to {n} k"
   ],
   "sum k [fr]": [
-    "sum from {k = {}} to {{}} {}",
-    "sum from {k} {}"
+    "sum from {k = <?>} to {<?>} <?>",
+    "sum from {k} <?>"
   ],
   "sum k f(k) [fr]": [
-    "sum from {k} {f {left ( k right )}}",
-    "sum from {k = f {left ( k right )}} to {{}} {}"
+    "sum from {k} f ( k )",
+    "sum from {k = f ( k )} to {<?>} <?>"
   ],
   "sum k n [fr]": [
     "sum from {k} n",
-    "sum from {k = n} to {{}} {}"
+    "sum from {k = n} to {<?>} <?>"
   ],
   "sum n 1/n [fr]": [
     "sum from {n} {{1} over {n}}",
-    "sum from {n = {1} over {n}} to {{}} {}"
+    "sum from {n = {{1} over {n}}} to {<?>} <?>"
   ],
   "sum x 0 1 g*x [fr]": [
-    "sum from {x = 0} to {1} {g times x}"
+    "sum from {x = 0} to {1} g times x"
   ],
   "tan x [fr]": [
-    "tan x"
+    "tan ( x )"
   ],
   "tanh x [fr]": [
-    "tanh x"
+    "tanh ( x )"
   ],
   "theta0 [fr+physchem]": [
-    "%theta_0",
-    "%theta^0"
+    "%theta_{0}",
+    "%theta^{0}"
   ],
   "u wedge v [fr]": [
     "u and v"
   ],
   "u''(t) [fr]": [
-    "{{u'}'} {left ( t right )}"
+    "u ' ' ( t )"
   ],
   "u'(t) [fr]": [
-    "{u'} {left ( t right )}"
+    "u ' ( t )"
   ],
   "u.v [fr]": [
     "u cdot v"
   ],
   "u_1 + ... + u_n [fr]": [
-    "{u_1} + {dotslow + {u_n}}"
+    "u_{1} + dotslow + u_{n}"
   ],
   "u_1, u_2, ..., u_n [fr]": [
-    "u_1 , u_2 , dotslow , u_n"
+    "u_{1} , u_{2} , dotslow , u_{n}"
   ],
   "u_1, u_2, u_3 [fr]": [
-    "u_1 , u_2 , u_3"
+    "u_{1} , u_{2} , u_{3}"
   ],
   "u_n(1+r) [fr]": [
-    "{u_n} {left ( 1 + r right )}"
+    "u_{n} ( 1 + r )"
   ],
   "u_phi(n) [fr]": [
-    "u_{%phi {left ( n right )}}",
-    "{u_%phi} {left ( n right )}"
+    "u_{%phi ( n )}",
+    "u_{%phi} ( n )"
   ],
   "uₙ₊₁=2uₙ [fr]": [
-    "{u_n+1} = {2 {u_n}}"
+    "u_{n + 1} = 2 u_{n}"
   ],
   "un+1=2un+1 [fr]": [
-    "{u_n+1} = {{2 {u_n}} + 1}",
-    "{u_n+1} = {2 {{u_n} + 1}}"
+    "u_{n + 1} = 2 u_{n} + 1",
+    "u_{n + 1} = 2 ( u_{n} + 1 )"
   ],
   "v = 3 m/s [fr+physchem+nounits]": [
-    "v = {3 \"m/s\"}"
+    "v = 3 ` \"m/s\""
   ],
   "v... [fr]": [
     "dotsvert"
   ],
   "v0 [fr+physchem]": [
-    "v_0",
-    "v^0"
+    "v_{0}",
+    "v^{0}"
   ],
   "v2 - v1 [fr+physchem]": [
-    "{v_2} - {v_1}"
+    "v_{2} - v_{1}"
   ],
   "v2 [fr+physchem]": [
-    "v^2",
-    "v_2"
+    "v^{2}",
+    "v_{2}"
   ],
   "varnothing [fr]": [
     "emptyset"
@@ -1777,67 +1777,67 @@
     "dotsvert"
   ],
   "vec AB + vec CD [fr]": [
-    "{vec AB} + {vec CD}"
+    "widevec {{A B}} + widevec {{C D}}"
   ],
   "vec AB . vec BC [fr]": [
-    "{vec AB} cdot {vec BC}"
+    "widevec {{A B}} cdot widevec {{B C}}"
   ],
   "vec AB [fr+physchem]": [
-    "vec AB"
+    "widevec {{A B}}"
   ],
   "vec AB [fr]": [
-    "vec AB"
+    "widevec {{A B}}"
   ],
   "vec [fr]": [
-    "vec {}"
+    "widevec {<?>}"
   ],
   "vec a [fr]": [
-    "vec a"
+    "vec {a}"
   ],
   "vec u(1 2) [fr]": [
-    "{vec u} {left ( matrix{ 1 # 2 } right )}",
-    "{vec u} {left ( matrix{ 1 ## 2 } right )}"
+    "vec {u} left ( matrix{ {1} # {2} } right )",
+    "vec {u} left ( matrix{ {1} ## {2} } right )"
   ],
   "vecAB // vecCD [fr]": [
-    "{vec AB} parallel {vec CD}"
+    "widevec {{A B}} parallel widevec {{C D}}"
   ],
   "vecAB [fr]": [
-    "vec AB"
+    "widevec {{A B}}"
   ],
   "vecteur [fr]": [
-    "vecteur"
+    "v e c t e u r"
   ],
   "vecu [fr]": [
-    "vec u"
+    "vec {u}"
   ],
   "vx = v0cos(alpha) [fr+physchem]": [
-    "v_{x} = {{v_0} {cos {left ( %alpha right )}}}",
-    "v_{x} = {{v^0} {cos {left ( %alpha right )}}}"
+    "v_{x} = v_{0} cos ( %alpha )",
+    "v_{x} = v^{0} cos ( %alpha )"
   ],
   "x + 1/2 [fr]": [
     "x + {{1} over {2}}"
   ],
   "x + [fr]": [
-    "x + {}"
+    "x + <?>"
   ],
   "x , [fr]": [
-    "x , {}"
+    "x , <?>"
   ],
   "x = -b +- racine Delta [fr]": [
-    "x = {{-b} +- {sqrt %DELTA}}"
+    "x = - b +- sqrt {%DELTA}"
   ],
   "x = -b +- racine delta [fr]": [
-    "x = {{-b} +- {sqrt %delta}}"
+    "x = - b +- sqrt {%delta}"
   ],
   "x = 1/2gt2 + v0t + x0 [fr+physchem]": [
-    "x = {{{1} over {2 {gt^2}}} + {{v_0 \"t\"} + {x_0}}}",
-    "x = {{{{1} over {2}} {gt^2}} + {{v_0 \"t\"} + {x_0}}}",
-    "x = {{{1} over {{2 gt}^2}} + {{v_0 \"t\"} + {x_0}}}",
-    "x = {{{{1} over {2 gt}}^2} + {{v_0 \"t\"} + {x_0}}}",
-    "x = {{{1} over {2 {gt_2}}} + {{v_0 \"t\"} + {x_0}}}"
+    "x = {{1} over {{2 g t^{2}}}} + v_{0} \"t\" + x_{0}",
+    "x = {{1} over {2}} g t^{2} + v_{0} \"t\" + x_{0}",
+    "x = {{1} over {{( 2 g t )}^{2}}} + v_{0} \"t\" + x_{0}",
+    "x = {left ( {{1} over {{2 g t}}} right )}^{2} + v_{0} \"t\" + x_{0}",
+    "x = {{1} over {{2 g t_{2}}}} + v_{0} \"t\" + x_{0}"
   ],
   "x = 1/x + 2 [fr]": [
-    "x = {{{1} over {x}} + 2}"
+    "x = {{1} over {x}} + 2"
   ],
   "x Dans R [fr]": [
     "x in R",
@@ -1845,12 +1845,12 @@
   ],
   "x Dans R [us]": [],
   "x app R*  [fr]": [
-    "x in {R^%ast}",
-    "x in {setR^%ast}"
+    "x in R^{\"*\"}",
+    "x in setR^{\"*\"}"
   ],
   "x app R* [fr]": [
-    "x in {R times {}}",
-    "x in {setR times {}}"
+    "x in R times <?>",
+    "x in setR times <?>"
   ],
   "x appartient y [fr]": [
     "x in y"
@@ -1871,25 +1871,25 @@
     "x in setR"
   ],
   "x in [0;1[ [fr]": [
-    "x in {left [ 0 ; 1 right [}"
+    "x in left [ 0 ; 1 right ["
   ],
   "x in ]-2;3[ [fr]": [
-    "x in {left ] -2 ; 3 right [}"
+    "x in left ] - 2 ; 3 right ["
   ],
   "x in y [fr]": [
     "x in y"
   ],
   "x in {1 ; 3} [fr]": [
-    "x in {lbrace 1 ; 3 rbrace}"
+    "x in lbrace 1 ; 3 rbrace"
   ],
   "x in {1,2,3} [fr]": [
-    "x in {lbrace 1 , 2 , 3 rbrace}"
+    "x in lbrace 1,2,3 rbrace"
   ],
   "x leq y [fr]": [
     "x <= y"
   ],
   "x mapsto x^2 [fr]": [
-    "x ↦ {x^2}"
+    "x ↦ x^{2}"
   ],
   "x neq 0 [fr]": [
     "x <> 0"
@@ -1911,20 +1911,20 @@
     "x <= y"
   ],
   "x(y+1) [fr]": [
-    "x {left ( y + 1 right )}"
+    "x ( y + 1 )"
   ],
   "x**2 [fr]": [
-    "x^2"
+    "x^{2}"
   ],
   "x*10-3 [fr]": [
-    "{x times 10} - 3",
-    "x times {10 - 3}"
+    "x times 10 - 3",
+    "x times ( 10 - 3 )"
   ],
   "x*103 [fr]": [
     "x times 103"
   ],
   "x+1 / x+2 [fr]": [
-    "{x + 1} over {x + 2}"
+    "{{{x + 1}} over {{x + 2}}}"
   ],
   "x, y [fr]": [
     "x , y"
@@ -1933,32 +1933,32 @@
     "x - 1"
   ],
   "x2 [fr+physchem]": [
-    "x^2",
-    "x_2"
+    "x^{2}",
+    "x_{2}"
   ],
   "x2 [fr]": [
-    "x^2"
+    "x^{2}"
   ],
   "x2 m [fr]": [
-    "x^2 \"m\""
+    "x^{2} ` \"m\""
   ],
   "x2+ + y [fr]": [
-    "{{x^2}^+} + y"
+    "{( x^{2} )}^{\"+\"} + y"
   ],
   "x2+1 [fr]": [
-    "{x^2} + 1"
+    "x^{2} + 1"
   ],
   "x23 [fr]": [
-    "x^23"
+    "x^{23}"
   ],
   "x<=y [fr]": [
     "x <= y"
   ],
   "x= [fr]": [
-    "x = {}"
+    "x = <?>"
   ],
   "x=1, y=2 [fr]": [
-    "x = {{1 , y} = 2}"
+    "x = 1 , y = 2"
   ],
   "x=½ [fr]": [
     "x = {{1} over {2}}"
@@ -1970,71 +1970,71 @@
     "x^{2 + 1}"
   ],
   "x^-1 [fr]": [
-    "x^{-1}"
+    "x^{- 1}"
   ],
   "x^2 [fr]": [
-    "x^2"
+    "x^{2}"
   ],
   "x^2+1 [fr]": [
-    "{x^2} + 1",
+    "x^{2} + 1",
     "x^{2 + 1}"
   ],
   "x^2^3 [fr]": [
-    "x^{2^3}",
-    "{x^2}^3"
+    "x^{2^{3}}",
+    "{( x^{2} )}^{3}"
   ],
   "x_(n(x)) [fr]": [
-    "x_{n {left ( x right )}}"
+    "x_{n ( x )}"
   ],
   "x_1y [fr]": [
     "x_{1 y}",
-    "{x_1} y"
+    "x_{1} y"
   ],
   "x_2 [fr]": [
-    "x_2"
+    "x_{2}"
   ],
   "x_n_2 [fr]": [
-    "x_{n_2}",
-    "{x_n}_2"
+    "x_{n_{2}}",
+    "{( x_{n} )}_{2}"
   ],
   "x±1 [fr]": [
     "x +- 1"
   ],
   "x²+1 [fr]": [
-    "{x^2} + 1"
+    "x^{2} + 1"
   ],
   "x⁻¹ [fr]": [
-    "x^-1"
+    "x^{- 1}"
   ],
   "x12 [fr]": [
-    "{x_1}^2"
+    "x_{1}^{2}"
   ],
   "x [fr]": [
     "x"
   ],
   "x1/2 [fr]": [
-    "x^{{1} over {2}}"
+    "x^{{{1} over {2}}}"
   ],
   "{-1} [fr]": [
-    "lbrace -1 rbrace"
+    "lbrace - 1 rbrace"
   ],
   "{1,2,3} [fr]": [
-    "lbrace 1 , 2 , 3 rbrace"
+    "lbrace 1,2,3 rbrace"
   ],
   "{x | x>0} [fr]": [
-    "lbrace x divides {x > 0} rbrace"
+    "lbrace x divides x > 0 rbrace"
   ],
   "|a|+|b| [fr]": [
-    "{abs a} + {abs b}"
+    "left lline a right rline + left lline b right rline"
   ],
   "|x+1| [fr]": [
-    "abs {x + 1}"
+    "left lline x + 1 right rline"
   ],
   "|x| [fr]": [
-    "abs x"
+    "left lline x right rline"
   ],
   "|z-conjz| [fr]": [
-    "abs {z - {overline z}}"
+    "left lline z - overline {z} right rline"
   ],
   "||v|| [fr]": [
     "left ldline v right rdline"
@@ -2052,16 +2052,16 @@
     "{{3} over {4}}"
   ],
   "Δx=2 [fr]": [
-    "{%DELTA x} = 2"
+    "%DELTA x = 2"
   ],
   "α+β=π [fr]": [
-    "{%alpha + %beta} = %pi"
+    "%alpha + %beta = %pi"
   ],
   "σ² [fr]": [
-    "%sigma^2"
+    "%sigma^{2}"
   ],
   "φ(x) [fr]": [
-    "%varphi {left ( x right )}"
+    "%varphi ( x )"
   ],
   "… [fr]": [
     "dotslow"
@@ -2070,10 +2070,10 @@
     "{{1} over {3}}"
   ],
   "√(x+1) [fr]": [
-    "sqrt {x + 1}"
+    "sqrt {{x + 1}}"
   ],
   "√2 [fr]": [
-    "sqrt 2"
+    "sqrt {2}"
   ],
   "x [fr]": [
     "x"
