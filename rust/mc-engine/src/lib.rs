@@ -24,6 +24,7 @@ pub mod chain;
 pub mod chem;
 pub mod culture;
 pub mod engine;
+pub mod latex2sm;
 pub mod lexer;
 pub mod node;
 pub mod parser;

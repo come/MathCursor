@@ -19,6 +19,10 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-11-10
+- `[molle]` Test — [Socle LibreOffice : gate StarMath et corrections du rendu](2026-11-10-Test-starmath-gate-libreoffice-socle.md) — chantier 0 de la parité : test `starmath_gate.rs` (invariants + instantané sur tous les candidats du corpus, bloquant via `cargo test`), corrections de `starmath.rs` (`·sci`, `partial`, chimie, groupes indice/exposant), nettoyage de l'adapter, `.oxt` reconstruit. Champ `starmath` dans `fixtures.json` et validation headless dans le gate écartés.
+- `[molle]` Feat — [Feuille de route : parité LibreOffice ↔ Word (Windows)](2026-11-10-Feat-libreoffice-word-parity-roadmap.md) — ADR chapeau : amener l'extension LibreOffice (alpha figée depuis juin) au niveau de Word, Windows seulement, toute la surface, cœur d'abord. 10 chantiers (0 socle StarMath gardé par un gate → 1 déclencheurs → 2 popup → 3 source et édition → 4 réglages → 5 services → 6-8 outils → 9 livraison), un ADR par chantier. Logique pure en Rust, interface dans la coquille `mc-popup`. Mac/Linux, cœur seul et dialogues UNO écartés.
+
 ### 2026-11-09
 - `[molle]` Feat — [Graduations par axe pour l'outil Courbe](2026-11-09-Feat-curve-axis-scales.md) — liste « Graduations » par axe dans le panneau Courbe : standard (défaut) / π (pas π/2, π/4, étiquettes π) / logarithmique / pas personnalisé ; bornes en expressions (`2pi`) ; calcul dans le moteur pur, attributs `xscale`/`ystep`… dans la part XML (absents = standard). Issu du rapport `fe9e7176`. Détection π automatique sans UI écartée.
 
