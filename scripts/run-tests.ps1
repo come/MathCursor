@@ -90,6 +90,25 @@ else {
     Pop-Location
 }
 
+# 4) Extension LibreOffice : modules purs (BLOQUANT) --------------------------
+# Lecture de paragraphe, lignes de chaine, zone au caret : pilote le vrai moteur
+# Rust (analyze) construit a l'etape 3. Sans LibreOffice. Le test d'integration
+# dans Writer (adapter-libreoffice/tools/lo_integration.py) reste manuel.
+Write-Host "`n=== Extension LibreOffice (modules purs) ===" -ForegroundColor Cyan
+$python = Get-Command python -ErrorAction SilentlyContinue
+$loTest = Join-Path $root 'adapter-libreoffice/tests/test_mc_lo.py'
+if ($null -eq $python) { $warnings += 'python absent -> modules purs LibreOffice NON verifies' }
+elseif (-not (Test-Path $loTest)) { $warnings += 'test_mc_lo.py introuvable' }
+else {
+    if ($null -ne $cargo) {
+        Push-Location $rustDir
+        & $cargo.Source build -q --release -p mc-engine --bin analyze
+        Pop-Location
+    }
+    & $python.Source $loTest
+    if ($LASTEXITCODE -ne 0) { $failures += 'Extension LibreOffice (modules purs)' }
+}
+
 # Verdict --------------------------------------------------------------------
 Write-Host "`n========================================" -ForegroundColor White
 foreach ($w in $warnings) { Write-Host "AVERTISSEMENT : $w" -ForegroundColor Yellow }

@@ -1,0 +1,211 @@
+# MathCursor: capturing mathematical intent from linear keyboard input.
+# Copyright (C) 2026  Côme de Percin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Banc d'essai LibreOffice pour les scripts de `tools/` : extension installée
+dans un profil temporaire, LibreOffice sans fenêtre piloté par le pont UNO,
+frappe simulée. À lancer avec le Python de LibreOffice (qui fournit `uno`).
+
+Ne touche ni au profil de l'utilisateur ni à une session ouverte.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+import uno
+from com.sun.star.awt import KeyEvent
+from com.sun.star.beans import PropertyValue
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_OXT = os.path.normpath(os.path.join(HERE, "..", "MathCursor.oxt"))
+SCRIPT = ("vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$%s"
+          "?language=Python&location=user:uno_packages")
+
+K_SPACE, K_RETURN, K_ESCAPE, K_TAB, K_DOWN, K_UP = 1284, 1280, 1281, 1282, 1024, 1025
+MOD_SHIFT, MOD_CTRL = 1, 2
+
+
+def prop(name, value):
+    p = PropertyValue()
+    p.Name = name
+    p.Value = value
+    return p
+
+
+class Office(object):
+    """`with Office(oxt) as lo:` installe l'extension, lance LibreOffice et se
+    connecte. `popup_log` : commandes envoyées à la popup (une liste de dicts)."""
+
+    def __init__(self, oxt=None, port=2097, headless=True):
+        self.oxt = os.path.abspath(oxt or DEFAULT_OXT)
+        self.port = port
+        self.headless = headless
+        self.work = tempfile.mkdtemp(prefix="mc-lo-")
+        self.popup_path = os.path.join(self.work, "popup.jsonl")
+        self.log_path = os.path.join(self.work, "mathcursor.log")
+        self._popup_read = 0
+        self.process = None
+
+    def __enter__(self):
+        program = os.path.dirname(sys.executable)
+        profile = "-env:UserInstallation=" + uno.systemPathToFileUrl(os.path.join(self.work, "profile"))
+        env = dict(os.environ)
+        env.pop("MATHCURSOR_DEV", None)  # l'extension doit se suffire
+        env["MATHCURSOR_POPUP_LOG"] = self.popup_path
+        env["MATHCURSOR_LOG"] = self.log_path
+        env["MATHCURSOR_DEBUG"] = "1"
+        r = subprocess.run([os.path.join(program, "unopkg.com"), "add", "--suppress-license",
+                            self.oxt, profile], env=env, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError("unopkg add a échoué :\n%s%s" % (r.stdout, r.stderr))
+        args = [os.path.join(program, "soffice.exe"), "--norestore", "--nologo",
+                "--nofirststartwizard", profile,
+                "--accept=socket,host=localhost,port=%d;urp;" % self.port]
+        if self.headless:
+            args.insert(1, "--headless")
+        self.process = subprocess.Popen(args, env=env)
+        local = uno.getComponentContext()
+        resolver = local.ServiceManager.createInstanceWithContext(
+            "com.sun.star.bridge.UnoUrlResolver", local)
+        last = None
+        for _ in range(120):
+            try:
+                self.ctx = resolver.resolve(
+                    "uno:socket,host=localhost,port=%d;urp;StarOffice.ComponentContext" % self.port)
+                break
+            except Exception as e:  # pas encore prêt
+                last = e
+                time.sleep(0.5)
+        else:
+            raise RuntimeError("LibreOffice ne répond pas : %s" % last)
+        self.smgr = self.ctx.ServiceManager
+        self.desktop = self.smgr.createInstanceWithContext("com.sun.star.frame.Desktop", self.ctx)
+        self.toolkit = self.smgr.createInstanceWithContext("com.sun.star.awt.Toolkit", self.ctx)
+        return self
+
+    def __exit__(self, *exc):
+        try:
+            self.desktop.terminate()
+        except Exception:
+            pass
+        try:
+            self.process.wait(timeout=20)
+        except Exception:
+            self.process.kill()
+        return False
+
+    # ── documents ────────────────────────────────────────────────────────────
+    def new_doc(self):
+        doc = self.desktop.loadComponentFromURL("private:factory/swriter", "_blank", 0, ())
+        self.focus(doc)
+        return doc
+
+    def focus(self, doc):
+        """Sans fenêtre, aucun document n'est « courant » : on active le cadre."""
+        frame = doc.getCurrentController().getFrame()
+        frame.activate()
+        self.desktop.setActiveFrame(frame)
+        try:
+            frame.getComponentWindow().setFocus()
+        except Exception:
+            pass
+
+    def invoke(self, doc, name):
+        self.focus(doc)
+        doc.getScriptProvider().getScript(SCRIPT % name).invoke((), (), ())
+
+    # ── clavier ──────────────────────────────────────────────────────────────
+    def _key(self, doc, code, mods, char):
+        ev = KeyEvent()
+        ev.Source = doc.getCurrentController().getFrame().getComponentWindow()
+        ev.KeyCode = code
+        ev.Modifiers = mods
+        ev.KeyChar = uno.Char(char)
+        self.toolkit.keyPress(ev)
+        self.toolkit.keyRelease(ev)
+
+    def key(self, doc, code, mods=0):
+        """Touche de commande (Entrée, Échap, Tab, flèches, Ctrl+Espace)."""
+        self.focus(doc)
+        self._key(doc, code, mods, " " if code == K_SPACE else "\r" if code == K_RETURN else "\x1b")
+
+    def type(self, doc, text):
+        """Frappe : le texte est inséré au caret, puis une touche neutre signale
+        la frappe à l'extension (comme le relâchement de la dernière touche)."""
+        self.focus(doc)
+        vc = doc.getCurrentController().getViewCursor()
+        vc.getText().insertString(vc, text, False)
+        self._key(doc, 0, 0, text[-1] if text.strip() else "a")
+
+    def new_paragraph(self, doc):
+        vc = doc.getCurrentController().getViewCursor()
+        vc.getText().insertControlCharacter(vc, 0, False)  # PARAGRAPH_BREAK
+
+    # ── observation ──────────────────────────────────────────────────────────
+    def popup(self):
+        """Nouvelles commandes de popup depuis le dernier appel."""
+        if not os.path.exists(self.popup_path):
+            return []
+        with open(self.popup_path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        new = [json.loads(l) for l in lines[self._popup_read:] if l.strip()]
+        self._popup_read = len(lines)
+        return new
+
+    def wait_popup(self, cmd="show", timeout=20.0):
+        """Attend une commande `cmd` ; renvoie la DERNIÈRE reçue, ou None."""
+        end = time.time() + timeout
+        found = None
+        while time.time() < end:
+            for entry in self.popup():
+                if entry.get("cmd") == cmd:
+                    found = entry
+            if found is not None:
+                time.sleep(0.3)  # laisse passer un éventuel rafraîchissement
+                for entry in self.popup():
+                    if entry.get("cmd") == cmd:
+                        found = entry
+                return found
+            time.sleep(0.1)
+        return None
+
+    def quiet(self, seconds=1.5):
+        """Laisse passer `seconds` ; renvoie les commandes de popup reçues."""
+        time.sleep(seconds)
+        return self.popup()
+
+    def formulas(self, doc):
+        out = []
+        objs = doc.getEmbeddedObjects()
+        for i in range(objs.getCount()):
+            try:
+                out.append(objs.getByIndex(i).Component.Formula)
+            except Exception:
+                pass
+        return out
+
+    def text(self, doc):
+        cur = doc.getText().createTextCursor()
+        cur.gotoStart(False)
+        cur.gotoEnd(True)
+        return cur.getString()
+
+    def log(self):
+        if not os.path.exists(self.log_path):
+            return ""
+        with open(self.log_path, encoding="utf-8") as f:
+            return f.read()

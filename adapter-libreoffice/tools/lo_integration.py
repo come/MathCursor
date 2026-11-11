@@ -1,0 +1,244 @@
+# MathCursor: capturing mathematical intent from linear keyboard input.
+# Copyright (C) 2026  Côme de Percin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Test d'intégration de l'extension dans Writer (manuel, hors gate).
+
+Installe le `.oxt` dans un profil vierge, simule la frappe et observe ce que
+l'extension envoie à la popup (remplacée par un enregistreur) et ce qu'elle
+écrit dans le document.
+
+  "C:\\Program Files\\LibreOffice\\program\\python.exe" lo_integration.py [MathCursor.oxt] [-k motif]
+
+Code de sortie 0 si tous les scénarios passent.
+"""
+import sys
+import traceback
+
+import lo_harness as H
+
+
+def latex_of(show):
+    return [c["latex"] for c in show["candidates"]] if show else []
+
+
+# ── scénarios : chacun reçoit le banc `lo`, lève AssertionError en cas d'échec ─
+def frappe_puis_tab(lo):
+    """Auto-détection à la frappe ; Tab valide le premier candidat."""
+    doc = lo.new_doc()
+    lo.type(doc, "On pose f(x) = x2 + 3x - 1")
+    show = lo.wait_popup()
+    assert show, "pas de popup à la frappe"
+    assert show["selectedIndex"] == -1, "à la frappe, rien ne doit être surligné"
+    assert any("x^{2}" in l for l in latex_of(show)), latex_of(show)
+    lo.key(doc, H.K_TAB)
+    assert len(lo.formulas(doc)) == 1, lo.formulas(doc)
+    assert lo.text(doc).startswith("On pose"), lo.text(doc)
+    doc.close(True)
+
+
+def apres_une_formule(lo):
+    """Une formule déjà insérée dans le paragraphe ne bloque plus la détection."""
+    doc = lo.new_doc()
+    lo.type(doc, "Soit f(x) = x2 + 1")
+    assert lo.wait_popup(), "pas de popup (1re formule)"
+    lo.key(doc, H.K_TAB)
+    assert len(lo.formulas(doc)) == 1
+    lo.popup()
+    lo.type(doc, " et g(x) = 2x + 3")
+    show = lo.wait_popup()
+    assert show, "pas de popup après une formule dans le même paragraphe"
+    lo.key(doc, H.K_TAB)
+    assert len(lo.formulas(doc)) == 2, lo.formulas(doc)
+    assert "et" in lo.text(doc), lo.text(doc)
+    doc.close(True)
+
+
+def entree_sans_navigation(lo):
+    """Entrée sans avoir navigué : la popup se ferme, rien n'est converti."""
+    doc = lo.new_doc()
+    lo.type(doc, "y = 3x + 2")
+    assert lo.wait_popup(), "pas de popup"
+    lo.key(doc, H.K_RETURN)
+    assert any(e["cmd"] == "close" for e in lo.quiet(0.5)), "la popup devait se fermer"
+    assert lo.formulas(doc) == []
+    doc.close(True)
+
+
+def fleche_puis_entree(lo):
+    """↓ puis Entrée valide la ligne surlignée."""
+    doc = lo.new_doc()
+    lo.type(doc, "y = 3x + 2")
+    assert lo.wait_popup(), "pas de popup"
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)
+    assert len(lo.formulas(doc)) == 1, lo.formulas(doc)
+    doc.close(True)
+
+
+def echap_met_en_pause(lo):
+    """Échap ferme et met en pause ; Ctrl+Espace reprend et propose."""
+    doc = lo.new_doc()
+    lo.type(doc, "y = 3x")
+    assert lo.wait_popup(), "pas de popup"
+    lo.key(doc, H.K_ESCAPE)
+    lo.popup()
+    lo.type(doc, " + 2")
+    assert not any(e["cmd"] == "show" for e in lo.quiet(2.0)), "en pause : pas de popup"
+    lo.key(doc, H.K_SPACE, H.MOD_CTRL)
+    show = lo.wait_popup(timeout=5)
+    if show is None:  # sans fenêtre, le raccourci peut ne pas être distribué
+        lo.invoke(doc, "trigger")
+        show = lo.wait_popup(timeout=5)
+    assert show, "Ctrl+Espace devait proposer"
+    assert show["selectedIndex"] == 0, "Ctrl+Espace : premier candidat surligné"
+    lo.key(doc, H.K_RETURN)
+    assert len(lo.formulas(doc)) == 1, lo.formulas(doc)
+    lo.popup()
+    lo.type(doc, " puis z = 4x + 1")
+    assert lo.wait_popup(), "la pause devait être levée par Ctrl+Espace"
+    doc.close(True)
+
+
+def ctrl_espace_sans_selection(lo):
+    """Ctrl+Espace : plus longue zone lisible au caret, puis extension."""
+    doc = lo.new_doc()
+    lo.invoke(doc, "autodetect_stop") if False else None
+    lo.type(doc, "On sait que P(A) = 0,4")
+    lo.wait_popup(timeout=4)
+    lo.key(doc, H.K_ESCAPE)  # on ne veut ici que le déclencheur manuel
+    lo.popup()
+    lo.invoke(doc, "trigger")
+    show = lo.wait_popup(timeout=5)
+    assert show, "pas de popup sur Ctrl+Espace"
+    assert any("P(A)=0{,}4" in l for l in latex_of(show)), latex_of(show)
+    lo.key(doc, H.K_RETURN)
+    assert lo.formulas(doc) == ["P ( A ) = 0,4"], lo.formulas(doc)
+    assert lo.text(doc).strip() == "On sait que", repr(lo.text(doc))
+    doc.close(True)
+
+
+def selection(lo):
+    """Sélection non vide : convertie directement si une seule lecture."""
+    doc = lo.new_doc()
+    text = doc.getText()
+    text.setString("1/2")
+    cur = text.createTextCursor()
+    cur.gotoStart(False)
+    cur.gotoEnd(True)
+    doc.getCurrentController().select(cur)
+    lo.invoke(doc, "trigger")
+    assert lo.formulas(doc) == ["{{1} over {2}}"], lo.formulas(doc)
+    doc.close(True)
+
+
+def exposant_de_writer(lo):
+    """Mise en forme Exposant de Writer lue comme un exposant."""
+    doc = lo.new_doc()
+    vc = doc.getCurrentController().getViewCursor()
+    t = vc.getText()
+    t.insertString(vc, "x", False)
+    vc.setPropertyValue("CharEscapement", 33)
+    vc.setPropertyValue("CharEscapementHeight", 58)
+    t.insertString(vc, "2", False)
+    vc.setPropertyValue("CharEscapement", 0)
+    vc.setPropertyValue("CharEscapementHeight", 100)
+    t.insertString(vc, "+1", False)
+    lo.invoke(doc, "trigger")
+    show = lo.wait_popup(timeout=5)
+    assert show and latex_of(show)[0] == "x^{2}+1", latex_of(show)
+    doc.close(True)
+
+
+def chaine(lo):
+    """Une ligne « = … » sous une équation validée étend le bloc aligné."""
+    doc = lo.new_doc()
+    lo.type(doc, "(x+1)2 = x2 + 2x + 1")
+    assert lo.wait_popup(), "pas de popup (1re ligne)"
+    lo.key(doc, H.K_TAB)
+    assert len(lo.formulas(doc)) == 1
+    lo.popup()
+    lo.new_paragraph(doc)
+    lo.type(doc, "= x2 + 2x + 1 + 0")
+    assert lo.wait_popup(), "pas de popup (ligne de chaîne)"
+    lo.key(doc, H.K_TAB)
+    f = lo.formulas(doc)
+    assert len(f) == 1 and "matrix{" in f[0] and " ## " in f[0], f
+    doc.close(True)
+
+
+def deux_documents(lo):
+    """Chaque document ouvert a sa détection."""
+    a = lo.new_doc()
+    b = lo.new_doc()
+    lo.type(b, "a2 + b2 = c2")
+    assert lo.wait_popup(), "pas de popup dans le 2e document"
+    lo.key(b, H.K_TAB)
+    assert len(lo.formulas(b)) == 1
+    lo.popup()
+    lo.type(a, "u2 + v2 = w2")
+    assert lo.wait_popup(), "pas de popup dans le 1er document"
+    lo.key(a, H.K_TAB)
+    assert len(lo.formulas(a)) == 1 and len(lo.formulas(b)) == 1
+    a.close(True)
+    b.close(True)
+
+
+def raccourci_lie(lo):
+    """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
+    sup = lo.smgr.createInstanceWithContext(
+        "com.sun.star.ui.ModuleUIConfigurationManagerSupplier", lo.ctx)
+    sc = sup.getUIConfigurationManager("com.sun.star.text.TextDocument").getShortCutManager()
+    ke = H.KeyEvent()
+    ke.KeyCode = H.K_SPACE
+    ke.Modifiers = H.MOD_CTRL
+    cmd = sc.getCommandByKeyEvent(ke)
+    assert "mathcursor.py$trigger" in cmd, cmd
+
+
+SCENARIOS = [raccourci_lie, selection, frappe_puis_tab, apres_une_formule, entree_sans_navigation,
+             fleche_puis_entree, echap_met_en_pause, ctrl_espace_sans_selection,
+             exposant_de_writer, chaine, deux_documents]
+
+
+def main():
+    args = sys.argv[1:]
+    pattern = None
+    if "-k" in args:
+        i = args.index("-k")
+        pattern = args[i + 1]
+        del args[i:i + 2]
+    oxt = args[0] if args else None
+    failures = 0
+    with H.Office(oxt) as lo:
+        for fn in SCENARIOS:
+            if pattern and pattern not in fn.__name__:
+                continue
+            lo.popup()
+            try:
+                fn(lo)
+                print("OK   %s" % fn.__name__)
+            except AssertionError as e:
+                failures += 1
+                print("KO   %s : %s" % (fn.__name__, e))
+            except Exception:
+                failures += 1
+                print("KO   %s :\n%s" % (fn.__name__, traceback.format_exc()))
+        if failures or "-v" in sys.argv:
+            print("\n--- journal de l'extension ---\n" + lo.log()[-4000:])
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

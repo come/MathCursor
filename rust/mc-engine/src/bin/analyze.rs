@@ -10,11 +10,21 @@
 //!            {"decision":"auto|popup|erreur","ranked":[{"latex":..,"cost":..}],"hasNote":bool}
 //!            (COMPOSE → {"latex":..,"starmath":..})
 //!
+//!   Verbes de zone (charge utile JSON, offsets en unités UTF-16) :
+//!     TRIGGER\t<culture>\t{"text","caret","omath":[[s,e]],"scripts":"masque"}
+//!         zone de Ctrl+Espace autour du caret (plus longue zone lisible)
+//!     AUTO\t<culture>\t{"text","caret","zone":[s,e],"omath","scripts","exact":bool}
+//!         lecture d'une zone NER (repli d'ancrage sur l'ouvrante non fermée ;
+//!         "exact":true = la zone telle quelle)
+//!     EXTEND\t<culture>\t{"text","start","end","omath"}   extension d'un cran à gauche
+//!   Réponse TRIGGER/AUTO : {"start","end","decision","ranked","hasNote"} (start = -1
+//!   si rien) ; EXTEND : {"start"} (-1 si rien).
+//!
 //! Un caractère inattendu (entrée libre) fait paniquer le lexer comme le C# lève
 //! une exception : on le rattrape (catch_unwind) → "erreur", le process survit.
 
 use mc_engine::starmath::render_starmath;
-use mc_engine::{analyze, chain, reg};
+use mc_engine::{analyze, chain, reg, span};
 use serde_json::json;
 use std::io::{self, BufRead, Write};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -88,28 +98,86 @@ fn main() {
             let _ = out.flush();
             continue;
         }
+        // Verbes de zone (TRIGGER / AUTO / EXTEND) : charge utile JSON, offsets UTF-16.
+        if let Some((verb, rest)) = ["TRIGGER", "AUTO", "EXTEND"]
+            .iter()
+            .find_map(|v| trimmed.strip_prefix(v).and_then(|r| r.strip_prefix('\t')).map(|r| (*v, r)))
+        {
+            let mut zit = rest.splitn(2, '\t');
+            let culture = zit.next().unwrap_or("fr");
+            let payload = zit.next().unwrap_or("{}");
+            let cu = &culture_of(culture);
+            let json_line = catch_unwind(AssertUnwindSafe(|| zone_verb(verb, payload, cu)))
+                .unwrap_or_else(|_| json!({ "start": -1, "decision": "erreur", "ranked": [], "hasNote": false }));
+            let _ = writeln!(out, "{json_line}");
+            let _ = out.flush();
+            continue;
+        }
         let mut it = trimmed.splitn(2, '\t');
         let culture = it.next().unwrap_or("fr");
         let src = it.next().unwrap_or("");
         let cu = &culture_of(culture);
 
         let json_line = match catch_unwind(AssertUnwindSafe(|| analyze(src, Some(cu)))) {
-            Ok(r) => {
-                let ranked: Vec<_> = r
-                    .ranked
-                    .iter()
-                    .map(|c| json!({
-                        "latex": c.latex,
-                        "starmath": render_starmath(&c.node, cu),
-                        "cost": c.cost,
-                    }))
-                    .collect();
-                json!({ "decision": r.decision, "ranked": ranked, "hasNote": r.has_note })
-            }
+            Ok(r) => result_json(&r, cu),
             Err(_) => json!({ "decision": "erreur", "ranked": [], "hasNote": false }),
         };
         let _ = writeln!(out, "{json_line}");
         let _ = out.flush();
+    }
+}
+
+fn result_json(r: &mc_engine::AnalyzeResult, cu: &mc_engine::Culture) -> serde_json::Value {
+    let ranked: Vec<_> = r
+        .ranked
+        .iter()
+        .map(|c| json!({
+            "latex": c.latex,
+            "starmath": render_starmath(&c.node, cu),
+            "cost": c.cost,
+        }))
+        .collect();
+    json!({ "decision": r.decision, "ranked": ranked, "hasNote": r.has_note })
+}
+
+/// TRIGGER / AUTO / EXTEND (cf. en-tête). Champs absents ou mal formés → rien.
+fn zone_verb(verb: &str, payload: &str, cu: &mc_engine::Culture) -> serde_json::Value {
+    let v: serde_json::Value = serde_json::from_str(payload).unwrap_or(json!({}));
+    let num = |k: &str| v.get(k).and_then(|n| n.as_u64()).unwrap_or(0) as usize;
+    let pair = |p: &serde_json::Value| -> Option<(usize, usize)> {
+        let a = p.as_array()?;
+        Some((a.first()?.as_u64()? as usize, a.get(1)?.as_u64()? as usize))
+    };
+    let text: Vec<u16> = v.get("text").and_then(|t| t.as_str()).unwrap_or("").encode_utf16().collect();
+    let omath: Vec<(usize, usize)> = v
+        .get("omath")
+        .and_then(|o| o.as_array())
+        .map(|a| a.iter().filter_map(pair).collect())
+        .unwrap_or_default();
+    let mask = v.get("scripts").and_then(|m| m.as_str()).map(|m| m.as_bytes()).filter(|m| m.len() == text.len());
+    let nothing = json!({ "start": -1, "decision": "erreur", "ranked": [], "hasNote": false });
+    let zone = match verb {
+        "EXTEND" => {
+            return match span::extend(&text, num("start"), num("end").min(text.len()), &omath) {
+                Some(s) => json!({ "start": s }),
+                None => json!({ "start": -1 }),
+            };
+        }
+        "TRIGGER" => span::trigger(&text, num("caret"), &omath, mask, cu),
+        _ => match v.get("zone").and_then(pair) {
+            Some(z) if v.get("exact").and_then(|b| b.as_bool()) == Some(true) => span::exact(&text, z, mask, cu),
+            Some(z) => span::auto(&text, num("caret"), z, &omath, mask, cu),
+            None => None,
+        },
+    };
+    match zone {
+        Some(z) => {
+            let mut j = result_json(&z.result, cu);
+            j["start"] = json!(z.start);
+            j["end"] = json!(z.end);
+            j
+        }
+        None => nothing,
     }
 }
 

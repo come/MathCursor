@@ -31,7 +31,9 @@ pub mod parser;
 pub mod physchem;
 pub mod render;
 pub mod score;
+pub mod scripts;
 pub mod segment;
+pub mod span;
 pub mod starmath;
 pub mod vocab;
 

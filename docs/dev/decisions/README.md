@@ -19,6 +19,9 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-11-11
+- `[molle]` Feat — [LibreOffice : déclencheurs (chantier 1)](2026-11-11-Feat-libreoffice-triggers.md) — Ctrl+Espace lié d'office et sans sélection (port Rust de `SpanComputer`, verbes `TRIGGER` / `AUTO` / `EXTEND` dans `analyze`), paragraphe lu par portions (une formule = une position, plus de blocage après une formule), Indice/Exposant en marqueurs, auto-détection hors fil UI et sur plusieurs documents, pause Échap, test d'intégration par frappe simulée. Boucle en Python, offsets en points de code et liaison du raccourci par l'API écartés.
+
 ### 2026-11-10
 - `[forte]` Refactor — [StarMath dérivé du LaTeX du moteur (LatexToStarMath)](2026-11-10-Refactor-starmath-from-latex.md) — le StarMath de LibreOffice n'est plus rendu à la main depuis l'AST mais traduit depuis le LaTeX final, comme `LatexToOmml` pour Word : parenthèses et nouveaux symboles suivent d'office (`(x+1)2` s'affichait « x+1² »). Commande non traduite = gate rouge. Recopie des règles de parenthésage et gabarits StarMath dans `symbols.json` écartés.
 - `[molle]` Test — [Socle LibreOffice : gate StarMath et corrections du rendu](2026-11-10-Test-starmath-gate-libreoffice-socle.md) — chantier 0 de la parité : test `starmath_gate.rs` (invariants + instantané sur tous les candidats du corpus, bloquant via `cargo test`), corrections de `starmath.rs` (`·sci`, `partial`, chimie, groupes indice/exposant), nettoyage de l'adapter, `.oxt` reconstruit. Champ `starmath` dans `fixtures.json` et validation headless dans le gate écartés.

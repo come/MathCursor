@@ -54,7 +54,9 @@ class AutoStartJob(unohelper.Base, XJob):
             spf = self.ctx.ServiceManager.createInstanceWithContext(
                 "com.sun.star.script.provider.MasterScriptProviderFactory", self.ctx)
             sp = spf.createScriptProvider(model)
-            sp.getScript(_SCRIPT).invoke((), (), ())
+            # le document est passé en argument : à l'ouverture, le document
+            # « courant » du bureau peut encore être le précédent.
+            sp.getScript(_SCRIPT).invoke((model,), (), ())
         except Exception:
             pass
         return None

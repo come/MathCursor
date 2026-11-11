@@ -91,6 +91,11 @@ class _StdioProc:
                     p.terminate()
                 except Exception:
                     pass
+            for stream in (p.stdin, p.stdout):
+                try:
+                    stream.close()
+                except Exception:
+                    pass
 
 
 def _clean(s):
@@ -140,6 +145,19 @@ class EngineClient:
         if self._io is None:
             return None
         line = self._io.request("COMPOSE_SYSTEM\t" + (culture or "fr") + "\t" + _clean(rest))
+        if not line:
+            return None
+        try:
+            return json.loads(line)
+        except Exception:
+            return None
+
+    def zone(self, verb, payload, culture):
+        """Verbes de zone (TRIGGER / AUTO / EXTEND) : `payload` = dict JSON, offsets
+        en unités UTF-16. Renvoie le dict de réponse (start = -1 si rien) ou None."""
+        if self._io is None:
+            return None
+        line = self._io.request(verb + "\t" + (culture or "fr") + "\t" + json.dumps(payload))
         if not line:
             return None
         try:

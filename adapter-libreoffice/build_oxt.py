@@ -21,8 +21,9 @@ Compile le cœur Rust pour l'OS courant puis assemble l'archive. Rien dans
 l'extension installée ne dépend du dépôt.
 
 Contenu :
-  description.xml, META-INF/manifest.xml, Addons.xcu, Jobs.xcu, jobs.py
-  Scripts/python/mathcursor.py     (colle UNO)
+  description.xml, META-INF/manifest.xml, Addons.xcu, Accelerators.xcu, Jobs.xcu, jobs.py
+  Scripts/python/mathcursor.py     (points d'entrée des macros)
+  mc_lo/**                         (logique de l'extension)
   popup_client.py, rust_clients.py (clients stdio)
   bin/<tag>/analyze, mc-ner        (moteur + détection)
   shell/<tag>/mc_popup_shell       (coquille de la popup)
@@ -45,6 +46,7 @@ entries = [
     (os.path.join(HERE, "oxt", "description.xml"), "description.xml"),
     (os.path.join(HERE, "oxt", "META-INF", "manifest.xml"), "META-INF/manifest.xml"),
     (os.path.join(HERE, "oxt", "Addons.xcu"), "Addons.xcu"),
+    (os.path.join(HERE, "oxt", "Accelerators.xcu"), "Accelerators.xcu"),
     (os.path.join(HERE, "oxt", "Jobs.xcu"), "Jobs.xcu"),
     (os.path.join(HERE, "oxt", "jobs.py"), "jobs.py"),
     (os.path.join(HERE, "mathcursor.py"), "Scripts/python/mathcursor.py"),
@@ -97,6 +99,9 @@ def _stage_core_bins():
 
 
 _stage_core_bins()
+
+# Logique de l'extension (paquet Python, à la racine : importé par mathcursor.py).
+add_tree(os.path.join(HERE, "mc_lo"), "mc_lo")
 
 # Popup webview : HTML + KaTeX PARTAGÉS (rust/mc-popup/web, source unique avec
 # VSCode) → stagés dans assets/popup/ (dev + bundle), puis bundlés.

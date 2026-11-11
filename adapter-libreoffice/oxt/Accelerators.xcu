@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ctrl+Espace dans Writer = MathCursor (macro `trigger`). Livré avec
+     l'extension : rien n'est écrit dans le profil, la liaison disparaît à la
+     désinstallation. ADR 2026-11-11-Feat-libreoffice-triggers. -->
+<oor:component-data xmlns:oor="http://openoffice.org/2001/registry"
+                    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                    oor:name="Accelerators" oor:package="org.openoffice.Office">
+  <node oor:name="PrimaryKeys">
+    <node oor:name="Modules">
+      <node oor:name="com.sun.star.text.TextDocument">
+        <node oor:name="SPACE_MOD1" oor:op="replace">
+          <prop oor:name="Command">
+            <value xml:lang="x-no-translate">I10N SHORTCUTS - NO TRANSLATE</value>
+            <value xml:lang="en-US">vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$trigger?language=Python&amp;location=user:uno_packages</value>
+          </prop>
+        </node>
+      </node>
+    </node>
+  </node>
+</oor:component-data>
