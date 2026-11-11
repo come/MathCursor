@@ -86,6 +86,30 @@ forme Indice/Exposant.
 - **Comportement** : Ctrl+Espace remplace le raccourci Writer du même nom
   (champ « exécuter la macro ») tant que l'extension est installée.
 
+## Résultat (2026-11-11)
+
+- POC : une formule occupe une position de curseur et zéro caractère lu ; un
+  caractère hors BMP compte pour une position ; `XToolkitRobot` atteint
+  l'écouteur clavier sans fenêtre (à condition de donner le focus à la fenêtre
+  du document) ; Ctrl+Espace n'avait aucune liaison dans le module Writer.
+- Rust : `span.rs`, `scripts.rs`, verbes `TRIGGER` / `AUTO` / `EXTEND` (et
+  `"exact":true` pour relire une zone étendue). 30 tests unitaires, dont la
+  fixture `spancomputer-fixtures.txt` partagée avec le C# et le JS.
+- Python : `mathcursor.py` (1 240 lignes) réduit aux points d'entrée ; logique
+  dans `mc_lo/`. Les ressources lourdes vivent dans `mc_lo/runtime.py`, importé
+  une seule fois même si LibreOffice charge le script par document.
+- Le Job d'ouverture passe le document en argument (le document « courant » du
+  bureau peut encore être le précédent).
+- `tests/test_mc_lo.py` : 16 tests, ajoutés à `scripts/run-tests.ps1`.
+- `tools/lo_integration.py` : 11 scénarios verts (raccourci lié, sélection,
+  frappe puis Tab, formule déjà présente dans le paragraphe, Entrée sans
+  navigation, flèche puis Entrée, pause Échap et reprise, Ctrl+Espace sans
+  sélection, exposant de Writer, chaîne, deux documents).
+
+Limites connues : la sténo d'une première ligne de chaîne est rejouée sans ses
+marqueurs Indice/Exposant ; le message « rien à convertir » passe par
+l'indicateur de la barre d'état, non vérifié à l'œil.
+
 ## Validation post-fix
 
 `scripts/run-tests.ps1` vert ; `lo_integration.py` vert ; recette manuelle dans

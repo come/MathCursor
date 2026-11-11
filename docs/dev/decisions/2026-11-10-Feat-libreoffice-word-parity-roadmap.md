@@ -121,7 +121,7 @@ manuelle dans Writer en miroir du tutoriel en 14 sections, comparée à Word.
 ## Plan en cours — état d'avancement
 
 - [ ] 0. Socle (code fait au 2026-11-11 ; restent l'essai à la main dans Writer et la republication R2)
-- [ ] 1. Déclencheurs
+- [x] 1. Déclencheurs (2026-11-11, ADR 2026-11-11-Feat-libreoffice-triggers ; recette à l'œil à faire)
 - [ ] 2. Popup
 - [ ] 3. Source et édition
 - [ ] 4. Barre et réglages
