@@ -50,12 +50,45 @@ def _trimmed(text):
     return lead, end
 
 
-def _block(para, engine, culture):
-    """Système ou ligne de chaîne : le paragraphe entier, hors moteur. Renvoie
-    (traité ?, candidat ou None)."""
+def _same_line(para, caret, engine, culture):
+    """Relation tapée juste derrière une équation MathCursor, sur la même ligne
+    (`f(x)` validé, puis `=2`) : UNE formule, relue depuis la saisie réunie
+    (ADR 2026-10-14-Feat-chain-same-line-merge). Renvoie (traité ?, candidat)."""
+    text = para.text
+    last = None
+    for k, (_s, e) in enumerate(para.omath):
+        if e <= caret:
+            last = k
+    if last is None:
+        return False, None
+    s, e = para.omath[last]
+    tail = text[e:]
+    src = para.sources[last] if last < len(para.sources) else None
+    if P.OBJ in tail or not src or src[0] != "eq":
+        return False, None
+    rel = R.detect_relation_line(tail)
+    if rel is None:
+        return False, None
+    if not rel[3]:
+        return True, None  # marqueur seul : attendre la suite
+    steno = src[1][0][0] + " " + tail.strip()
+    res = engine.analyze(steno, culture)
+    if not _ok(res):
+        return False, None
+    ranked = res["ranked"]
+    labels = [c["latex"] for c in ranked]
+    end = len(text.rstrip())
+    return True, Candidate("zone", s, end, [c["starmath"] for c in ranked], labels,
+                           {"rel": None, "steno": steno, "sameline": True},
+                           (s, end, tuple(labels), "sameline"))
+
+
+def _block(para, caret, engine, culture):
+    """Fusion sur la même ligne, système ou ligne de chaîne : hors moteur.
+    Renvoie (traité ?, candidat ou None)."""
     text = para.text
     if P.OBJ in text:
-        return False, None  # un bloc ne contient pas de formule déjà insérée
+        return _same_line(para, caret, engine, culture)
     if R.find_open_brace(text) >= 0:
         lead, end = _trimmed(text)
         payload = text[lead:end].replace("\n", ";")  # Maj+Entrée = ligne du système
@@ -63,7 +96,8 @@ def _block(para, engine, culture):
         if not comp or not comp.get("starmath"):
             return True, None
         return True, Candidate("system", lead, end, [comp["starmath"]], [comp["latex"]],
-                               {"system": True}, (lead, end, ("system", payload)))
+                               {"system": True, "steno": text[lead:end]},
+                               (lead, end, ("system", payload)))
     rel = R.detect_relation_line(text)
     if rel is not None:
         _typed, mlatex, _is_conn, rest = rel
@@ -108,7 +142,7 @@ def auto(para, caret, engine, ner, culture):
     text = para.text
     if not text or caret <= 0 or P.exit_signal(text, caret):
         return None
-    handled, cand = _block(para, engine, culture)
+    handled, cand = _block(para, caret, engine, culture)
     if handled:
         return cand
     window, cut = P.ner_window(text, para.omath, caret)
@@ -130,7 +164,7 @@ def manual(para, caret, engine, culture):
     """Ctrl+Espace sans sélection : bloc, sinon plus longue zone lisible au caret."""
     if not para.text.strip():
         return None
-    handled, cand = _block(para, engine, culture)
+    handled, cand = _block(para, caret, engine, culture)
     if handled:
         return cand
     return _zone(para, engine.zone("TRIGGER", _payload(para, caret), culture))

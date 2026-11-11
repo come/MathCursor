@@ -42,6 +42,9 @@ _T = {
                  "Auto-detection off.\nCtrl+Space still works."),
     "about_title": ("MathCursor : à propos / licence", "MathCursor: about / license"),
     "error": ("MathCursor erreur", "MathCursor error"),
+    "edit_box": ("Encadrer cette formule", "Box this formula"),
+    "edit_unbox": ("Retirer le cadre", "Remove the box"),
+    "edit_revert": ("Revenir à la saisie initiale", "Revert to original input"),
 }
 
 

@@ -18,6 +18,7 @@ insertion de la formule, fusion d'un bloc de chaîne. Fil UI uniquement."""
 import uno
 
 from . import paragraph as P
+from . import source
 
 STARMATH_CLSID = "078B7ABA-54FC-457F-8551-6147E776A997"
 
@@ -29,9 +30,10 @@ def _as_character():
     return uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
 
 
-def _portions(cursor):
+def _portions(cursor, objects=None):
     """Portions du paragraphe couvert par `cursor` (limité à sa sélection), au
-    format de `paragraph.build`."""
+    format de `paragraph.build`. `objects` (liste) reçoit, dans l'ordre, l'objet
+    UNO de chaque position d'objet (None pour un champ ou une note)."""
     out = []
     paras = cursor.createEnumeration()
     if not paras.hasMoreElements():
@@ -52,31 +54,55 @@ def _portions(cursor):
                 pass
             out.append((P.TEXT, portion.getString(), esc))
         elif kind == "Frame":
-            n = 0
+            found = []
             try:
                 contents = portion.createContentEnumeration("com.sun.star.text.TextContent")
                 while contents.hasMoreElements():
-                    if contents.nextElement().AnchorType == as_char:
-                        n += 1
+                    content = contents.nextElement()
+                    if content.AnchorType == as_char:
+                        found.append(content)
             except Exception:
-                n = 1
-            if n:
-                out.append((P.OBJECT, n))
+                found = [None]
+            if found:
+                out.append((P.OBJECT, len(found), [get_source(c) for c in found]))
+                if objects is not None:
+                    objects.extend(found)
         elif kind in _ONE_POSITION:
             out.append((P.OBJECT, 1))
+            if objects is not None:
+                objects.append(None)
     return out
+
+
+def set_source(obj, kind, lines):
+    """Range dans l'objet ce que l'utilisateur a tapé (cf. source.py)."""
+    try:
+        obj.Title, obj.Description = source.encode(kind, lines)
+    except Exception:
+        pass
+
+
+def get_source(obj):
+    """(genre, lignes) si `obj` est une formule MathCursor, sinon None."""
+    if obj is None:
+        return None
+    try:
+        return source.decode(obj.Title, obj.Description)
+    except Exception:
+        return None
 
 
 class Snapshot(object):
     """Paragraphe au caret : `para` (texte, masque, objets), `caret` (offset en
     points de code), `start` (curseur replié au début du paragraphe)."""
 
-    __slots__ = ("para", "caret", "start")
+    __slots__ = ("para", "caret", "start", "objects")
 
-    def __init__(self, para, caret, start):
+    def __init__(self, para, caret, start, objects=None):
         self.para = para
         self.caret = caret
         self.start = start
+        self.objects = objects or []  # objet UNO de chaque région de `para.omath`
 
     def same_text(self, other):
         return (other is not None and self.caret == other.caret
@@ -96,7 +122,8 @@ def snapshot(doc):
     start.gotoStartOfParagraph(False)
     full = text.createTextCursorByRange(start.getStart())
     full.gotoEndOfParagraph(True)
-    para = P.build(_portions(full))
+    objects = []
+    para = P.build(_portions(full, objects))
     head = text.createTextCursorByRange(start.getStart())
     head.gotoRange(vc.getStart(), True)
     caret = 0 if head.isCollapsed() else len(P.build(_portions(head)).text)
@@ -110,7 +137,7 @@ def snapshot(doc):
         return None
     if caret > len(para.text):
         return None
-    return Snapshot(para, caret, start)
+    return Snapshot(para, caret, start, objects)
 
 
 def zone_range(snap, zstart, zend):
@@ -177,6 +204,113 @@ def block_is_just_above(obj, zr):
         return text.compareRegionStarts(oc.getStart(), above.getStart()) == 0
     except Exception:
         return False
+
+
+def chain_above(zr):
+    """Bloc que la ligne `zr` peut étendre : le paragraphe juste au-dessus se
+    termine par une équation ou une chaîne MathCursor. Renvoie {"obj", "lines"}
+    (lu dans l'objet : survit à la fermeture du document) ou None."""
+    try:
+        text = zr.getText()
+        zc = text.createTextCursorByRange(zr.getStart())
+        zc.gotoStartOfParagraph(False)
+        above = text.createTextCursorByRange(zc.getStart())
+        if not above.goLeft(1, False):
+            return None
+        above.gotoStartOfParagraph(False)
+        above.gotoEndOfParagraph(True)
+        if above.isCollapsed():
+            return None
+        objects = []
+        portions = _portions(above, objects)
+        while portions and portions[-1][0] == P.TEXT and not portions[-1][1].strip():
+            portions.pop()
+        if not portions or portions[-1][0] != P.OBJECT or not objects:
+            return None
+        src = get_source(objects[-1])
+        if src is None or src[0] not in ("eq", "chain"):
+            return None
+        return {"obj": objects[-1], "lines": list(src[1])}
+    except Exception:
+        return None
+
+
+def selected_formula(doc):
+    """(objet, genre, lignes) si la sélection est une formule MathCursor, sinon None."""
+    try:
+        sel = doc.getCurrentController().getSelection()
+        if sel is None or not sel.supportsService("com.sun.star.text.TextEmbeddedObject"):
+            return None
+        src = get_source(sel)
+        return (sel, src[0], src[1]) if src else None
+    except Exception:
+        return None
+
+
+def object_selected(doc):
+    """Un objet (formule, image, cadre) est sélectionné : pas de caret texte."""
+    try:
+        sel = doc.getCurrentController().getSelection()
+        return sel is not None and not sel.supportsService("com.sun.star.text.TextRanges")
+    except Exception:
+        return False
+
+
+_SIDES = ("TopBorder", "BottomBorder", "LeftBorder", "RightBorder")
+
+
+def is_boxed(obj):
+    try:
+        return obj.TopBorder.LineWidth > 0
+    except Exception:
+        return False
+
+
+def toggle_box(obj):
+    """Encadre la formule (bordure de l'objet), ou retire le cadre."""
+    from com.sun.star.table import BorderLine2
+    line = BorderLine2()
+    if not is_boxed(obj):
+        line.OuterLineWidth = 26   # 0,75 pt
+        line.LineWidth = 26
+        line.Color = 0
+    for side in _SIDES:
+        obj.setPropertyValue(side, line)
+    obj.setPropertyValue("BorderDistance", 80 if line.LineWidth else 0)
+
+
+def revert(doc, obj, kind, lines):
+    """Remplace la formule par ce qui avait été tapé (une ligne de chaîne par
+    paragraphe) et place le caret à la fin."""
+    text = obj.getAnchor().getText()
+    cur = text.createTextCursorByRange(obj.getAnchor().getStart())
+    text.removeTextContent(obj)
+    brk = uno.getConstantByName("com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK")
+    for k, para in enumerate(source.text_of(kind, lines)):
+        if k:
+            text.insertControlCharacter(cur, brk, False)
+        text.insertString(cur, para, False)
+    cur.collapseToEnd()
+    try:
+        doc.getCurrentController().select(cur)
+    except Exception:
+        pass
+
+
+def mouse_position():
+    """Position écran de la souris (pixels physiques), ou None hors Windows."""
+    try:
+        import ctypes
+
+        class _Point(ctypes.Structure):
+            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+        pt = _Point()
+        if ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+            return pt.x, pt.y
+    except Exception:
+        pass
+    return None
 
 
 def merge_block_with_line(doc, obj, zr, starmath):

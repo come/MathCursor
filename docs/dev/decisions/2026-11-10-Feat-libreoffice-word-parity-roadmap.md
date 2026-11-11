@@ -123,7 +123,7 @@ manuelle dans Writer en miroir du tutoriel en 14 sections, comparée à Word.
 - [ ] 0. Socle (code fait au 2026-11-11 ; restent l'essai à la main dans Writer et la republication R2)
 - [x] 1. Déclencheurs (2026-11-11, ADR 2026-11-11-Feat-libreoffice-triggers ; recette à l'œil à faire)
 - [x] 2. Popup (2026-11-11, ADR 2026-11-11-Feat-libreoffice-popup)
-- [ ] 3. Source et édition
+- [x] 3. Source et édition (2026-11-11, ADR 2026-11-11-Feat-libreoffice-source-edit)
 - [ ] 4. Barre et réglages
 - [ ] 5. Services
 - [ ] 6. Encadrés et colonnes

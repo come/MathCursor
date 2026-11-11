@@ -35,6 +35,7 @@ import uno
 import unohelper
 from com.sun.star.awt import XCallback, XKeyHandler, XTopWindowListener
 from com.sun.star.lang import XEventListener
+from com.sun.star.view import XSelectionChangeListener
 
 from . import caret, detect, preview, runtime, settings, writer
 from . import paragraph as P
@@ -63,6 +64,7 @@ class Session(object):
         self.uid = uid
         self.controller = None
         self.handler = None
+        self.selection = None
         self.closer = None
         self.paused = False        # Échap : auto-détection en pause jusqu'à Ctrl+Espace
         self.chain = None          # bloc de chaîne en cours {"obj", "lines"}
@@ -209,16 +211,17 @@ def _close(session):
     session.reset_popup()
 
 
-def _show(session, cand, rng, snap, manual):
-    """Affiche `cand` au caret. La position est calculée à l'ouverture puis
-    FIGÉE jusqu'à la fermeture (un rafraîchissement ne fait pas sauter la popup)."""
+def _show(session, cand, rng, snap, manual, at=None):
+    """Affiche `cand` au caret (ou à la position écran `at`). La position est
+    calculée à l'ouverture puis FIGÉE jusqu'à la fermeture (un rafraîchissement
+    ne fait pas sauter la popup)."""
     cli = _popup()
     if cli is None:
         return False
     other = _g["owner"]
     if other is not None and other is not session:
         other.reset_popup()
-    pos = session.pos if session.open else None
+    pos = at or (session.pos if session.open else None)
     if pos is None:
         try:
             win = session.doc.getCurrentController().getFrame().getContainerWindow()
@@ -232,9 +235,10 @@ def _show(session, cand, rng, snap, manual):
     selected = 0 if manual else -1
     footer = {"lang": S.lang(), "source": runtime.preview(_source_of(cand, snap)),
               # le rappel n'a de sens que si Échap met vraiment quelque chose en pause
-              "hint": _enabled() and runtime.ner().available,
-              "report": report_handler is not None}
-    ok = cli.show([{"latex": s} for s in cand.labels], pos[0], pos[1], line_height=0,
+              "hint": cand.kind != "edit" and _enabled() and runtime.ner().available,
+              "report": cand.kind != "edit" and report_handler is not None}
+    rows = [c if isinstance(c, dict) else {"latex": c} for c in cand.labels]
+    ok = cli.show(rows, pos[0], pos[1], line_height=0,
                   selected_index=selected, show_latex=runtime.show_latex,
                   collapse_at=runtime.max_visible, more_label=S.t("more"), footer=footer)
     if not ok:
@@ -266,13 +270,22 @@ def _propose(session, snap, cand, manual):
     return _show(session, cand, rng, snap, manual)
 
 
+def _chain_for(session, zr):
+    """Bloc que la ligne `zr` étendra : la chaîne en cours si elle est juste
+    au-dessus, sinon celle relue dans la formule du paragraphe du dessus."""
+    chain = session.chain
+    if chain is not None and writer.block_is_just_above(chain.get("obj"), zr):
+        return chain
+    return writer.chain_above(zr)
+
+
 def _merge_preview(session, cand, rng):
     """Ligne de chaîne qui rejoindra le bloc du dessus : chaque candidat est
     montré DANS ce bloc (ligne du dessus grisée, « ⋯ » s'il y en a d'autres)."""
-    chain = session.chain
-    if cand.kind != "rel" or chain is None or not chain.get("lines"):
+    if cand.kind != "rel":
         return
-    if not writer.block_is_just_above(chain.get("obj"), rng):
+    chain = _chain_for(session, rng)
+    if chain is None or not chain.get("lines"):
         return
     lines = chain["lines"]
     steno = (cand.meta or {}).get("steno", "")
@@ -308,6 +321,8 @@ def _tick(session):
         return
     if session.uid not in _sessions or not runtime.ner().available:
         return
+    if writer.object_selected(session.doc):
+        return  # formule ou image sélectionnée : pas de caret texte
     try:
         snap = writer.snapshot(session.doc)
     except Exception:
@@ -322,6 +337,8 @@ def _tick(session):
         return
     if session.open and session.manual and snap.same_text(session.snap):
         return  # popup de Ctrl+Espace, texte inchangé : on n'y touche pas
+    if session.open and session.cand is not None and session.cand.kind == "edit":
+        return  # menu d'une formule sélectionnée
     session.pending = snap
     _worker().submit(session, snap)
 
@@ -365,10 +382,13 @@ def _commit(session, idx):
     """Remplace la zone par la formule du candidat `idx`. Une ligne de chaîne
     étend le bloc juste au-dessus ; une équation amorce une nouvelle chaîne."""
     cand, zr = session.cand, session.range
-    chain = session.chain
     _close(session)
+    if cand is not None and cand.kind == "edit":
+        _edit_action(session, cand, idx)
+        return
     if cand is None or zr is None:
         return
+    chain = _chain_for(session, zr) if cand.kind == "rel" else None
     if idx < 0:
         idx = 0
     chosen = cand.sms[idx] if idx < len(cand.sms) else None
@@ -386,15 +406,17 @@ def _commit(session, idx):
     try:
         if cand.kind == "system":
             if chosen is not None:
-                writer.insert_formula(doc, zr, chosen)
+                obj = writer.insert_formula(doc, zr, chosen)
+                writer.set_source(obj, "system", [(steno, 0)])
             session.chain = None  # un système ne s'étend pas après validation
         elif cand.kind == "rel":
-            if chain is not None and writer.block_is_just_above(chain.get("obj"), zr):
+            if chain is not None:
                 lines = list(chain["lines"]) + [(steno, idx)]
                 comp = engine.compose(lines, _culture())
                 if comp and comp.get("starmath"):
                     obj = writer.merge_block_with_line(doc, chain["obj"], zr, comp["starmath"])
                     if obj is not None:
+                        writer.set_source(obj, "chain", lines)
                         session.chain = {"obj": obj, "lines": lines}
                         _open_next_line(session, obj, meta["rel"][0])
                         return
@@ -402,6 +424,7 @@ def _commit(session, idx):
             comp = engine.compose([(steno, idx)], _culture())
             sm_one = comp.get("starmath") if comp else None
             obj = writer.insert_formula(doc, zr, sm_one or (chosen or ""))
+            writer.set_source(obj, "chain", [(steno, idx)])
             session.chain = {"obj": obj, "lines": [(steno, idx)]}
             _open_next_line(session, obj, meta["rel"][0])
         else:
@@ -409,11 +432,71 @@ def _commit(session, idx):
                 session.chain = None
                 return
             obj = writer.insert_formula(doc, zr, chosen)
+            writer.set_source(obj, "eq", [(steno, idx)])
             session.chain = {"obj": obj, "lines": [(steno, idx)]}
         runtime.log("validation: \"%s\" candidat %d" % (runtime.preview(steno), idx))
     except Exception:
         session.chain = None
         runtime.log("validation: erreur " + traceback.format_exc())
+    finally:
+        session.committing = False
+        if undo is not None:
+            try:
+                undo.leaveUndoContext()
+            except Exception:
+                pass
+
+
+# ── formule sélectionnée : encadrer, revenir à la saisie ─────────────────────
+def _on_selection(session):
+    """Fil UI, à chaque changement de sélection : une formule MathCursor
+    sélectionnée ouvre son menu ; toute autre sélection le referme."""
+    if session.committing or session.uid not in _sessions:
+        return
+    found = writer.selected_formula(session.doc)
+    editing = session.open and session.cand is not None and session.cand.kind == "edit"
+    if found is None:
+        if editing:
+            _close(session)
+        return
+    _show_edit(session, found)
+
+
+def _show_edit(session, found):
+    obj, kind, lines = found
+    labels = [{"text": S.t("edit_unbox" if writer.is_boxed(obj) else "edit_box")},
+              {"text": S.t("edit_revert")}]
+    sig = ("edit", lines[0][0], labels[0]["text"])
+    if session.open and session.cand is not None and session.cand.sig == sig:
+        return
+    cand = detect.Candidate("edit", 0, 0, [], labels,
+                            {"obj": obj, "kind": kind, "lines": lines, "steno": lines[0][0]}, sig)
+    at = writer.mouse_position()
+    if at is not None:
+        at = (at[0] + 4, at[1] + 18)
+    _show(session, cand, None, None, False, at=at)
+
+
+def _edit_action(session, cand, idx):
+    """0 : encadrer / retirer le cadre ; 1 : revenir à la saisie."""
+    meta = cand.meta
+    doc = session.doc
+    undo = None
+    session.committing = True
+    try:
+        undo = doc.getUndoManager()
+        undo.enterUndoContext("MathCursor")
+    except Exception:
+        undo = None
+    try:
+        if idx == 1:
+            writer.revert(doc, meta["obj"], meta["kind"], meta["lines"])
+            session.chain = None
+            runtime.log("retour à la saisie: \"%s\"" % runtime.preview(meta["steno"]))
+        else:
+            writer.toggle_box(meta["obj"])
+    except Exception:
+        runtime.log("édition: erreur " + traceback.format_exc())
     finally:
         session.committing = False
         if undo is not None:
@@ -484,7 +567,10 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
                 cli.activate(True)  # valide le premier candidat, même sans navigation
             return True
         if code == _K_ESCAPE:
+            editing = s.cand is not None and s.cand.kind == "edit"
             _close(s)
+            if editing:
+                return True
             if _enabled() and runtime.ner().available and not s.paused:
                 s.paused = True  # jusqu'au prochain Ctrl+Espace (ADR 2026-10-14)
                 runtime.log("auto: en pause pour ce document (Échap)")
@@ -499,6 +585,20 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
         if not self._s.paused and _enabled():
             _arm(self._s)
         return False
+
+    def disposing(self, ev):
+        pass
+
+
+class _SelectionListener(unohelper.Base, XSelectionChangeListener):
+    def __init__(self, session):
+        self._s = session
+
+    def selectionChanged(self, ev):
+        try:
+            _on_selection(self._s)
+        except Exception:
+            runtime.log("erreur: " + traceback.format_exc())
 
     def disposing(self, ev):
         pass
@@ -610,10 +710,13 @@ def _ensure(doc):
         if s.handler is not None and s.controller is not None:
             try:
                 s.controller.removeKeyHandler(s.handler)
+                s.controller.removeSelectionChangeListener(s.selection)
             except Exception:
                 pass
         s.handler = _KeyHandler(s)
         ctrl.addKeyHandler(s.handler)
+        s.selection = _SelectionListener(s)
+        ctrl.addSelectionChangeListener(s.selection)
         s.controller = ctrl
         runtime.log("session: document branché (%d ouvert(s), NER %s)" % (
             len(_sessions), "disponible" if runtime.ner().available else "absent"))
@@ -645,6 +748,12 @@ def trigger(doc):
     engine = runtime.engine()
     if not engine.available:
         writer.message(doc, S.t("engine_missing"))
+        return
+    found = writer.selected_formula(doc)
+    if found is not None:
+        _show_edit(s, found)  # formule sélectionnée : son menu
+        return
+    if writer.object_selected(doc):
         return
     vc = doc.getCurrentController().getViewCursor()
     if not vc.isCollapsed():

@@ -27,21 +27,25 @@ Rust compte en unités UTF-16 : `u16_index` / `cp_index` convertissent.
 
 OBJ = "￼"
 
-# Portions : ("text", chaîne, échappement) ou ("obj", nombre de positions).
+# Portions : ("text", chaîne, échappement) ou ("obj", nombre de positions,
+# sources) ; `sources` (optionnel) = une entrée par objet : None, ou
+# (genre, lignes) pour une formule MathCursor (cf. source.py).
 TEXT = "text"
 OBJECT = "obj"
 
 
 class Paragraph(object):
     """`text` : texte avec `OBJ` ; `mask` : un caractère par position, `_`
-    indice, `^` exposant, `.` normal ; `omath` : régions [début, fin) des objets."""
+    indice, `^` exposant, `.` normal ; `omath` : régions [début, fin) des objets ;
+    `sources` : pour chaque région, None ou (genre, lignes) d'une formule MathCursor."""
 
-    __slots__ = ("text", "mask", "omath")
+    __slots__ = ("text", "mask", "omath", "sources")
 
-    def __init__(self, text, mask, omath):
+    def __init__(self, text, mask, omath, sources=None):
         self.text = text
         self.mask = mask
         self.omath = omath
+        self.sources = sources if sources is not None else [None] * len(omath)
 
     @property
     def has_scripts(self):
@@ -50,7 +54,7 @@ class Paragraph(object):
 
 def build(portions):
     """Assemble les portions d'un paragraphe (dans l'ordre du document)."""
-    text, mask, omath = [], [], []
+    text, mask, omath, sources = [], [], [], []
     pos = 0
     for p in portions:
         if p[0] == TEXT:
@@ -62,12 +66,14 @@ def build(portions):
             pos += len(s)
         elif p[0] == OBJECT:
             n = int(p[1])
-            for _ in range(n):
+            srcs = list(p[2]) if len(p) > 2 and p[2] else []
+            for k in range(n):
                 text.append(OBJ)
                 mask.append(".")
                 omath.append((pos, pos + 1))
+                sources.append(srcs[k] if k < len(srcs) else None)
                 pos += 1
-    return Paragraph("".join(text), "".join(mask), omath)
+    return Paragraph("".join(text), "".join(mask), omath, sources)
 
 
 def u16_index(text, cp):

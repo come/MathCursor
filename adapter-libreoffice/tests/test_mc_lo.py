@@ -30,7 +30,7 @@ EXT = os.path.dirname(HERE)
 REPO = os.path.dirname(EXT)
 sys.path.insert(0, EXT)
 
-from mc_lo import detect, preview, settings, strings  # noqa: E402
+from mc_lo import detect, preview, settings, source, strings  # noqa: E402
 from mc_lo import paragraph as P  # noqa: E402
 from mc_lo import relations as R  # noqa: E402
 from rust_clients import EngineClient, NerClient  # noqa: E402
@@ -156,6 +156,31 @@ class SettingsTests(unittest.TestCase):
                 os.environ["MATHCURSOR_SETTINGS"] = old
 
 
+class SourceTests(unittest.TestCase):
+    def test_round_trip(self):
+        for kind, lines in (("eq", [("x2 + 1", 0)]),
+                            ("chain", [("(x+1)2 = x2+2x+1", 1), ("= x2 + 2x + 1 + 0", 0)]),
+                            ("system", [("{ 2x+y=5\nx-y=1", 0)])):
+            title, desc = source.encode(kind, lines)
+            self.assertTrue(title.startswith("mc:" + kind + ":"))
+            self.assertEqual(source.decode(title, desc), (kind, lines))
+
+    def test_description_is_what_was_typed(self):
+        _title, desc = source.encode("chain", [("a = b", 0), ("= c", 2)])
+        self.assertEqual(desc, "a = b\n= c")
+
+    def test_foreign_objects_are_ignored(self):
+        self.assertIsNone(source.decode("", ""))
+        self.assertIsNone(source.decode("Figure 1", "une image"))
+        self.assertIsNone(source.decode("mc:eq:0", ""))
+        self.assertIsNone(source.decode("mc:eq:0,1", "une seule ligne"))
+        self.assertIsNone(source.decode("mc:autre:0", "x"))
+
+    def test_revert_text(self):
+        self.assertEqual(source.text_of("chain", [("a = b", 0), ("= c", 0)]), ["a = b", "= c"])
+        self.assertEqual(source.text_of("system", [("{ a\nb", 0)]), ["{ a\nb"])
+
+
 class StringsTests(unittest.TestCase):
     def test_language_follows_the_ui(self):
         strings.set_lang("fr-FR")
@@ -220,6 +245,21 @@ class DetectTests(unittest.TestCase):
         c = detect.manual(para, len(para.text), self.engine, "fr")
         self.assertEqual(c.kind, "system")
         self.assertTrue(c.sms[0].startswith("left lbrace"))
+
+    def test_same_line_relation_merges_with_our_equation(self):
+        # « f(x) » déjà converti, puis « =2 » tapé derrière : une seule formule
+        ours = P.build([(P.OBJECT, 1, [("eq", [("f(x)", 0)])]), (P.TEXT, " = 2", 0)])
+        c = detect.manual(ours, len(ours.text), self.engine, "fr")
+        self.assertEqual((c.start, c.end), (0, len(ours.text)))
+        self.assertEqual(c.meta["steno"], "f(x) = 2")
+        self.assertEqual(c.labels[0], "f(x)=2")
+        # objet étranger (image, formule d'une autre origine) : pas de fusion
+        other = P.build([(P.OBJECT, 1), (P.TEXT, " = 2", 0)])
+        c = detect.manual(other, len(other.text), self.engine, "fr")
+        self.assertTrue(c is None or c.start > 0)
+        # marqueur seul : on attend la suite
+        waiting = P.build([(P.OBJECT, 1, [("eq", [("f(x)", 0)])]), (P.TEXT, " =", 0)])
+        self.assertIsNone(detect.manual(waiting, len(waiting.text), self.engine, "fr"))
 
     def test_extended_goes_one_stop_left(self):
         para = self.para("soit f(x) = 2x")

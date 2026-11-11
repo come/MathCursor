@@ -46,6 +46,7 @@
   .more.sel { background: var(--sel); color: var(--fg); }
   /* Candidat + étiquette discrète à droite (matrice / colonne / matrice ligne). */
   .row .line { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+  .row .action { font-size: 13px; }
   .row .badge { color: var(--dim); font-size: 10.5px; font-style: italic; }
   /* Pied : source lue, rappel de pause, lien de signalement. */
   #foot { margin-top: 2px; padding: 5px 14px 4px; border-top: 1px solid var(--border);
@@ -125,8 +126,14 @@
 
       var f = document.createElement("div");
       f.className = "formula";
-      try { katex.render(latex, f, { throwOnError: false, displayMode: true }); }
-      catch (e) { f.textContent = latex; }
+      if (_cands[i].text) {
+        // ligne d'action en texte (menu d'une formule sélectionnée)
+        f.className = "formula action";
+        f.textContent = _cands[i].text;
+      } else {
+        try { katex.render(latex, f, { throwOnError: false, displayMode: true }); }
+        catch (e) { f.textContent = latex; }
+      }
       var badge = _footer ? hintFor(_cands[i].hint || latex) : null;
       if (badge) {
         var line = document.createElement("div");

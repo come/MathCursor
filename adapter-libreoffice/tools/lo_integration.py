@@ -263,6 +263,106 @@ def deux_documents(lo):
     b.close(True)
 
 
+def first_object(doc):
+    return doc.getEmbeddedObjects().getByIndex(0)
+
+
+def source_dans_la_formule(lo):
+    """La saisie est rangée dans l'objet (titre + description)."""
+    doc = lo.new_doc()
+    lo.type(doc, "On pose f(x) = x2 + 1")
+    assert lo.wait_popup(), "pas de popup"
+    lo.accept(doc)
+    obj = first_object(doc)
+    assert obj.Title.startswith("mc:eq:"), obj.Title
+    assert "x2 + 1" in obj.Description, obj.Description
+    doc.close(True)
+
+
+def fusion_meme_ligne(lo):
+    """« f(x) » converti puis « = 2 » tapé derrière : une seule formule."""
+    doc = lo.new_doc()
+    text = doc.getText()
+    text.setString("f(x)")
+    cur = text.createTextCursor()
+    cur.gotoStart(False)
+    cur.gotoEnd(True)
+    doc.getCurrentController().select(cur)
+    lo.invoke(doc, "trigger")
+    assert len(lo.formulas(doc)) == 1, lo.formulas(doc)
+    vc = doc.getCurrentController().getViewCursor()
+    vc.gotoEnd(False)
+    lo.popup()
+    lo.type(doc, " = 2")
+    show = lo.wait_popup()
+    assert show and latex_of(show)[0] == "f(x)=2", latex_of(show)
+    lo.accept(doc)
+    assert lo.formulas(doc) == ["f ( x ) = 2"], lo.formulas(doc)
+    assert first_object(doc).Description == "f(x) = 2", first_object(doc).Description
+    assert lo.text(doc).strip() == "", repr(lo.text(doc))
+    doc.close(True)
+
+
+def chaine_apres_reouverture(lo):
+    """Une chaîne se poursuit après enregistrement et réouverture (.odt)."""
+    import os
+    import uno
+    doc = lo.new_doc()
+    lo.type(doc, "(x+1)2 = x2 + 2x + 1")
+    assert lo.wait_popup(), "pas de popup"
+    lo.accept(doc)
+    url = uno.systemPathToFileUrl(os.path.join(lo.work, "chaine.odt"))
+    doc.storeAsURL(url, (H.prop("FilterName", "writer8"),))
+    doc.close(True)
+    doc = lo.desktop.loadComponentFromURL(url, "_blank", 0, ())
+    lo.focus(doc)
+    assert first_object(doc).Title.startswith("mc:eq:"), "source perdue à l'enregistrement"
+    vc = doc.getCurrentController().getViewCursor()
+    vc.gotoEnd(False)
+    lo.new_paragraph(doc)
+    lo.popup()
+    lo.type(doc, "= x2 + 2x + 1 + 0")
+    show = lo.wait_popup()
+    assert show, "pas de popup (ligne de chaîne après réouverture)"
+    assert "\\color" in latex_of(show)[0], "aperçu de fusion attendu : " + latex_of(show)[0]
+    lo.accept(doc)
+    f = lo.formulas(doc)
+    assert len(f) == 1 and f[0].count(" ## ") == 1, f
+    assert first_object(doc).Title.startswith("mc:chain:"), first_object(doc).Title
+    doc.close(True)
+
+
+def menu_de_formule(lo):
+    """Formule sélectionnée : encadrer, puis revenir à la saisie."""
+    doc = lo.new_doc()
+    lo.type(doc, "On pose f(x) = x2 + 1")
+    assert lo.wait_popup(), "pas de popup"
+    lo.accept(doc)
+    lo.popup()
+    obj = first_object(doc)
+    doc.getCurrentController().select(obj)
+    show = lo.wait_popup(timeout=5)
+    assert show, "pas de menu sur la formule sélectionnée"
+    texts = [c.get("text") for c in show["candidates"]]
+    assert len(texts) == 2 and all(texts), show["candidates"]
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)  # 1re ligne : encadrer
+    assert obj.TopBorder.LineWidth > 0, "la formule devait être encadrée"
+    # resélection : le menu propose maintenant de retirer le cadre
+    cur = doc.getText().createTextCursor()
+    doc.getCurrentController().select(cur)
+    lo.popup()
+    doc.getCurrentController().select(obj)
+    show = lo.wait_popup(timeout=5)
+    assert show and show["candidates"][0]["text"] != texts[0], show
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)  # 2e ligne : revenir à la saisie
+    assert lo.formulas(doc) == [], lo.formulas(doc)
+    assert lo.text(doc) == "On pose f(x) = x2 + 1", repr(lo.text(doc))
+    doc.close(True)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -278,10 +378,15 @@ def raccourci_lie(lo):
 SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule, entree_sans_navigation,
              fleche_puis_entree, echap_met_en_pause, ctrl_espace_sans_selection,
              exposant_de_writer, chaine, tab_optionnel, pied_de_popup, detection_coupee,
+             source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
              deux_documents]
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     args = sys.argv[1:]
     pattern = None
     if "-k" in args:
