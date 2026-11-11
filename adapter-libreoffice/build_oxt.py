@@ -15,19 +15,21 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Construit MathCursor.oxt — l'extension/installeur LibreOffice AUTONOME.
+"""Construit MathCursor.oxt, l'extension LibreOffice autonome (= son installeur).
 
-Bundle : la macro + le moteur Python (P2) + la data universelle, à la racine de
-l'extension (mathcursor.py auto-détecte ce layout). Python pur → marche sur
-Win/Mac/Linux, sans zip/bash externe. Cf. README (section B).
+Compile le cœur Rust pour l'OS courant puis assemble l'archive. Rien dans
+l'extension installée ne dépend du dépôt.
 
-Layout produit :
-  description.xml
-  META-INF/manifest.xml
-  Addons.xcu
-  Scripts/python/mathcursor.py
-  mc_engine/**            (moteur)
-  data/engine/**          (vocab universel)
+Contenu :
+  description.xml, META-INF/manifest.xml, Addons.xcu, Jobs.xcu, jobs.py
+  Scripts/python/mathcursor.py     (colle UNO)
+  popup_client.py, rust_clients.py (clients stdio)
+  bin/<tag>/analyze, mc-ner        (moteur + détection)
+  shell/<tag>/mc_popup_shell       (coquille de la popup)
+  assets/popup/**                  (HTML + KaTeX)
+  models/latest/**                 (modèle NER : auto-détection à la frappe)
+
+`--no-model` : build léger sans le modèle (~46 Mo), auto-détection inactive.
 """
 import os
 import shutil
@@ -69,9 +71,7 @@ def add_tree(src_dir, arc_prefix):
 
 
 # Cœur RUST (analyze=moteur, mc-ner=détection) : build + stage dans bin/<tag>/.
-# Remplace le moteur Python (mc_engine) + data/engine (le Rust embarque la data)
-# + le NER Python (mc_ner). Le modèle NER (~46 Mo) n'est PAS bundlé (dev = repo) ;
-# le bundle release du modèle = étape packaging ultérieure.
+# Le binaire analyze embarque la data du moteur.
 def _stage_core_bins():
     win = sys.platform.startswith("win")
     ext = ".exe" if win else ""
@@ -147,6 +147,17 @@ if os.path.isdir(_shell_dir):
         _td = os.path.join(_shell_dir, _tag)
         if os.path.isdir(_td):
             add_tree(_td, "shell/" + _tag)
+
+# Modèle NER (models/latest, alias stable partagé avec Word et VSCode). Sans lui,
+# mc-ner ne démarre pas et l'auto-détection à la frappe reste muette.
+_model_dir = os.path.join(ROOT, "models", "latest")
+if "--no-model" in sys.argv[1:]:
+    print("   modèle NER : non embarqué (--no-model)")
+elif not os.path.isfile(os.path.join(_model_dir, "model_quantized.onnx")):
+    raise SystemExit("modèle NER introuvable dans %s (ou passer --no-model)" % _model_dir)
+else:
+    add_tree(_model_dir, "models/latest")
+    print("   modèle NER <- models/latest")
 
 if os.path.exists(OUT):
     os.remove(OUT)

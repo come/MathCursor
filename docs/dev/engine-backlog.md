@@ -105,3 +105,15 @@ ADR + plan (`/mathcursor-plan`) au moment de l'implémentation.
   En notation française, une lettre majuscule collée à `(x ; y)` est un point :
   attendu `B(1\,;\,18)`. Le vecteur colonne reste la lecture de `(1;18)` seul ou
   après une flèche (`vec u(1;18)`).
+
+- [ ] **[moteur] `a(x - 1)(x - 5)` lu d'abord comme a((x − 1)(x − 5))** (09/11, scénario
+  forme factorisée d'un trinôme) : une lettre minuscule suivie de deux parenthèses est
+  prise pour une fonction appliquée au produit. La lecture attendue a(x − 1)(x − 5)
+  n'est qu'en 2e position. Même cas pour `a(2 - 1)(2 - 5)`.
+
+- [ ] **[moteur Rust] Panique sur un caractère inattendu** (09/11) : `?` ou `⟺` dans le texte
+  analysé fait paniquer `mc-engine` (`lexer.rs:656`, « caractère inattendu »). Vérifié le
+  11/11 : `analyze.exe` rattrape la panique (`catch_unwind`), répond `"decision":"erreur"`
+  et reste en vie ; seule la trace part sur stderr. Sans effet pour VSCode et LibreOffice.
+  Reste ouvert comme choix de fond : `?` et `⟺` en cours de ligne devraient-ils donner une
+  lecture plutôt qu'une erreur ?

@@ -15,22 +15,20 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 # -*- coding: utf-8 -*-
-"""MathCursor — extension/macro LibreOffice Writer (P4, MVP).
+"""MathCursor — extension LibreOffice Writer (colle UNO).
 
-USAGE (test rapide, sans packaging .oxt) :
-  1. Copier ce fichier dans le dossier utilisateur des scripts Python LibreOffice :
-       - Linux   : ~/.config/libreoffice/4/user/Scripts/python/
-       - Windows : %APPDATA%\\LibreOffice\\4\\user\\Scripts\\python\\
-       - macOS   : ~/Library/Application Support/LibreOffice/4/user/Scripts/python/
-  2. Pointer le moteur : variable d'env MATHCURSOR_ENGINE = chemin de engine-python/
-     du repo (sinon adapter ENGINE_PATH ci-dessous).
-  3. Dans Writer : sélectionner la sténo (ex. « 1/2 », « x^2+1/2 », « lim x 0 g(x) »),
-     puis Outils ▸ Macros ▸ … ▸ convert_selection. Lier à Ctrl+Espace via
-     Outils ▸ Personnaliser ▸ Clavier.
+Convertit une sténo math en formule LibreOffice Math (objet StarMath) : sur la
+sélection (convert_selection) ou à la frappe (auto-détection NER + popup KaTeX).
+Toute la logique vit dans le cœur Rust, spawné en binaires stdio :
+  - analyze  : moteur (sténo -> candidats {latex, starmath}), chaînes, systèmes ;
+  - mc-ner   : détection de la zone math autour du caret ;
+  - mc-popup : coquille webview de la popup.
 
-MVP : convertit la SÉLECTION en formule LibreOffice Math (objet StarMath). Pas
-encore d'auto-détection ni de popup de candidats (v2). La justesse StarMath
-(module starmath.py) est best-effort — remonter les écarts pour itérer.
+Deux modes de chargement :
+  - installé (.oxt) : binaires, modèle NER et assets pris dans l'extension ;
+  - dev (ce fichier copié dans <profil>/user/Scripts/python/) : variable
+    d'environnement MATHCURSOR_DEV = racine du dépôt (binaires de
+    rust/target/release, modèle de models/latest).
 """
 import os
 import sys
@@ -48,9 +46,7 @@ def _ext_root():
     return uno.fileUrlToSystemPath(pip.getPackageLocation(_EXT_ID))
 
 
-# ── localisation du moteur Python (port P2) ──────────────────────────────────
-# Installé en .oxt (moteur + data bundlés à la racine de l'extension) OU dev
-# (variable MATHCURSOR_ENGINE pointant engine-python/).
+# ── localisation : extension installée (_root) sinon dépôt de dev ────────────
 _root = None
 try:
     _root = _ext_root()
@@ -58,11 +54,12 @@ except Exception:
     _root = None
 
 # Cœur RUST unifié : moteur (analyze) + détection (mc-ner) spawnés comme binaires
-# — LES MÊMES que VSCode. Plus de moteur ni de NER Python. Cf. ADR
-# 2026-06-25-Feat-libreoffice-rust-core.
-_DEV_EXT = r"D:\Software\MathCursor\adapter-libreoffice"
-_DEV_RUST = r"D:\Software\MathCursor\rust\target\release"
-_DEV_MODEL = r"D:\Software\MathCursor\models\latest"
+# — LES MÊMES que VSCode. Cf. ADR 2026-06-25-Feat-libreoffice-rust-core.
+# Mode dev : MATHCURSOR_DEV = racine du dépôt (aucun chemin de poste codé en dur).
+_DEV_ROOT = os.environ.get("MATHCURSOR_DEV") or None
+_DEV_EXT = os.path.join(_DEV_ROOT, "adapter-libreoffice") if _DEV_ROOT else None
+_DEV_RUST = os.path.join(_DEV_ROOT, "rust", "target", "release") if _DEV_ROOT else None
+_DEV_MODEL = os.path.join(_DEV_ROOT, "models", "latest") if _DEV_ROOT else None
 # Ligne LaTeX optionnelle sous la formule (False = formule seule). VSCode =
 # réglage mathcursor.showLatexInPopup.
 _SHOW_LATEX = False
@@ -97,7 +94,8 @@ def _first_dir(*cands):
 
 
 def _bin(name):
-    """Binaire cœur Rust : installé (bin/<tag>/) sinon dev (rust/target/release)."""
+    """Binaire cœur Rust : installé (bin/<tag>/) sinon dev (rust/target/release).
+    Chaîne vide si introuvable (le client se déclare alors indisponible)."""
     exe = name + (".exe" if sys.platform.startswith("win") else "")
     tag = _platform_tag()
     for base in ((os.path.join(_root, "bin", tag) if _root else None), _DEV_RUST):
@@ -105,7 +103,7 @@ def _bin(name):
             p = os.path.join(base, exe)
             if os.path.isfile(p):
                 return p
-    return os.path.join(_DEV_RUST, exe)
+    return ""
 
 
 # Moteur (analyze) : indispensable (src -> candidats {latex, starmath, cost}).
@@ -205,43 +203,6 @@ def _msg(text):
 # finale (_insert_formula). Cf. ADR 2026-06-24-Feat-libreoffice-popup-webview-shell-rust.
 
 
-_pos_err_shown = [False]
-
-
-def _find_focused_text(acc, depth=0):
-    """Descend l'arbre d'accessibilité jusqu'au composant texte FOCALISÉ
-    (= le paragraphe où est le caret). Renvoie le contexte ou None."""
-    if acc is None or depth > 14:
-        return None
-    try:
-        caret = acc.getCaretPosition()  # présent => XAccessibleText
-        has_text = True
-    except Exception:
-        has_text = False
-        caret = -1
-    try:
-        st = acc.getAccessibleStateSet()
-        focused = st is not None and st.contains(
-            uno.getConstantByName("com.sun.star.accessibility.AccessibleStateType.FOCUSED"))
-    except Exception:
-        focused = False
-    if has_text and focused:
-        return acc
-    try:
-        n = acc.getAccessibleChildCount()
-    except Exception:
-        n = 0
-    for i in range(min(n, 200)):
-        try:
-            child = acc.getAccessibleChild(i).getAccessibleContext()
-        except Exception:
-            continue
-        r = _find_focused_text(child, depth + 1)
-        if r is not None:
-            return r
-    return None
-
-
 def _acc_of(win):
     """Contexte d'accessibilité d'une fenêtre (getAccessibleContext direct, sinon
     queryInterface XAccessible). None si la fenêtre n'est pas accessible."""
@@ -261,48 +222,6 @@ def _acc_of(win):
 
 
 _posdbg = []  # trace de diagnostic du dernier calcul de position
-
-
-def _caret_pos_accessibility(win):
-    """(x, y) du caret RELATIVES à `win`, EXACT, via accessibilité. None si
-    indisponible (acc désactivée -> getCharacterBounds/LocationOnScreen absents)."""
-    ctx = XSCRIPTCONTEXT.getComponentContext()  # noqa: F821
-    ctrl = XSCRIPTCONTEXT.getDocument().getCurrentController()  # noqa: F821
-    frame = ctrl.getFrame()
-    cand = []
-    for getter in (frame.getComponentWindow, frame.getContainerWindow):
-        try:
-            cand.append(getter())
-        except Exception:
-            pass
-    try:
-        tk = ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.Toolkit", ctx)
-        cand.append(tk.getActiveTopWindow())
-    except Exception:
-        pass
-    ft = None
-    for w in cand:
-        a = _acc_of(w)
-        if a is not None:
-            ft = _find_focused_text(a)
-            if ft is not None:
-                break
-    wacc = _acc_of(win)
-    if ft is None or wacc is None:
-        return None
-    pos = ft.getCaretPosition()
-    cnt = ft.getCharacterCount()
-    org = ft.getLocationOnScreen()
-    worg = wacc.getLocationOnScreen()
-    if cnt <= 0:
-        cx, cy = org.X, org.Y + 16
-    elif pos >= cnt:
-        r = ft.getCharacterBounds(cnt - 1)
-        cx, cy = org.X + r.X + r.Width, org.Y + r.Y + r.Height
-    else:
-        r = ft.getCharacterBounds(max(0, pos))
-        cx, cy = org.X + r.X, org.Y + r.Y + r.Height
-    return cx - worg.X, cy - worg.Y + 2
 
 
 def _caret_pos_geometric():
@@ -923,22 +842,6 @@ def _close_autopopup():
             pass
     # `chain` (bloc transitoire) PRÉSERVÉ : l'adjacence est revérifiée au commit.
     _autodet.update(popup=None, pos=None, sm=[], idx=0, n=0, range=None, sig=None, win=None, meta={})
-
-
-def _autopopup_move(delta):
-    n = _autodet["n"]
-    if n == 0:
-        return
-    cur = _autodet["idx"]
-    # depuis « rien sélectionné » (-1) : ↓ entre sur le 1ᵉʳ, ↑ sur le dernier.
-    idx = (0 if delta > 0 else n - 1) if cur < 0 else (cur + delta) % n
-    _autodet["idx"] = idx
-    cli = _autodet.get("client")
-    if cli is not None:
-        try:
-            cli.update(idx)
-        except Exception:
-            pass
 
 
 def _block_is_just_above(obj, zr):

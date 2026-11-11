@@ -84,6 +84,25 @@ R2 restent dans le chantier 0 mais sont traités après ce lot.
 Reste du chantier 0 : relecture visuelle dans Writer, alignement double des
 chaînes, chemins de dev codés en dur, code mort, README, `.oxt` reconstruit.
 
+## Résultat du second lot (2026-11-11)
+
+- **Chaînes et systèmes** : signe collé comme en ligne (`RelativeMatrixColumnSpacing = 0`
+  sur le bloc aligné), contrôlé par rendu Writer. Détail dans l'ADR
+  [2026-11-10-Refactor-starmath-from-latex](2026-11-10-Refactor-starmath-from-latex.md).
+- **Chemins de dev** : plus aucun chemin de poste dans `mathcursor.py`. Le mode dev
+  passe par la variable d'environnement `MATHCURSOR_DEV` (racine du dépôt).
+- **Code mort retiré** : positionnement par accessibilité (`_caret_pos_accessibility`,
+  `_find_focused_text`), `_autopopup_move`, `_pos_err_shown`. En-têtes de
+  `mathcursor.py` et `build_oxt.py` réécrits (ils décrivaient le moteur Python retiré).
+- **`.oxt` reconstruit** : moteur courant + modèle NER embarqué (`models/latest`),
+  41 fichiers, 35 Mo. `--no-model` garde un build léger.
+- **Essai d'installation** : `adapter-libreoffice/tools/oxt_smoke.py` installe le
+  `.oxt` dans un profil vierge, sans le dépôt, et vérifie deux conversions. Vert.
+- README de l'adapter réécrit.
+
+Reste du chantier 0 : essai à la main dans Writer (auto-détection à la frappe avec
+le modèle embarqué, popup), puis republication sur R2 (chantier 9, première passe).
+
 ## Validation post-fix
 
 `scripts/run-tests.ps1` vert ; relecture de l'instantané ; essai visuel dans
