@@ -89,6 +89,12 @@ Reste : l'espacement des colonnes de `matrix` autour du signe dans les chaînes
 (propriété `RelativeMatrixColumnSpacing` du modèle formule, à poser par
 l'adapter), puis l'essai dans Writer.
 
+**Fait le 2026-11-11** : `_insert_formula` pose `RelativeMatrixColumnSpacing = 0`
+sur un bloc aligné (chaîne ou système) qui ne contient pas de vraie matrice ;
+`chain.rs` ajoute un blanc `~` après le connecteur. Contrôle par rendu Writer
+(export PNG, resserré contre défaut LibreOffice) : le signe est collé comme en
+ligne sur chaîne `=`, chaîne `⟺`, chaîne `⟹` avec fraction et système.
+
 ## Validation post-fix
 
 `cargo test -p mc-engine` vert, conformance 637/637, oracle sans mot-clé

@@ -167,6 +167,15 @@ def _insert_formula(text_range, starmath):
     # modèle Math embarqué → markup StarMath.
     model = obj.Component
     model.Formula = starmath
+    # Bloc aligné (chaîne / système composés par le moteur : cellules alignr/alignl) :
+    # LibreOffice écarte les colonnes d'un `matrix` de 30 % → trou autour du signe.
+    # On resserre, sauf si le bloc contient une vraie matrice (ses colonnes se
+    # colleraient). Propriété du modèle formule, par objet.
+    if "matrix{ align" in starmath and starmath.count("matrix{") == 1:
+        try:
+            model.RelativeMatrixColumnSpacing = 0
+        except Exception:
+            pass
     # 2) filet de sécurité : resynchroniser la taille de l'objet sur la taille
     # NATURELLE de la formule (1 = com.sun.star.embed.Aspects.MSOLE_CONTENT).
     try:

@@ -272,7 +272,9 @@ pub fn compose_chain(lines: &[ChainLine], cu: &Culture) -> ComposeResult {
                 return two;
             }
             let conn_cell = match conn {
-                Some(op) => format!("{{}} {op} {{}}"),
+                // `~` : blanc après le connecteur. L'adapter resserre les colonnes du
+                // bloc (signe collé comme en ligne) ; sans ce blanc, ⟺ toucherait le lhs.
+                Some(op) => format!("{{}} {op} {{}} ~"),
                 None => String::new(),
             };
             format!("alignl {{{conn_cell}}} # {two}")
@@ -509,7 +511,7 @@ mod tests {
         let r = compose_chain(&lines, fr());
         assert!(r.latex.contains("\\Leftrightarrow")); // connecteur rendu, préfixe le lhs
         // connecteur dans SA colonne (3 colonnes), y compris sur la ligne sans connecteur.
-        assert!(r.starmath.contains("alignl {{} dlrarrow {}} # alignr {"));
+        assert!(r.starmath.contains("alignl {{} dlrarrow {} ~} # alignr {"));
         assert!(r.starmath.contains("matrix{ alignl {} # alignr {"));
     }
 }
