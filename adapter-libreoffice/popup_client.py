@@ -39,12 +39,13 @@ _CREATE_NO_WINDOW = 0x08000000  # Windows : pas de console qui flashe
 
 class PopupClient:
     def __init__(self, exe_path, html_path, on_commit=None, on_dismiss=None,
-                 on_error=None, ready_timeout=8.0):
+                 on_error=None, ready_timeout=8.0, on_report=None):
         self.exe_path = exe_path
         self.html_path = html_path
         self.on_commit = on_commit
         self.on_dismiss = on_dismiss
         self.on_error = on_error
+        self.on_report = on_report
         self.ready_timeout = ready_timeout
         self._proc = None
         self._ready = threading.Event()
@@ -89,6 +90,11 @@ class PopupClient:
                     self.on_dismiss()
                 except Exception:
                     pass
+            elif kind == "report" and self.on_report:
+                try:
+                    self.on_report()
+                except Exception:
+                    pass
             elif kind == "error" and self.on_error:
                 try:
                     self.on_error(ev.get("msg", ""))
@@ -116,16 +122,17 @@ class PopupClient:
             return False
 
     def show(self, candidates, x, y, line_height=0, selected_index=0, theme="light",
-             show_latex=True, collapse_at=0, more_label="voir plus"):
+             show_latex=True, collapse_at=0, more_label="voir plus", footer=None):
         """candidates = liste de dicts {"latex": "..."}. (x, y) = coords ÉCRAN
         absolues du caret ; la popup s'affiche `line_height` px plus bas.
         theme = "light"/"dark" (LibreOffice/Writer = clair) ; la coquille suit
         prefers-color-scheme si on n'envoie rien. show_latex = ligne LaTeX sous
         la formule (optionnelle). more_label = phrase de la ligne « voir plus »
-        (la coquille met EN par défaut ; LibreOffice = UX FR)."""
+        (la coquille met EN par défaut ; LibreOffice = UX FR). footer = pied de
+        popup {"lang", "source", "hint", "report"} (None = pas de pied)."""
         if not self.ensure():
             return False
-        return self._send({"cmd": "show", "candidates": candidates,
+        return self._send({"cmd": "show", "candidates": candidates, "footer": footer,
                            "x": int(x), "y": int(y),
                            "lineHeight": int(line_height),
                            "selectedIndex": int(selected_index),

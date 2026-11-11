@@ -1,0 +1,60 @@
+# MathCursor: capturing mathematical intent from linear keyboard input.
+# Copyright (C) 2026  Côme de Percin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Libellés de l'extension, français ou anglais (pur).
+
+La langue suit l'interface de LibreOffice (`set_lang`, appelé par `runtime`) :
+français si elle est en français, anglais sinon, comme `Strings.cs` côté Word.
+"""
+
+_lang = "fr"
+
+_T = {
+    "more": ("voir plus", "show more"),
+    "nothing_here": ("MathCursor : rien à convertir ici", "MathCursor: nothing to convert here"),
+    "nothing_selection": ("MathCursor : rien à convertir dans la sélection",
+                          "MathCursor: nothing to convert in the selection"),
+    "paused": ("MathCursor : détection auto en pause pour ce document, Ctrl+Espace pour reprendre",
+               "MathCursor: auto-detection paused for this document, Ctrl+Space to resume"),
+    "engine_missing": ("Moteur MathCursor introuvable (binaire analyze).",
+                       "MathCursor engine not found (analyze binary)."),
+    "auto_unavailable": ("Détection automatique indisponible : modèle introuvable.\n"
+                         "Ctrl+Espace reste utilisable.",
+                         "Auto-detection unavailable: model not found.\n"
+                         "Ctrl+Space still works."),
+    "auto_on": ("Détection automatique activée.\nTape des maths : la popup apparaît "
+                "(↓/↑ choisir, Entrée valider, Échap mettre en pause).",
+                "Auto-detection on.\nType some math: the popup appears "
+                "(↓/↑ to choose, Enter to accept, Esc to pause)."),
+    "auto_off": ("Détection automatique désactivée.\nCtrl+Espace reste utilisable.",
+                 "Auto-detection off.\nCtrl+Space still works."),
+    "about_title": ("MathCursor : à propos / licence", "MathCursor: about / license"),
+    "error": ("MathCursor erreur", "MathCursor error"),
+}
+
+
+def set_lang(locale):
+    """`locale` : locale de l'interface (« fr », « fr-FR », « en-US »…)."""
+    global _lang
+    _lang = "fr" if str(locale or "").lower().startswith("fr") else "en"
+
+
+def lang():
+    return _lang
+
+
+def t(key):
+    fr, en = _T[key]
+    return fr if _lang == "fr" else en

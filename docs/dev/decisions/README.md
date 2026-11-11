@@ -20,6 +20,7 @@ Format et conventions : voir
 ## Index chronologique (plus récent en haut)
 
 ### 2026-11-11
+- `[molle]` Feat — [LibreOffice : popup (chantier 2)](2026-11-11-Feat-libreoffice-popup.md) — page de la coquille enrichie (étiquettes matrice / colonne, pied avec source lue, rappel de pause et lien de signalement, FR / EN) activée par un argument `footer` que VSCode n'envoie pas ; aperçu de fusion d'une ligne de chaîne (ligne du dessus grisée, « ⋯ ») ; réglages partagés avec Word (`settings.json`) ; Tab ne valide que si `tab_validate` ; ligne suivante d'une chaîne pré-ouverte avec son marqueur. Réglages propres à LibreOffice et aperçu du bloc complet écartés.
 - `[molle]` Feat — [LibreOffice : déclencheurs (chantier 1)](2026-11-11-Feat-libreoffice-triggers.md) — Ctrl+Espace lié d'office et sans sélection (port Rust de `SpanComputer`, verbes `TRIGGER` / `AUTO` / `EXTEND` dans `analyze`), paragraphe lu par portions (une formule = une position, plus de blocage après une formule), Indice/Exposant en marqueurs, auto-détection hors fil UI et sur plusieurs documents, pause Échap, test d'intégration par frappe simulée. Boucle en Python, offsets en points de code et liaison du raccourci par l'API écartés.
 
 ### 2026-11-10

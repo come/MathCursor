@@ -188,6 +188,56 @@ def merge_block_with_line(doc, obj, zr, starmath):
     return insert_formula(doc, cur, starmath)
 
 
+def open_line_after(doc, obj, prefix):
+    """Ouvre un paragraphe sous celui de `obj`, y pose `prefix` et y place le
+    caret. False (rien n'est fait) si du texte suit l'objet dans son paragraphe."""
+    text = obj.getAnchor().getText()
+    cur = text.createTextCursorByRange(obj.getAnchor().getStart())
+    cur.goRight(1, False)  # juste après l'objet
+    cur.gotoEndOfParagraph(True)
+    if cur.getString().strip():
+        return False
+    cur.collapseToEnd()
+    text.insertControlCharacter(
+        cur, uno.getConstantByName("com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK"), False)
+    text.insertString(cur, prefix, False)
+    doc.getCurrentController().getViewCursor().gotoRange(cur.getEnd(), False)
+    return True
+
+
+def clear_marker_line(doc, marker):
+    """Si le paragraphe du caret ne contient que `marker` (aux blancs près), le
+    vide et renvoie True ; sinon ne touche à rien."""
+    vc = doc.getCurrentController().getViewCursor()
+    if not vc.isCollapsed():
+        return False
+    text = vc.getText()
+    cur = text.createTextCursorByRange(vc.getStart())
+    cur.gotoStartOfParagraph(False)
+    cur.gotoEndOfParagraph(True)
+    if cur.getString().strip() != marker:
+        return False
+    cur.setString("")
+    return True
+
+
+def ui_locale():
+    """Locale de l'interface de LibreOffice (« fr », « en-US »…), "" si inconnue."""
+    try:
+        from com.sun.star.beans import PropertyValue
+        ctx = uno.getComponentContext()
+        provider = ctx.ServiceManager.createInstanceWithContext(
+            "com.sun.star.configuration.ConfigurationProvider", ctx)
+        node = PropertyValue()
+        node.Name = "nodepath"
+        node.Value = "/org.openoffice.Setup/L10N"
+        access = provider.createInstanceWithArguments(
+            "com.sun.star.configuration.ConfigurationAccess", (node,))
+        return access.getByName("ooLocale") or ""
+    except Exception:
+        return ""
+
+
 def message(doc, text, title="MathCursor"):
     """Boîte d'information."""
     try:

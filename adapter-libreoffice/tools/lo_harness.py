@@ -57,6 +57,7 @@ class Office(object):
         self.work = tempfile.mkdtemp(prefix="mc-lo-")
         self.popup_path = os.path.join(self.work, "popup.jsonl")
         self.log_path = os.path.join(self.work, "mathcursor.log")
+        self.settings_path = os.path.join(self.work, "settings.json")
         self._popup_read = 0
         self.process = None
 
@@ -67,6 +68,7 @@ class Office(object):
         env.pop("MATHCURSOR_DEV", None)  # l'extension doit se suffire
         env["MATHCURSOR_POPUP_LOG"] = self.popup_path
         env["MATHCURSOR_LOG"] = self.log_path
+        env["MATHCURSOR_SETTINGS"] = self.settings_path  # jamais les réglages de l'utilisateur
         env["MATHCURSOR_DEBUG"] = "1"
         r = subprocess.run([os.path.join(program, "unopkg.com"), "add", "--suppress-license",
                             self.oxt, profile], env=env, capture_output=True, text=True)
@@ -107,6 +109,19 @@ class Office(object):
         except Exception:
             self.process.kill()
         return False
+
+    def settings(self, **values):
+        """Écrit le fichier de réglages du banc (relu par l'extension au vol)."""
+        data = {"v": 1, "culture": "fr"}
+        data.update(values)
+        with open(self.settings_path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        time.sleep(0.05)
+
+    def accept(self, doc):
+        """Valide le premier candidat : ↓ puis Entrée (réglage par défaut)."""
+        self.key(doc, K_DOWN)
+        self.key(doc, K_RETURN)
 
     # ── documents ────────────────────────────────────────────────────────────
     def new_doc(self):

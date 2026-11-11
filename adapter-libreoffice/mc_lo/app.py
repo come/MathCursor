@@ -36,7 +36,9 @@ import unohelper
 from com.sun.star.awt import XCallback, XKeyHandler, XTopWindowListener
 from com.sun.star.lang import XEventListener
 
-from . import caret, detect, runtime, writer
+from . import caret, detect, preview, runtime, settings, writer
+from . import paragraph as P
+from . import strings as S
 
 # Délai d'inactivité avant détection : elle ne tourne qu'à la PAUSE de frappe.
 DEBOUNCE_S = 0.25
@@ -67,6 +69,7 @@ class Session(object):
         self.pending = None        # dernier instantané confié au fil de travail
         self.timer = None
         self.committing = False
+        self.flow = None           # marqueur pré-placé sur la ligne suivante d'une chaîne
         self.reset_popup()
 
     def reset_popup(self):
@@ -80,8 +83,19 @@ class Session(object):
 
 
 _sessions = {}
-_g = {"asynccb": None, "toolkit": None, "topwin": None, "owner": None,
-      "enabled": True, "worker": None}
+_g = {"asynccb": None, "toolkit": None, "topwin": None, "owner": None, "worker": None}
+
+# Branché par le chantier « services » : ouvre le dialogue de signalement.
+report_handler = None
+
+
+def _enabled():
+    """Détection à la frappe activée ? Réglage partagé avec Word (`auto_detect`)."""
+    return bool(settings.get("auto_detect"))
+
+
+def _culture():
+    return settings.engine_culture()
 
 
 # ── passage au fil UI ────────────────────────────────────────────────────────
@@ -133,7 +147,7 @@ class _Worker(object):
             cand = None
             try:
                 cand = detect.auto(snap.para, snap.caret, runtime.engine(), runtime.ner(),
-                                   runtime.culture)
+                                   _culture())
             except Exception:
                 runtime.log("auto: erreur " + traceback.format_exc())
             _post(_tick_done, session, snap, cand)
@@ -154,8 +168,31 @@ def _on_shell_dismiss():
     _post(_dismiss_owner)
 
 
+def _on_shell_report():
+    _post(_report_owner)
+
+
+def _report_owner():
+    session = _g["owner"]
+    source = ""
+    if session is not None:
+        source = _source_of(session.cand, session.snap)
+        _close(session)
+    if report_handler is not None and session is not None:
+        report_handler(session.doc, source)
+
+
 def _popup():
-    return runtime.popup(_on_shell_commit, _on_shell_dismiss)
+    return runtime.popup(_on_shell_commit, _on_shell_dismiss, _on_shell_report)
+
+
+def _source_of(cand, snap):
+    """Texte tapé que la popup lit (pied de popup, signalement)."""
+    if cand is None:
+        return ""
+    if snap is not None and cand.end > cand.start:
+        return snap.para.text[cand.start:cand.end].replace(P.OBJ, "")
+    return (cand.meta or {}).get("steno", "")
 
 
 def _close(session):
@@ -193,9 +230,13 @@ def _show(session, cand, rng, snap, manual):
     # Ctrl+Espace : premier candidat surligné, Entrée valide. À la frappe : rien
     # de surligné (simple suggestion), Entrée reste un saut de ligne.
     selected = 0 if manual else -1
+    footer = {"lang": S.lang(), "source": runtime.preview(_source_of(cand, snap)),
+              # le rappel n'a de sens que si Échap met vraiment quelque chose en pause
+              "hint": _enabled() and runtime.ner().available,
+              "report": report_handler is not None}
     ok = cli.show([{"latex": s} for s in cand.labels], pos[0], pos[1], line_height=0,
                   selected_index=selected, show_latex=runtime.show_latex,
-                  collapse_at=runtime.max_visible)
+                  collapse_at=runtime.max_visible, more_label=S.t("more"), footer=footer)
     if not ok:
         runtime.log("popup: affichage impossible (coquille non prête)")
         return False
@@ -218,10 +259,31 @@ def _propose(session, snap, cand, manual):
     if rng is None:
         runtime.log("zone: offsets désalignés, proposition abandonnée")
         return False
+    _merge_preview(session, cand, rng)
     runtime.log("%s: zone [%d,%d] \"%s\" -> %d candidat(s)" % (
         "ctrl+espace" if manual else "auto", cand.start, cand.end,
         runtime.preview(snap.para.text[cand.start:cand.end]), len(cand.sms)))
     return _show(session, cand, rng, snap, manual)
+
+
+def _merge_preview(session, cand, rng):
+    """Ligne de chaîne qui rejoindra le bloc du dessus : chaque candidat est
+    montré DANS ce bloc (ligne du dessus grisée, « ⋯ » s'il y en a d'autres)."""
+    chain = session.chain
+    if cand.kind != "rel" or chain is None or not chain.get("lines"):
+        return
+    if not writer.block_is_just_above(chain.get("obj"), rng):
+        return
+    lines = chain["lines"]
+    steno = (cand.meta or {}).get("steno", "")
+    labels = []
+    for idx in range(len(cand.labels)):
+        comp = runtime.engine().compose([lines[-1], (steno, idx)], _culture())
+        shown = preview.chain_preview(comp.get("latex", ""), len(lines) > 1) if comp else None
+        if shown is None:
+            return  # forme inattendue : on garde les candidats seuls
+        labels.append(shown)
+    cand.labels = labels
 
 
 # ── auto-détection ───────────────────────────────────────────────────────────
@@ -242,7 +304,7 @@ def _arm(session):
 def _tick(session):
     """Fil UI, après la pause de frappe : lit le paragraphe et confie la
     détection au fil de travail."""
-    if not _g["enabled"] or session.paused or session.committing:
+    if not _enabled() or session.paused or session.committing:
         return
     if session.uid not in _sessions or not runtime.ner().available:
         return
@@ -270,7 +332,7 @@ def _tick_done(session, snap, cand):
         return  # dépassé par une frappe plus récente
     session.pending = None
     runtime.debug("détection: %s" % ("rien" if cand is None else cand.kind))
-    if session.paused or not _g["enabled"] or session.committing:
+    if session.paused or not _enabled() or session.committing:
         return
     try:
         current = writer.snapshot(session.doc)
@@ -329,17 +391,19 @@ def _commit(session, idx):
         elif cand.kind == "rel":
             if chain is not None and writer.block_is_just_above(chain.get("obj"), zr):
                 lines = list(chain["lines"]) + [(steno, idx)]
-                comp = engine.compose(lines, runtime.culture)
+                comp = engine.compose(lines, _culture())
                 if comp and comp.get("starmath"):
                     obj = writer.merge_block_with_line(doc, chain["obj"], zr, comp["starmath"])
                     if obj is not None:
                         session.chain = {"obj": obj, "lines": lines}
+                        _open_next_line(session, obj, meta["rel"][0])
                         return
             # repli autonome : bloc d'UNE ligne (marqueur rendu + reste).
-            comp = engine.compose([(steno, idx)], runtime.culture)
+            comp = engine.compose([(steno, idx)], _culture())
             sm_one = comp.get("starmath") if comp else None
             obj = writer.insert_formula(doc, zr, sm_one or (chosen or ""))
             session.chain = {"obj": obj, "lines": [(steno, idx)]}
+            _open_next_line(session, obj, meta["rel"][0])
         else:
             if chosen is None:
                 session.chain = None
@@ -359,6 +423,29 @@ def _commit(session, idx):
                 pass
 
 
+def _open_next_line(session, obj, marker):
+    """Après une ligne de chaîne : ouvre la ligne suivante avec le marqueur déjà
+    posé (`= `, `<=> `…), dans le même pas d'annulation. Seulement si le bloc
+    termine son paragraphe. Entrée sur cette ligne laissée vide la referme
+    (`_exit_flow`). ADR 2026-06-10 (A4, flux « M4 »)."""
+    try:
+        if not writer.open_line_after(session.doc, obj, marker + " "):
+            return
+        session.flow = marker
+    except Exception:
+        runtime.log("chaîne: ligne suivante impossible " + traceback.format_exc())
+
+
+def _exit_flow(session):
+    """Entrée sur la ligne pré-ouverte restée au marqueur seul : on l'efface et
+    on consomme la frappe (sortie de la chaîne). True si traité."""
+    marker, session.flow = session.flow, None
+    try:
+        return writer.clear_marker_line(session.doc, marker)
+    except Exception:
+        return False
+
+
 # ── clavier ──────────────────────────────────────────────────────────────────
 class _KeyHandler(unohelper.Base, XKeyHandler):
     def __init__(self, session):
@@ -366,10 +453,12 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
 
     def keyPressed(self, ev):
         s = self._s
+        code = ev.KeyCode
         if not s.open or _g["owner"] is not s:
+            if s.flow is not None and code == _K_RETURN and not ev.Modifiers:
+                return _exit_flow(s)
             return False
         cli = _popup()
-        code = ev.KeyCode
         if code == _K_RETURN and (ev.Modifiers & _KMOD_SHIFT):
             # Maj+Entrée = saut de ligne dans le paragraphe : pas consommé, la
             # popup reste (le saut devient une ligne du système au prochain tick).
@@ -389,15 +478,17 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
             _close(s)
             return False
         if code == _K_TAB:
+            if not settings.get("tab_validate"):
+                return False  # réglage par défaut : Tab reste une tabulation
             if cli is not None:
                 cli.activate(True)  # valide le premier candidat, même sans navigation
             return True
         if code == _K_ESCAPE:
             _close(s)
-            if _g["enabled"] and runtime.ner().available and not s.paused:
+            if _enabled() and runtime.ner().available and not s.paused:
                 s.paused = True  # jusqu'au prochain Ctrl+Espace (ADR 2026-10-14)
                 runtime.log("auto: en pause pour ce document (Échap)")
-                _status(s.doc, "MathCursor : détection auto en pause, Ctrl+Espace pour reprendre")
+                _status(s.doc, S.t("paused"))
             return True
         # toute autre touche : l'utilisateur continue de taper. La popup reste et
         # sera rafraîchie ou fermée par le tick après la pause (pas de clignotement).
@@ -405,7 +496,7 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
 
     def keyReleased(self, ev):
         runtime.debug("touche relâchée (code %d)" % ev.KeyCode)
-        if _g["enabled"] and not self._s.paused:
+        if not self._s.paused and _enabled():
             _arm(self._s)
         return False
 
@@ -493,6 +584,7 @@ def _ensure(doc):
     """Session du document, créée et branchée au besoin (idempotent). Fil UI."""
     first = _g["asynccb"] is None
     if first:
+        S.set_lang(writer.ui_locale())
         ctx = uno.getComponentContext()
         _g["asynccb"] = ctx.ServiceManager.createInstanceWithContext(
             "com.sun.star.awt.AsyncCallback", ctx)
@@ -552,26 +644,26 @@ def trigger(doc):
         runtime.log("auto: reprise (Ctrl+Espace)")
     engine = runtime.engine()
     if not engine.available:
-        writer.message(doc, "Moteur MathCursor introuvable (binaire analyze).")
+        writer.message(doc, S.t("engine_missing"))
         return
     vc = doc.getCurrentController().getViewCursor()
     if not vc.isCollapsed():
         _convert_selection(s, engine)
         return
     if s.open and s.snap is not None and s.cand is not None and s.cand.kind == "zone":
-        cand = detect.extended(s.snap.para, s.cand.start, s.cand.end, engine, runtime.culture)
+        cand = detect.extended(s.snap.para, s.cand.start, s.cand.end, engine, _culture())
         if cand is not None:
             _propose(s, s.snap, cand, manual=True)
         return
     snap = writer.snapshot(doc)
     if snap is None:
         return
-    cand = detect.manual(snap.para, snap.caret, engine, runtime.culture)
+    cand = detect.manual(snap.para, snap.caret, engine, _culture())
     if cand is None:
         runtime.log("ctrl+espace: rien de lisible au caret")
         if s.open:
             _close(s)
-        _status(doc, "MathCursor : rien à convertir ici")
+        _status(doc, S.t("nothing_here"))
         return
     _propose(s, snap, cand, manual=True)
 
@@ -585,10 +677,10 @@ def _convert_selection(s, engine):
     src = rng.getString().strip()
     if not src:
         return
-    res = engine.analyze(src, runtime.culture)
+    res = engine.analyze(src, _culture())
     # rien reconnu (prose, erreur) : on ne touche PAS au document.
     if not res or res["decision"] == "erreur" or not res["ranked"]:
-        _status(doc, "MathCursor : rien à convertir dans la sélection")
+        _status(doc, S.t("nothing_selection"))
         return
     ranked = res["ranked"]
     sms = [c["starmath"] for c in ranked]
@@ -605,21 +697,19 @@ def _convert_selection(s, engine):
 def autodetect_start(doc, verbose):
     """Active l'auto-détection à la frappe. `verbose` : boîte d'information."""
     s = _ensure(doc)
+    if not verbose:
+        return  # ouverture d'un document : on le branche, le réglage décide du reste
     if not runtime.ner().available:
-        if verbose:
-            writer.message(doc, "Détection automatique indisponible : modèle introuvable.\n"
-                                "Ctrl+Espace reste utilisable.")
+        writer.message(doc, S.t("auto_unavailable"))
         return
-    _g["enabled"] = True
+    settings.update({"auto_detect": True})
     s.paused = False
-    if verbose:
-        writer.message(doc, "Détection automatique activée.\nTape des maths : la popup apparaît "
-                            "(↓/↑ choisir, Entrée valider, Échap mettre en pause).")
+    writer.message(doc, S.t("auto_on"))
 
 
 def autodetect_stop(doc):
     """Désactive l'auto-détection (Ctrl+Espace reste utilisable)."""
-    _g["enabled"] = False
+    settings.update({"auto_detect": False})
     for s in list(_sessions.values()):
         if s.timer is not None:
             try:
@@ -628,7 +718,7 @@ def autodetect_stop(doc):
                 pass
         if s.open:
             _close(s)
-    writer.message(doc, "Détection automatique désactivée.\nCtrl+Espace reste utilisable.")
+    writer.message(doc, S.t("auto_off"))
 
 
 def about(doc):
@@ -646,4 +736,4 @@ def about(doc):
         "\n"
         "This program comes with ABSOLUTELY NO WARRANTY. This is free\n"
         "software, and you are welcome to redistribute it under the terms\n"
-        "of the GNU GPL v3 or any later version."), "MathCursor : à propos / licence")
+        "of the GNU GPL v3 or any later version."), S.t("about_title"))

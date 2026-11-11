@@ -30,7 +30,7 @@ EXT = os.path.dirname(HERE)
 REPO = os.path.dirname(EXT)
 sys.path.insert(0, EXT)
 
-from mc_lo import detect  # noqa: E402
+from mc_lo import detect, preview, settings, strings  # noqa: E402
 from mc_lo import paragraph as P  # noqa: E402
 from mc_lo import relations as R  # noqa: E402
 from rust_clients import EngineClient, NerClient  # noqa: E402
@@ -93,6 +93,78 @@ class RelationTests(unittest.TestCase):
         self.assertEqual(R.find_open_brace("f(x) = { 2x ; 3"), 7)
         self.assertEqual(R.find_open_brace("{1 ; 3}"), -1)
         self.assertEqual(R.find_open_brace("x + 1"), -1)
+
+
+class PreviewTests(unittest.TestCase):
+    BLOCK = "\\begin{aligned}\n(x+1)^{2} &=x^{2}+2x+1 \\\\\n &=x^{2}+2x+1+0\n\\end{aligned}"
+
+    def test_previous_line_is_grayed(self):
+        out = preview.chain_preview(self.BLOCK, False)
+        rows = out.split(" \\\\\n")
+        self.assertEqual(len(rows), 2)
+        self.assertIn("{\\color{#999999} {}(x+1)^{2} }", rows[0])
+        self.assertIn("&{\\color{#999999} {}=x^{2}+2x+1}", rows[0])
+        self.assertTrue(rows[1].startswith(" &=x^{2}+2x+1+0"))
+        self.assertNotIn("\\color", rows[1])
+
+    def test_dots_when_more_lines_above(self):
+        out = preview.chain_preview(self.BLOCK, True)
+        self.assertEqual(len(out.split(" \\\\\n")), 3)
+        self.assertIn("\\cdots", out.split(" \\\\\n")[0])
+
+    def test_unexpected_shape_is_refused(self):
+        self.assertIsNone(preview.chain_preview("x+1", False))
+        self.assertIsNone(preview.chain_preview("\\begin{aligned}\na &=b\n\\end{aligned}", False))
+
+
+class SettingsTests(unittest.TestCase):
+    def test_defaults_and_invalid_values(self):
+        values, _raw = settings.parse('{"v":1,"culture":"us","tab_validate":true,"matrix_env":"nope"}')
+        self.assertEqual(values["culture"], "us")
+        self.assertTrue(values["tab_validate"])
+        self.assertIsNone(values["matrix_env"])
+        self.assertTrue(values["auto_detect"])
+        self.assertEqual(settings.parse("pas du json")[0], settings.DEFAULTS)
+        self.assertEqual(settings.parse('{"v":2,"culture":"us"}')[0], settings.DEFAULTS)
+
+    def test_serialize_matches_word_and_keeps_unknown_keys(self):
+        values, raw = settings.parse('{"v":1,"culture":"fr","play_sounds":true,"curve_style":"hand"}')
+        values["tab_validate"] = True
+        out = settings.serialize(values, raw)
+        self.assertTrue(out.startswith('{"v":1,"culture":"fr",'))
+        self.assertIn('"tab_validate":true', out)
+        self.assertIn('"play_sounds":true', out)
+        self.assertIn('"curve_style":"hand"', out)
+        self.assertNotIn("null", out)
+        self.assertNotIn(": ", out)
+
+    def test_file_round_trip(self):
+        import tempfile
+        d = tempfile.mkdtemp(prefix="mc-settings-")
+        old = os.environ.get("MATHCURSOR_SETTINGS")
+        os.environ["MATHCURSOR_SETTINGS"] = os.path.join(d, "settings.json")
+        try:
+            self.assertFalse(settings.get("tab_validate"))
+            self.assertTrue(settings.update({"tab_validate": True, "culture": "us"}))
+            self.assertTrue(settings.get("tab_validate"))
+            self.assertEqual(settings.engine_culture(), "us")
+            self.assertEqual(settings.engine_culture(physchem=True, units=False), "us+physchem+nounits")
+        finally:
+            if old is None:
+                del os.environ["MATHCURSOR_SETTINGS"]
+            else:
+                os.environ["MATHCURSOR_SETTINGS"] = old
+
+
+class StringsTests(unittest.TestCase):
+    def test_language_follows_the_ui(self):
+        strings.set_lang("fr-FR")
+        self.assertEqual(strings.t("more"), "voir plus")
+        strings.set_lang("en-US")
+        self.assertEqual(strings.t("more"), "show more")
+        strings.set_lang("de")
+        self.assertEqual(strings.lang(), "en")
+        strings.set_lang("fr")
 
 
 @unittest.skipUnless(os.path.isfile(_ANALYZE), "analyze non construit (cargo build --release -p mc-engine)")

@@ -36,8 +36,6 @@ except ImportError:  # coquille absente : pas de popup
 _lock = threading.Lock()
 _state = {"root": None, "dev": None, "engine": None, "ner": None, "popup": None}
 
-# Culture du moteur ("fr" / "us"). Réglage utilisateur : chantier 4.
-culture = "fr"
 # Ligne LaTeX sous la formule dans la popup.
 show_latex = False
 # Candidats affichés avant la ligne « voir plus ».
@@ -142,7 +140,8 @@ class RecorderPopup(object):
         self._n = len(candidates)
         self._idx = int(kw.get("selected_index", -1))
         return self._write({"cmd": "show", "candidates": candidates, "x": int(x), "y": int(y),
-                            "selectedIndex": self._idx})
+                            "selectedIndex": self._idx, "footer": kw.get("footer"),
+                            "moreLabel": kw.get("more_label")})
 
     def nav(self, delta):
         if self._n:
@@ -162,7 +161,7 @@ class RecorderPopup(object):
         return self._write({"cmd": "quit"})
 
 
-def popup(on_commit, on_dismiss):
+def popup(on_commit, on_dismiss, on_report=None):
     """Client de la popup (créé une fois). None si la coquille est introuvable."""
     with _lock:
         if _state["popup"] is not None:
@@ -180,7 +179,7 @@ def popup(on_commit, on_dismiss):
             return None
         _state["popup"] = popup_client.PopupClient(
             exe, html, on_commit=on_commit, on_dismiss=on_dismiss,
-            on_error=lambda m: log("popup: " + str(m)))
+            on_error=lambda m: log("popup: " + str(m)), on_report=on_report)
         return _state["popup"]
 
 

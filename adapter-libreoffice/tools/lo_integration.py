@@ -34,15 +34,15 @@ def latex_of(show):
 
 
 # ── scénarios : chacun reçoit le banc `lo`, lève AssertionError en cas d'échec ─
-def frappe_puis_tab(lo):
-    """Auto-détection à la frappe ; Tab valide le premier candidat."""
+def frappe_puis_validation(lo):
+    """Auto-détection à la frappe ; ↓ puis Entrée valide le premier candidat."""
     doc = lo.new_doc()
     lo.type(doc, "On pose f(x) = x2 + 3x - 1")
     show = lo.wait_popup()
     assert show, "pas de popup à la frappe"
     assert show["selectedIndex"] == -1, "à la frappe, rien ne doit être surligné"
     assert any("x^{2}" in l for l in latex_of(show)), latex_of(show)
-    lo.key(doc, H.K_TAB)
+    lo.accept(doc)
     assert len(lo.formulas(doc)) == 1, lo.formulas(doc)
     assert lo.text(doc).startswith("On pose"), lo.text(doc)
     doc.close(True)
@@ -53,13 +53,13 @@ def apres_une_formule(lo):
     doc = lo.new_doc()
     lo.type(doc, "Soit f(x) = x2 + 1")
     assert lo.wait_popup(), "pas de popup (1re formule)"
-    lo.key(doc, H.K_TAB)
+    lo.accept(doc)
     assert len(lo.formulas(doc)) == 1
     lo.popup()
     lo.type(doc, " et g(x) = 2x + 3")
     show = lo.wait_popup()
     assert show, "pas de popup après une formule dans le même paragraphe"
-    lo.key(doc, H.K_TAB)
+    lo.accept(doc)
     assert len(lo.formulas(doc)) == 2, lo.formulas(doc)
     assert "et" in lo.text(doc), lo.text(doc)
     doc.close(True)
@@ -114,7 +114,6 @@ def echap_met_en_pause(lo):
 def ctrl_espace_sans_selection(lo):
     """Ctrl+Espace : plus longue zone lisible au caret, puis extension."""
     doc = lo.new_doc()
-    lo.invoke(doc, "autodetect_stop") if False else None
     lo.type(doc, "On sait que P(A) = 0,4")
     lo.wait_popup(timeout=4)
     lo.key(doc, H.K_ESCAPE)  # on ne veut ici que le déclencheur manuel
@@ -162,20 +161,89 @@ def exposant_de_writer(lo):
 
 
 def chaine(lo):
-    """Une ligne « = … » sous une équation validée étend le bloc aligné."""
+    """Une ligne « = … » sous une équation validée étend le bloc aligné ; la
+    popup montre la fusion ; la ligne suivante s'ouvre avec le marqueur."""
     doc = lo.new_doc()
     lo.type(doc, "(x+1)2 = x2 + 2x + 1")
     assert lo.wait_popup(), "pas de popup (1re ligne)"
-    lo.key(doc, H.K_TAB)
+    lo.accept(doc)
     assert len(lo.formulas(doc)) == 1
     lo.popup()
     lo.new_paragraph(doc)
     lo.type(doc, "= x2 + 2x + 1 + 0")
-    assert lo.wait_popup(), "pas de popup (ligne de chaîne)"
-    lo.key(doc, H.K_TAB)
+    show = lo.wait_popup()
+    assert show, "pas de popup (ligne de chaîne)"
+    first = latex_of(show)[0]
+    assert "\\color" in first and "(x+1)^{2}" in first, "aperçu de fusion attendu : " + first
+    lo.accept(doc)
     f = lo.formulas(doc)
-    assert len(f) == 1 and "matrix{" in f[0] and " ## " in f[0], f
+    assert len(f) == 1 and "matrix{" in f[0] and f[0].count(" ## ") == 1, f
+    # flux : nouvelle ligne ouverte avec « = » déjà posé
+    assert lo.text(doc).splitlines()[-1] == "= ", repr(lo.text(doc))
+    lo.popup()
+    lo.type(doc, "x2 + 2x + 1")
+    show = lo.wait_popup()
+    assert show, "pas de popup (3e ligne)"
+    assert "\\cdots" in latex_of(show)[0], "« ⋯ » attendu au-delà d'une ligne : " + latex_of(show)[0]
+    lo.accept(doc)
+    f = lo.formulas(doc)
+    assert len(f) == 1 and f[0].count(" ## ") == 2, f
+    # Entrée sur la ligne restée au marqueur seul : elle est effacée
+    assert lo.text(doc).splitlines()[-1] == "= ", repr(lo.text(doc))
+    lo.key(doc, H.K_RETURN)
+    assert lo.text(doc).rstrip("\n").count("=") == 0, repr(lo.text(doc))
     doc.close(True)
+
+
+def tab_optionnel(lo):
+    """Tab ne valide que si le réglage `tab_validate` est activé."""
+    doc = lo.new_doc()
+    lo.type(doc, "y = 3x + 2")
+    assert lo.wait_popup(), "pas de popup"
+    lo.key(doc, H.K_TAB)
+    assert lo.formulas(doc) == [], "par défaut, Tab ne valide pas"
+    doc.close(True)
+    lo.settings(tab_validate=True)
+    try:
+        doc = lo.new_doc()
+        lo.popup()
+        lo.type(doc, "y = 3x + 2")
+        assert lo.wait_popup(), "pas de popup"
+        lo.key(doc, H.K_TAB)
+        assert len(lo.formulas(doc)) == 1, "avec le réglage, Tab valide le premier candidat"
+        doc.close(True)
+    finally:
+        lo.settings()
+
+
+def pied_de_popup(lo):
+    """Le pied porte la source lue, le rappel de pause et la langue."""
+    doc = lo.new_doc()
+    lo.type(doc, "On pose f(x) = x2 + 1")
+    show = lo.wait_popup()
+    assert show, "pas de popup"
+    foot = show.get("footer") or {}
+    assert foot.get("source") and "x2 + 1" in foot["source"], foot
+    assert foot.get("hint") is True, foot
+    assert foot.get("lang") in ("fr", "en"), foot
+    doc.close(True)
+
+
+def detection_coupee(lo):
+    """Réglage `auto_detect` à faux : plus de popup à la frappe, Ctrl+Espace reste."""
+    lo.settings(auto_detect=False)
+    try:
+        doc = lo.new_doc()
+        lo.popup()
+        lo.type(doc, "y = 3x + 2")
+        assert not any(e["cmd"] == "show" for e in lo.quiet(2.0)), "pas de popup attendue"
+        lo.invoke(doc, "trigger")
+        show = lo.wait_popup(timeout=5)
+        assert show, "Ctrl+Espace devait proposer"
+        assert (show.get("footer") or {}).get("hint") is False, show.get("footer")
+        doc.close(True)
+    finally:
+        lo.settings()
 
 
 def deux_documents(lo):
@@ -184,12 +252,12 @@ def deux_documents(lo):
     b = lo.new_doc()
     lo.type(b, "a2 + b2 = c2")
     assert lo.wait_popup(), "pas de popup dans le 2e document"
-    lo.key(b, H.K_TAB)
+    lo.accept(b)
     assert len(lo.formulas(b)) == 1
     lo.popup()
     lo.type(a, "u2 + v2 = w2")
     assert lo.wait_popup(), "pas de popup dans le 1er document"
-    lo.key(a, H.K_TAB)
+    lo.accept(a)
     assert len(lo.formulas(a)) == 1 and len(lo.formulas(b)) == 1
     a.close(True)
     b.close(True)
@@ -207,9 +275,10 @@ def raccourci_lie(lo):
     assert "mathcursor.py$trigger" in cmd, cmd
 
 
-SCENARIOS = [raccourci_lie, selection, frappe_puis_tab, apres_une_formule, entree_sans_navigation,
+SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule, entree_sans_navigation,
              fleche_puis_entree, echap_met_en_pause, ctrl_espace_sans_selection,
-             exposant_de_writer, chaine, deux_documents]
+             exposant_de_writer, chaine, tab_optionnel, pied_de_popup, detection_coupee,
+             deux_documents]
 
 
 def main():
@@ -222,6 +291,7 @@ def main():
     oxt = args[0] if args else None
     failures = 0
     with H.Office(oxt) as lo:
+        lo.settings()
         for fn in SCENARIOS:
             if pattern and pattern not in fn.__name__:
                 continue

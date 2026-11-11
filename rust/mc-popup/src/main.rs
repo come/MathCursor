@@ -34,7 +34,8 @@
 //          {"cmd":"update","selectedIndex":N} | {"cmd":"nav","delta":±1}
 //          {"cmd":"activate","implicit":bool} (implicit = valide même sans sélection)
 //          {"cmd":"close"} | {"cmd":"quit"}
-// stdout : {"evt":"ready"} | {"evt":"commit","index":i} | {"evt":"dismiss"} | {"evt":"error","msg":..}
+// stdout : {"evt":"ready"} | {"evt":"commit","index":i} | {"evt":"dismiss"} | {"evt":"report"}
+//          | {"evt":"error","msg":..}
 //
 // ERGO ENTRÉE (cf. ADR 2026-06-25-Feat-popup-enter-passthrough) : si l'utilisateur
 // n'a PAS navigué, Entrée n'est pas avalée → redescend à l'éditeur (saut de ligne)
@@ -60,7 +61,7 @@ use tao::platform::windows::WindowExtWindows;
 enum UserEvent {
     Show { candidates: String, x: f64, y: f64, sel: i64, theme: String,
         col_delta: i64, font_size: f64, reposition: bool, show_latex: bool, collapse_at: i64,
-        more_label: String, commit_first_key: String },
+        more_label: String, commit_first_key: String, footer: String },
     Update { sel: i64 },
     Close,
     Quit,
@@ -165,6 +166,9 @@ fn main() -> wry::Result<()> {
                     // selon la locale, LibreOffice = "voir plus") ; défaut EN si absente.
                     more_label: v.get("moreLabel").and_then(|s| s.as_str()).unwrap_or("show more").to_string(),
                     commit_first_key: v.get("commitFirstKey").and_then(|s| s.as_str()).unwrap_or("").to_string(),
+                    // Pied de popup (objet JSON relayé tel quel à la page) :
+                    // {"lang","source","hint","report"} ; absent = pas de pied.
+                    footer: v.get("footer").map(|f| f.to_string()).unwrap_or_else(|| "null".into()),
                 },
                 "update" => UserEvent::Update { sel: v.get("selectedIndex").and_then(|n| n.as_i64()).unwrap_or(0) },
                 // nav/activate : l'hôte passif (LibreOffice) transmet l'intention
@@ -242,9 +246,9 @@ fn main() -> wry::Result<()> {
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
-            Event::UserEvent(UserEvent::Show { candidates, x, y, sel: s, theme, col_delta, font_size, reposition, show_latex, collapse_at, more_label, commit_first_key }) => {
+            Event::UserEvent(UserEvent::Show { candidates, x, y, sel: s, theme, col_delta, font_size, reposition, show_latex, collapse_at, more_label, commit_first_key, footer }) => {
                 let _ = webview.evaluate_script(&format!(
-                    "window.mcRender({},{},\"{}\",{},{},{})", candidates, s, theme, show_latex, collapse_at, json_escape(&more_label)));
+                    "window.mcRender({},{},\"{}\",{},{},{},{})", candidates, s, theme, show_latex, collapse_at, json_escape(&more_label), footer));
                 // Reset du miroir de sélection + (ré)enregistre la touche commit-1er
                 // (mode actif). `s >= 0` = popup ouverte avec une ligne déjà surlignée.
                 #[cfg(target_os = "windows")]
@@ -337,6 +341,10 @@ fn main() -> wry::Result<()> {
                     emit(&format!("{{\"evt\":\"commit\",\"index\":{}}}", rest));
                 } else if body == "dismiss" {
                     emit("{\"evt\":\"dismiss\"}");
+                } else if body == "report" {
+                    // lien « Signaler une erreur » du pied : l'hôte ouvre son dialogue.
+                    hide_popup(&window);
+                    emit("{\"evt\":\"report\"}");
                 }
             }
             _ => {}

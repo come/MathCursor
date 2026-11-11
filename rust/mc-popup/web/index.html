@@ -44,6 +44,16 @@
   .more { padding: 6px 14px; border-radius: 4px; cursor: pointer; text-align: center;
     color: var(--dim); font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; }
   .more.sel { background: var(--sel); color: var(--fg); }
+  /* Candidat + étiquette discrète à droite (matrice / colonne / matrice ligne). */
+  .row .line { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+  .row .badge { color: var(--dim); font-size: 10.5px; font-style: italic; }
+  /* Pied : source lue, rappel de pause, lien de signalement. */
+  #foot { margin-top: 2px; padding: 5px 14px 4px; border-top: 1px solid var(--border);
+    color: var(--dim); font-size: 10.5px; }
+  #foot .src { font-family: Consolas, "Cascadia Mono", monospace; max-width: 420px;
+    overflow: hidden; text-overflow: ellipsis; }
+  #foot .bottom { display: flex; justify-content: space-between; gap: 18px; margin-top: 2px; }
+  #foot .report { cursor: pointer; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -55,6 +65,25 @@
   var _collapseAt = 0;    // 0 = pas de repli ; sinon n premiers + "voir plus"
   var _expanded = false;  // "voir plus" déployé ?
   var _moreLabel = "show more"; // phrase de la ligne « voir plus », fournie (localisée) par l'hôte ; défaut EN
+  var _footer = null;     // pied {lang, source, hint, report} fourni par l'hôte (null = pas de pied)
+
+  // Libellés de la page (FR / EN), choisis par footer.lang ; défaut EN.
+  var STR = {
+    fr: { matrix: "matrice", column: "colonne", row: "matrice ligne",
+          hint: "Échap : pause · Ctrl+Espace : reprendre", report: "Signaler une erreur" },
+    en: { matrix: "matrix", column: "column", row: "row matrix",
+          hint: "Esc: pause · Ctrl+Space: resume", report: "Report an error" }
+  };
+  function str() { return STR[_footer && _footer.lang === "fr" ? "fr" : "en"]; }
+
+  // Étiquette quand le rendu seul prête à confusion (port de CandidateHints.cs) :
+  // une matrice ligne ressemble à un tuple. null si le rendu se suffit.
+  function hintFor(latex) {
+    if (!/\\begin\{[pbv]matrix\}/.test(latex)) { return null; }
+    var rows = latex.indexOf("\\\\") >= 0, cols = latex.indexOf("&") >= 0;
+    if (rows && cols) { return str().matrix; }
+    return rows ? str().column : str().row;
+  }
 
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -98,7 +127,19 @@
       f.className = "formula";
       try { katex.render(latex, f, { throwOnError: false, displayMode: true }); }
       catch (e) { f.textContent = latex; }
-      row.appendChild(f);
+      var badge = _footer ? hintFor(_cands[i].hint || latex) : null;
+      if (badge) {
+        var line = document.createElement("div");
+        line.className = "line";
+        line.appendChild(f);
+        var b = document.createElement("div");
+        b.className = "badge";
+        b.textContent = badge;
+        line.appendChild(b);
+        row.appendChild(line);
+      } else {
+        row.appendChild(f);
+      }
 
       if (_showLatex) {
         var c = document.createElement("div");
@@ -120,6 +161,35 @@
       more.addEventListener("mousedown", function (ev) { ev.preventDefault(); expand(); });
       card.appendChild(more);
     }
+    if (_footer && (_footer.source || _footer.hint || _footer.report)) {
+      var foot = document.createElement("div");
+      foot.id = "foot";
+      if (_footer.source) {
+        var src = document.createElement("div");
+        src.className = "src";
+        src.textContent = "« " + _footer.source + " »";
+        foot.appendChild(src);
+      }
+      if (_footer.hint || _footer.report) {
+        var bottom = document.createElement("div");
+        bottom.className = "bottom";
+        var h = document.createElement("span");
+        h.textContent = _footer.hint ? str().hint : "";
+        bottom.appendChild(h);
+        if (_footer.report) {
+          var r = document.createElement("span");
+          r.className = "report";
+          r.textContent = str().report;
+          r.addEventListener("mousedown", function (ev) {
+            ev.preventDefault();
+            if (window.ipc) { window.ipc.postMessage("report"); }
+          });
+          bottom.appendChild(r);
+        }
+        foot.appendChild(bottom);
+      }
+      card.appendChild(foot);
+    }
     postSizeSoon();
   }
 
@@ -129,7 +199,8 @@
     render();
   }
 
-  window.mcRender = function (cands, sel, theme, showLatex, collapseAt, moreLabel) {
+  window.mcRender = function (cands, sel, theme, showLatex, collapseAt, moreLabel, footer) {
+    _footer = (footer && typeof footer === "object") ? footer : null;
     _cands = cands || [];
     _sel = (typeof sel === "number") ? sel : -1;
     _showLatex = (showLatex !== false);
