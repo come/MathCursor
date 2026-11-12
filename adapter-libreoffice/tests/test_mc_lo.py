@@ -53,6 +53,14 @@ class ParagraphTests(unittest.TestCase):
         self.assertEqual(para.omath, [(3, 4)])
         self.assertTrue(para.has_scripts)
 
+    def test_autocorrect_is_normalized_in_place(self):
+        # Writer remplace « - » par « – » et l'apostrophe droite par « ’ »
+        para = P.build([(P.TEXT, "ax+2 – 4= 2 et f’(x)", 0)])
+        self.assertEqual(para.text, "ax+2 - 4= 2 et f'(x)")
+        self.assertEqual(para.raw, "ax+2 – 4= 2 et f’(x)")
+        self.assertEqual(len(para.text), len(para.raw))
+        self.assertEqual(P.normalize("dérivée"), "dérivée")  # accents gardés
+
     def test_build_without_scripts(self):
         para = P.build([(P.TEXT, "x+1", 0)])
         self.assertFalse(para.has_scripts)
@@ -419,6 +427,13 @@ class DetectTests(unittest.TestCase):
         self.assertIn("bmatrix", c.labels[0])
         c = detect.manual(para, len(para.text), self.engine, "fr")
         self.assertIn("pmatrix", c.labels[0])
+
+    def test_chain_line_with_autocorrected_dash(self):
+        para = P.build([(P.TEXT, "<=> ax+2 – 4= 2", 0)])
+        c = detect.manual(para, len(para.text), self.engine, "fr")
+        self.assertEqual(c.kind, "rel")
+        self.assertIn("ax+2-4=2", c.labels[0])
+        self.assertEqual(c.meta["steno"], "<=> ax+2 - 4= 2")
 
     def test_extended_goes_one_stop_left(self):
         para = self.para("soit f(x) = 2x")

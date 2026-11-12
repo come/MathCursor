@@ -688,6 +688,24 @@ def courbe(lo):
     lo.close(doc)
 
 
+def tiret_de_la_correction_automatique(lo):
+    """« - » changé en « – » par Writer : la ligne de chaîne est lue quand même."""
+    doc = lo.new_doc()
+    lo.type(doc, "ax + 2 = 3x2 + x + 4")
+    assert lo.wait_popup(), "pas de popup (1re ligne)"
+    lo.accept(doc)
+    assert len(lo.formulas(doc)) == 1
+    lo.popup()
+    lo.new_paragraph(doc)
+    lo.type(doc, "<=> ax+2 – 4= 2")
+    show = lo.wait_popup()
+    assert show, "pas de popup sur la ligne au tiret demi-cadratin"
+    lo.accept(doc)
+    f = lo.formulas(doc)
+    assert len(f) == 1 and "dlrarrow" in f[0] and "a x + 2 - 4" in f[0], f
+    doc.close(True)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -706,7 +724,7 @@ SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule
              source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
              modes_du_document, reglages_de_notation, fenetre_parametres, bascule_detection,
              compteur_d_usage, signalement, mise_a_jour_et_tutoriel, encadres, colonnes,
-             tableau_de_signe, tableau_de_variation, courbe,
+             tableau_de_signe, tableau_de_variation, courbe, tiret_de_la_correction_automatique,
              deux_documents]
 
 

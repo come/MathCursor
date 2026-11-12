@@ -953,7 +953,7 @@ def _convert_selection(s, engine):
     if sel is None or not hasattr(sel, "getCount") or sel.getCount() == 0:
         return
     rng = sel.getByIndex(0)
-    src = rng.getString().strip()
+    src = P.normalize(rng.getString()).strip()
     if not src:
         return
     res = engine.analyze(src, _culture(doc))

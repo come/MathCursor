@@ -148,7 +148,7 @@ def zone_range(snap, zstart, zend):
     if zstart:
         cur.goRight(zstart, False)
     cur.goRight(zend - zstart, True)
-    expected = snap.para.text[zstart:zend].replace(P.OBJ, "")
+    expected = snap.para.raw[zstart:zend].replace(P.OBJ, "")
     if cur.getString() != expected:
         return None
     return cur

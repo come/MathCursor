@@ -34,15 +34,37 @@ TEXT = "text"
 OBJECT = "obj"
 
 
+# Ce que la correction automatique de Writer met à la place de ce qu'on tape
+# (« - » entre deux espaces devient « – », l'apostrophe devient « ’ »…) et que
+# le moteur ne connaît pas. Remplacement caractère pour caractère : les offsets
+# ne bougent pas. Port de `AutocorrectNormalizer.cs`, sans le repli des accents
+# (le texte normalisé sert aussi au retour à la saisie).
+_AUTOCORRECT = {
+    "–": "-", "—": "-", "−": "-",                    # – — −
+    "‘": "'", "’": "'", "‚": "'", "′": "'",     # ‘ ’ ‚ ′
+    "“": '"', "”": '"', "„": '"', "″": '"',     # “ ” „ ″
+    " ": " ", " ": " ",                                   # espaces insécables
+}
+_AUTOCORRECT_TABLE = {ord(k): v for k, v in _AUTOCORRECT.items()}
+
+
+def normalize(s):
+    """Texte tel que le moteur doit le lire (même longueur que `s`)."""
+    return (s or "").translate(_AUTOCORRECT_TABLE)
+
+
 class Paragraph(object):
     """`text` : texte avec `OBJ` ; `mask` : un caractère par position, `_`
     indice, `^` exposant, `.` normal ; `omath` : régions [début, fin) des objets ;
-    `sources` : pour chaque région, None ou (genre, lignes) d'une formule MathCursor."""
+    `sources` : pour chaque région, None ou (genre, lignes) d'une formule MathCursor.
+    `text` est NORMALISÉ (`normalize`) ; `raw` garde le texte exact du document,
+    de même longueur."""
 
-    __slots__ = ("text", "mask", "omath", "sources")
+    __slots__ = ("text", "raw", "mask", "omath", "sources")
 
     def __init__(self, text, mask, omath, sources=None):
-        self.text = text
+        self.raw = text
+        self.text = normalize(text)
         self.mask = mask
         self.omath = omath
         self.sources = sources if sources is not None else [None] * len(omath)
