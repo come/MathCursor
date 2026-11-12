@@ -19,6 +19,9 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-11-12
+- `[molle]` Feat — [LibreOffice : services (chantier 5)](2026-11-12-Feat-libreoffice-services.md) — compteur d'usage anonyme au même point d'accès que Word (fichier d'attente distinct, réglage commun), vérification de mise à jour par le champ `oxt` de `/api/v1/version`, fenêtre « Signaler une erreur » (envoi sur clic, journal et paragraphe en cases à cocher, ni capture ni identifiant), tutoriel `.odt` généré depuis la spécification du tutoriel Word, section LibreOffice dans `privacy.html`. Rien n'est déployé. `usage.json` partagé et identifiant d'installation écartés.
+
 ### 2026-11-11
 - `[molle]` Feat — [LibreOffice : barre d'outils et réglages (chantier 4)](2026-11-11-Feat-libreoffice-toolbar-settings.md) — menu « MathCursor » et barre d'outils dans Writer ; modes physique-chimie et unités en propriétés du document (mêmes noms que Word) ; fenêtre Paramètres = page dans la coquille, nouveau mode `--window` de `mc-popup` ; jeton de culture du protocole étendu (`+sep=`, `+mat=`) ; police des formules. Bascules sans état coché (macro + barre d'état). Dialogue UNO et style math écartés.
 - `[molle]` Feat — [LibreOffice : source stockée et édition (chantier 3)](2026-11-11-Feat-libreoffice-source-edit.md) — la saisie est rangée dans l'objet formule (`Description` = lignes tapées, `Title` = `mc:<genre>:<indices>`) ; une chaîne se poursuit après réouverture ; relation tapée derrière une équation = une seule formule ; clic sur une formule = menu « Encadrer » (bordure de l'objet) et « Revenir à la saisie initiale ». Conservé en `.odt`, perdu à l'export `.docx`. Table hash → source et JSON en description écartés.

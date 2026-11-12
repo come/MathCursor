@@ -34,10 +34,10 @@ import traceback
 import uno
 import unohelper
 from com.sun.star.awt import XCallback, XKeyHandler, XTopWindowListener
-from com.sun.star.lang import XEventListener
+from com.sun.star.util import XCloseListener
 from com.sun.star.view import XSelectionChangeListener
 
-from . import caret, detect, dialog, preview, runtime, settings, writer
+from . import caret, detect, dialog, preview, runtime, services, settings, writer
 from . import paragraph as P
 from . import strings as S
 
@@ -85,10 +85,8 @@ class Session(object):
 
 
 _sessions = {}
-_g = {"asynccb": None, "toolkit": None, "topwin": None, "owner": None, "worker": None}
-
-# Branché par le chantier « services » : ouvre le dialogue de signalement.
-report_handler = None
+_g = {"asynccb": None, "toolkit": None, "topwin": None, "owner": None, "worker": None,
+      "update": None}
 
 
 def _enabled():
@@ -183,13 +181,18 @@ def _on_shell_report():
 
 
 def _report_owner():
+    """Lien « Signaler une erreur » de la popup : ce qu'elle lisait part dans la fenêtre."""
     session = _g["owner"]
-    source = ""
-    if session is not None:
-        source = _source_of(session.cand, session.snap)
-        _close(session)
-    if report_handler is not None and session is not None:
-        report_handler(session.doc, source)
+    if session is None:
+        return
+    cand, snap = session.cand, session.snap
+    source = _source_of(cand, snap)
+    proposed = ""
+    if cand is not None and cand.labels and not isinstance(cand.labels[0], dict):
+        proposed = cand.labels[0]
+    context = snap.para.text.replace(P.OBJ, " ") if snap is not None else ""
+    _close(session)
+    _open_report(session.doc, source, proposed, context)
 
 
 def _popup():
@@ -244,7 +247,7 @@ def _show(session, cand, rng, snap, manual, at=None):
     footer = {"lang": S.lang(), "source": runtime.preview(_source_of(cand, snap)),
               # le rappel n'a de sens que si Échap met vraiment quelque chose en pause
               "hint": cand.kind != "edit" and _enabled() and runtime.ner().available,
-              "report": cand.kind != "edit" and report_handler is not None}
+              "report": cand.kind != "edit"}
     rows = [c if isinstance(c, dict) else {"latex": c} for c in cand.labels]
     ok = cli.show(rows, pos[0], pos[1], line_height=0,
                   selected_index=selected, show_latex=runtime.show_latex,
@@ -443,6 +446,7 @@ def _commit(session, idx):
             writer.set_source(obj, "eq", [(steno, idx)])
             session.chain = {"obj": obj, "lines": [(steno, idx)]}
         runtime.log("validation: \"%s\" candidat %d" % (runtime.preview(steno), idx))
+        services.count_formula(settings.get("send_usage_stats"))
     except Exception:
         session.chain = None
         runtime.log("validation: erreur " + traceback.format_exc())
@@ -612,14 +616,21 @@ class _SelectionListener(unohelper.Base, XSelectionChangeListener):
         pass
 
 
-class _DocCloser(unohelper.Base, XEventListener):
+class _DocCloser(unohelper.Base, XCloseListener):
     """Fermeture du document : sa session disparaît."""
 
     def __init__(self, session):
         self._s = session
 
+    def queryClosing(self, ev, gets_ownership):
+        pass
+
     def disposing(self, ev):
+        pass
+
+    def notifyClosing(self, ev):
         s = self._s
+        runtime.debug("session: document fermé")
         try:
             if s.timer is not None:
                 s.timer.cancel()
@@ -627,6 +638,7 @@ class _DocCloser(unohelper.Base, XEventListener):
         except Exception:
             pass
         _sessions.pop(s.uid, None)
+        services.flush_usage(settings.get("send_usage_stats"))
 
 
 class _DeactivateListener(unohelper.Base, XTopWindowListener):
@@ -635,6 +647,8 @@ class _DeactivateListener(unohelper.Base, XTopWindowListener):
     coquille ne prend pas le focus, donc l'ouvrir ne désactive pas Writer."""
 
     def windowDeactivated(self, ev):
+        # perte de focus : bon moment pour envoyer le compteur d'usage (fil de fond)
+        services.flush_usage(settings.get("send_usage_stats"))
         s = _g["owner"]
         if s is not None:
             try:
@@ -720,9 +734,9 @@ def _ensure(doc):
         _sessions[uid] = s
         try:
             s.closer = _DocCloser(s)
-            doc.addEventListener(s.closer)
+            doc.addCloseListener(s.closer)
         except Exception:
-            pass
+            runtime.log("session: écoute de fermeture impossible " + traceback.format_exc())
     ctrl = doc.getCurrentController()
     if s.handler is None or s.controller != ctrl:
         if s.handler is not None and s.controller is not None:
@@ -740,7 +754,16 @@ def _ensure(doc):
             len(_sessions), "disponible" if runtime.ner().available else "absent"))
     if first:
         threading.Thread(target=_warm_up, name="mathcursor-warmup", daemon=True).start()
+        services.check_update(lambda latest: _post(_update_found, latest))
     return s
+
+
+def _update_found(latest):
+    """Fil UI : le site annonce une version plus récente de l'extension."""
+    _g["update"] = latest
+    for s in list(_sessions.values()):
+        _status(s.doc, S.t("update_available") % latest)
+        break
 
 
 def _status(doc, text):
@@ -748,7 +771,14 @@ def _status(doc, text):
     try:
         ind = doc.getCurrentController().getFrame().createStatusIndicator()
         ind.start(text, 0)
-        t = threading.Timer(3.0, _post, args=(ind.end,))
+
+        def end():
+            try:
+                ind.end()
+            except Exception:
+                pass  # document fermé entre-temps
+
+        t = threading.Timer(3.0, _post, args=(end,))
         t.daemon = True
         t.start()
     except Exception:
@@ -897,9 +927,56 @@ def open_settings(doc):
                 on_result=saved)
 
 
+def _open_report(doc, source, proposed, context):
+    exe, page = runtime.shell_page("report.html")
+    data = {"lang": S.lang(), "source": source, "proposed": proposed,
+            "context": runtime.preview(context, 400)}
+    office = writer.office_version()
+
+    def answered(result):
+        result = result or {}
+        payload = services.build_report(
+            source, proposed, context if result.get("include_context") else "",
+            result.get("comment", ""), result.get("email", ""), office,
+            services.log_tail(runtime.log_path()) if result.get("include_log") else "")
+        services.send_report(payload, lambda ok, _detail: _post(
+            _status, doc, S.t("report_sent" if ok else "report_failed")))
+
+    dialog.show("report", exe, page or "report.html", S.t("report_title"), (520, 560), data,
+                on_result=answered)
+
+
+def report(doc):
+    """Menu « Signaler une erreur » : part de ce que la popup lisait, sinon du
+    paragraphe au caret."""
+    s = _ensure(doc)
+    if s.open and _g["owner"] is s and s.cand is not None and s.cand.kind != "edit":
+        _report_owner()
+        return
+    context = ""
+    try:
+        snap = writer.snapshot(doc)
+        context = snap.para.text.replace(P.OBJ, " ") if snap is not None else ""
+    except Exception:
+        pass
+    _open_report(doc, "", "", context)
+
+
+def tutorial(doc):
+    """Ouvre le tutoriel (copie sans nom : l'original reste intact)."""
+    path = runtime.tutorial_path(S.lang())
+    if path is None:
+        writer.message(doc, S.t("tutorial_missing"))
+        return
+    writer.open_template(path)
+
+
 def about(doc):
     """Notice « À propos / licence » (avis interactif recommandé par la GNU GPL v3)."""
-    writer.message(doc, (
+    head = "MathCursor %s\n" % services.version()
+    if _g["update"]:
+        head += S.t("update_available") % _g["update"] + "\n" + services.DOWNLOAD_PAGE + "\n"
+    writer.message(doc, head + "\n" + (
         "MathCursor  Copyright (C) 2026  Côme de Percin\n"
         "\n"
         "Ce programme est fourni SANS AUCUNE GARANTIE.\n"

@@ -29,6 +29,7 @@ Contenu :
   shell/<tag>/mc_popup_shell       (coquille de la popup)
   assets/popup/**                  (HTML + KaTeX)
   models/latest/**                 (modèle NER : auto-détection à la frappe)
+  tutorial/**                      (tutoriel .odt, français et anglais)
 
 `--no-model` : build léger sans le modèle (~46 Mo), auto-détection inactive.
 """
@@ -103,6 +104,9 @@ _stage_core_bins()
 
 # Logique de l'extension (paquet Python, à la racine : importé par mathcursor.py).
 add_tree(os.path.join(HERE, "mc_lo"), "mc_lo")
+
+# Tutoriel (.odt versionnés, produits par tools/build_tutorial.py).
+add_tree(os.path.join(HERE, "tutorial"), "tutorial")
 
 # Popup webview : HTML + KaTeX PARTAGÉS (rust/mc-popup/web, source unique avec
 # VSCode) → stagés dans assets/popup/ (dev + bundle), puis bundlés.

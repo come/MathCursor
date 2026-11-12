@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  /* Fenêtre « Signaler une erreur » (mode --window de mc-popup). L'hôte envoie
+     mcInit({lang, source, proposed, context}) ; « Envoyer » renvoie
+     result:{comment, email, include_context, include_log}. Rien ne part sans ce clic. */
+  :root { --fg: #1e1e1e; --dim: #6b6b6b; --line: #d9d9d9; --accent: #1a5fb4; }
+  html, body { margin: 0; background: #fbfbfb; color: var(--fg);
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
+  main { padding: 18px 22px 76px; }
+  p.intro { color: var(--dim); margin: 0 0 12px; line-height: 1.4; }
+  .what { background: #f1f1f1; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px;
+    margin-bottom: 12px; }
+  .what .k { color: var(--dim); font-size: 11.5px; }
+  .what .v { font-family: Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-word;
+    margin-bottom: 6px; }
+  .what .v:last-child { margin-bottom: 0; }
+  label.field { display: block; margin: 10px 0; }
+  label.field span.name { display: block; margin-bottom: 3px; }
+  textarea, input[type=email] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px;
+    border: 1px solid #b5b5b5; border-radius: 4px; }
+  textarea { height: 110px; resize: vertical; }
+  label.check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; line-height: 1.35; }
+  .hint { color: var(--dim); font-size: 11.5px; line-height: 1.4; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 22px; background: #f1f1f1;
+    border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+  button { font: inherit; padding: 6px 18px; border: 1px solid #b5b5b5; background: #fff;
+    border-radius: 4px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <p class="intro" data-t="intro"></p>
+  <div class="what">
+    <div class="k" data-t="typed"></div><div class="v" id="source"></div>
+    <div class="k" data-t="read"></div><div class="v" id="proposed"></div>
+  </div>
+  <label class="field"><span class="name" data-t="comment"></span>
+    <textarea id="comment"></textarea></label>
+  <label class="field"><span class="name" data-t="email"></span>
+    <input type="email" id="email" /></label>
+  <label class="check"><input type="checkbox" id="include_context" checked />
+    <span><span data-t="context"></span><div class="hint" id="context_text"></div></span></label>
+  <label class="check"><input type="checkbox" id="include_log" />
+    <span><span data-t="log"></span><div class="hint" data-t="log_hint"></div></span></label>
+  <p class="hint" data-t="sent"></p>
+</main>
+<footer>
+  <button id="cancel" data-t="cancel"></button>
+  <button id="send" class="primary" data-t="send"></button>
+</footer>
+<script>
+  var STR = {
+    fr: {
+      intro: "Une lecture fausse, une formule mal rendue, un blocage ? Décris ce que tu attendais.",
+      typed: "Ce qui a été tapé", read: "Ce que MathCursor a proposé",
+      comment: "Ce qui ne va pas, ce que tu attendais",
+      email: "E-mail pour une réponse (facultatif)",
+      context: "Joindre le paragraphe en cours",
+      log: "Joindre la fin du journal technique",
+      log_hint: "Il peut contenir de courts bouts de texte tapés récemment. À cocher si on te le demande pour un diagnostic.",
+      sent: "Sont envoyés : les éléments ci-dessus et les versions de l'extension, de LibreOffice et du système. Rien d'autre du document.",
+      cancel: "Annuler", send: "Envoyer", none: "(rien)"
+    },
+    en: {
+      intro: "A wrong reading, a badly rendered formula, something stuck? Describe what you expected.",
+      typed: "What was typed", read: "What MathCursor suggested",
+      comment: "What is wrong, what you expected",
+      email: "E-mail for a reply (optional)",
+      context: "Attach the current paragraph",
+      log: "Attach the end of the technical log",
+      log_hint: "It may contain short pieces of recently typed text. Tick it if asked for a diagnosis.",
+      sent: "Sent: the items above and the versions of the extension, of LibreOffice and of the system. Nothing else from the document.",
+      cancel: "Cancel", send: "Send", none: "(nothing)"
+    }
+  };
+
+  window.mcInit = function (data) {
+    data = data || {};
+    var t = STR[data.lang === "fr" ? "fr" : "en"];
+    var nodes = document.querySelectorAll("[data-t]");
+    for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = t[nodes[i].dataset.t] || ""; }
+    document.getElementById("source").textContent = data.source || t.none;
+    document.getElementById("proposed").textContent = data.proposed || t.none;
+    document.getElementById("context_text").textContent = data.context || "";
+    if (!data.context) { document.getElementById("include_context").checked = false; }
+    document.getElementById("comment").focus();
+  };
+
+  document.getElementById("send").addEventListener("click", function () {
+    window.ipc.postMessage("result:" + JSON.stringify({
+      comment: document.getElementById("comment").value,
+      email: document.getElementById("email").value,
+      include_context: document.getElementById("include_context").checked,
+      include_log: document.getElementById("include_log").checked
+    }));
+  });
+  document.getElementById("cancel").addEventListener("click", function () { window.ipc.postMessage("close"); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { window.ipc.postMessage("close"); } });
+
+  window.addEventListener("load", function () {
+    function ready() { if (window.ipc) { window.ipc.postMessage("loaded"); } else { setTimeout(ready, 20); } }
+    ready();
+  });
+</script>
+</body>
+</html>

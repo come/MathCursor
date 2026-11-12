@@ -128,6 +128,16 @@ def settings(*args):
     _guard(app.open_settings, _doc())
 
 
+def report(*args):
+    """Ouvre la fenêtre « Signaler une erreur »."""
+    _guard(app.report, _doc())
+
+
+def tutorial(*args):
+    """Ouvre le tutoriel."""
+    _guard(app.tutorial, _doc())
+
+
 def about(*args):
     """Notice « À propos / licence »."""
     _guard(app.about, _doc())
@@ -136,4 +146,4 @@ def about(*args):
 # Fonctions exposées au Script Provider de LibreOffice.
 g_exportedScripts = (trigger, convert_selection, autodetect_start, autodetect_autostart,
                      autodetect_stop, toggle_autodetect, toggle_physchem, toggle_units,
-                     settings, about)
+                     settings, report, tutorial, about)

@@ -413,6 +413,45 @@ def ui_locale():
         return ""
 
 
+def office_version():
+    """« LibreOffice 24.8.x » (pour un signalement), "" si inconnu."""
+    try:
+        from com.sun.star.beans import PropertyValue
+        ctx = uno.getComponentContext()
+        provider = ctx.ServiceManager.createInstanceWithContext(
+            "com.sun.star.configuration.ConfigurationProvider", ctx)
+        node = PropertyValue()
+        node.Name = "nodepath"
+        node.Value = "/org.openoffice.Setup/Product"
+        access = provider.createInstanceWithArguments(
+            "com.sun.star.configuration.ConfigurationAccess", (node,))
+        return "%s %s" % (access.getByName("ooName"), access.getByName("ooSetupVersionAboutBox"))
+    except Exception:
+        return ""
+
+
+def open_template(path):
+    """Ouvre `path` comme modèle : un nouveau document sans nom, l'original intact."""
+    from com.sun.star.beans import PropertyValue
+    ctx = uno.getComponentContext()
+    desktop = ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", ctx)
+    arg = PropertyValue()
+    arg.Name = "AsTemplate"
+    arg.Value = True
+    return desktop.loadComponentFromURL(uno.systemPathToFileUrl(path), "_blank", 0, (arg,))
+
+
+def open_url(url):
+    """Ouvre `url` dans le navigateur par défaut."""
+    try:
+        ctx = uno.getComponentContext()
+        shell = ctx.ServiceManager.createInstanceWithContext(
+            "com.sun.star.system.SystemShellExecute", ctx)
+        shell.execute(url, "", 0)
+    except Exception:
+        pass
+
+
 def message(doc, text, title="MathCursor"):
     """Boîte d'information."""
     try:

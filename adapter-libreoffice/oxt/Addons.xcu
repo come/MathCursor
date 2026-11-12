@@ -3,8 +3,7 @@
      l'add-in Word. Chaque entrée appelle une macro de Scripts/python/mathcursor.py.
      Les bascules n'ont pas d'état coché (il faudrait un gestionnaire de
      protocole) : le nouvel état s'affiche dans la barre d'état.
-     ADR 2026-11-11-Feat-libreoffice-toolbar-settings. Fichier généré à la main,
-     une entrée par macro : garder menu et barre alignés. -->
+     FICHIER GÉNÉRÉ par tools/gen_addons.py : ne pas le modifier à la main. -->
 <oor:component-data xmlns:oor="http://openoffice.org/2001/registry"
                     xmlns:xs="http://www.w3.org/2001/XMLSchema"
                     oor:name="Addons" oor:package="org.openoffice.Office">
@@ -73,6 +72,26 @@
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
           <node oor:name="M08" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$tutorial?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Tutoriel</value>
+              <value xml:lang="en">Tutorial</value>
+              <value xml:lang="en-US">Tutorial</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M09" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$report?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Signaler une erreur…</value>
+              <value xml:lang="en">Report an error…</value>
+              <value xml:lang="en-US">Report an error…</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M10" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$about?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">À propos / licence</value>

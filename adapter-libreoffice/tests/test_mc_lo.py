@@ -30,7 +30,7 @@ EXT = os.path.dirname(HERE)
 REPO = os.path.dirname(EXT)
 sys.path.insert(0, EXT)
 
-from mc_lo import detect, preview, settings, source, strings  # noqa: E402
+from mc_lo import detect, preview, services, settings, source, strings  # noqa: E402
 from mc_lo import paragraph as P  # noqa: E402
 from mc_lo import relations as R  # noqa: E402
 from rust_clients import EngineClient, NerClient  # noqa: E402
@@ -183,6 +183,58 @@ class SourceTests(unittest.TestCase):
     def test_revert_text(self):
         self.assertEqual(source.text_of("chain", [("a = b", 0), ("= c", 0)]), ["a = b", "= c"])
         self.assertEqual(source.text_of("system", [("{ a\nb", 0)]), ["{ a\nb"])
+
+
+class ServicesTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self._env = {k: os.environ.get(k) for k in ("MATHCURSOR_DATA", "MATHCURSOR_FEEDBACK_URL")}
+        os.environ["MATHCURSOR_DATA"] = tempfile.mkdtemp(prefix="mc-data-")
+        os.environ.pop("MATHCURSOR_FEEDBACK_URL", None)
+
+    def tearDown(self):
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def test_endpoints_follow_the_report_url(self):
+        self.assertEqual(services.report_url(), "https://mathcursor.pages.dev/api/v1/report")
+        self.assertEqual(services.usage_url(), "https://mathcursor.pages.dev/api/v1/usage")
+        self.assertEqual(services.version_url(), "https://mathcursor.pages.dev/api/v1/version")
+        os.environ["MATHCURSOR_FEEDBACK_URL"] = "http://127.0.0.1:1234/api/v1/report"
+        self.assertEqual(services.usage_url(), "http://127.0.0.1:1234/api/v1/usage")
+        os.environ["MATHCURSOR_FEEDBACK_URL"] = "pas une url"
+        self.assertEqual(services.report_url(), "https://mathcursor.pages.dev/api/v1/report")
+
+    def test_version_compare(self):
+        self.assertTrue(services.is_newer("0.2.1", "0.2.0"))
+        self.assertTrue(services.is_newer("v1.0.0", "0.15.3"))
+        self.assertFalse(services.is_newer("0.2.0", "0.2.0"))
+        self.assertFalse(services.is_newer("0.1.9", "0.2.0"))
+        self.assertFalse(services.is_newer("n'importe quoi", "0.2.0"))
+        self.assertFalse(services.is_newer(None, "0.2.0"))
+
+    def test_counter_respects_the_setting(self):
+        self.assertEqual(services.pending(), 0)
+        services.count_formula(False)
+        self.assertEqual(services.pending(), 0)
+        services.count_formula(True)
+        services.count_formula(True)
+        self.assertEqual(services.pending(), 2)
+        self.assertIsNone(services.flush_usage(False))
+        self.assertEqual(services.pending(), 2)
+
+    def test_report_payload_matches_word(self):
+        r = services.build_report("x2", "x^{2}", "soit x2", "faux", "", "LibreOffice 24.8", "journal")
+        for key in ("version", "ts", "user_id", "session_id", "source_text", "proposed_latex",
+                    "committed_latex", "paragraph_context", "user_comment", "user_email",
+                    "log_tail", "metadata"):
+            self.assertIn(key, r)
+        self.assertEqual(r["metadata"]["host"], "libreoffice")
+        self.assertEqual(r["source_text"], "x2")
+        self.assertEqual(r["user_id"], "")  # aucun identifiant d'installation
 
 
 class StringsTests(unittest.TestCase):

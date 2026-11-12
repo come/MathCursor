@@ -30,6 +30,9 @@ import uno
 from com.sun.star.awt import KeyEvent
 from com.sun.star.beans import PropertyValue
 
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OXT = os.path.normpath(os.path.join(HERE, "..", "MathCursor.oxt"))
 SCRIPT = ("vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$%s"
@@ -46,11 +49,65 @@ def prop(name, value):
     return p
 
 
+class FakeSite(object):
+    """Faux site MathCursor sur 127.0.0.1 : reçoit le compteur d'usage et les
+    signalements, répond à /version. Les tests ne touchent JAMAIS le vrai site."""
+
+    def __init__(self, oxt_version="99.0.0"):
+        self.requests = []  # (méthode, chemin, corps JSON ou None)
+        site = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _reply(self, payload):
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                site.requests.append(("GET", self.path, None))
+                self._reply({"latest": "0.15.0", "oxt": oxt_version})
+
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except Exception:
+                    data = None
+                site.requests.append(("POST", self.path, data))
+                self._reply({"ok": True})
+
+        self._server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.url = "http://127.0.0.1:%d/api/v1/report" % self._server.server_address[1]
+        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+
+    def posts(self, suffix):
+        return [d for m, p, d in self.requests if m == "POST" and p.endswith(suffix)]
+
+    def wait_post(self, suffix, timeout=10.0):
+        end = time.time() + timeout
+        while time.time() < end:
+            found = self.posts(suffix)
+            if found:
+                return found[-1]
+            time.sleep(0.1)
+        return None
+
+    def stop(self):
+        self._server.shutdown()
+
+
 class Office(object):
     """`with Office(oxt) as lo:` installe l'extension, lance LibreOffice et se
     connecte. `popup_log` : commandes envoyées à la popup (une liste de dicts)."""
 
-    def __init__(self, oxt=None, port=2097, headless=True):
+    def __init__(self, oxt=None, port=2097, headless=True, install=True):
+        self.install = install  # False : LibreOffice nu, sans l'extension
         self.oxt = os.path.abspath(oxt or DEFAULT_OXT)
         self.port = port
         self.headless = headless
@@ -59,6 +116,7 @@ class Office(object):
         self.log_path = os.path.join(self.work, "mathcursor.log")
         self.settings_path = os.path.join(self.work, "settings.json")
         self.dialog_path = os.path.join(self.work, "dialogs.jsonl")
+        self.site = FakeSite()
         self._popup_read = 0
         self.process = None
 
@@ -71,11 +129,14 @@ class Office(object):
         env["MATHCURSOR_LOG"] = self.log_path
         env["MATHCURSOR_SETTINGS"] = self.settings_path  # jamais les réglages de l'utilisateur
         env["MATHCURSOR_DIALOG_LOG"] = self.dialog_path      # fenêtres riches : enregistrées, pas ouvertes
+        env["MATHCURSOR_FEEDBACK_URL"] = self.site.url       # faux site local : rien ne part en ligne
+        env["MATHCURSOR_DATA"] = os.path.join(self.work, "data")  # compteur et identifiant de test
         env["MATHCURSOR_DEBUG"] = "1"
-        r = subprocess.run([os.path.join(program, "unopkg.com"), "add", "--suppress-license",
-                            self.oxt, profile], env=env, capture_output=True, text=True)
-        if r.returncode != 0:
-            raise RuntimeError("unopkg add a échoué :\n%s%s" % (r.stdout, r.stderr))
+        if self.install:
+            r = subprocess.run([os.path.join(program, "unopkg.com"), "add", "--suppress-license",
+                                self.oxt, profile], env=env, capture_output=True, text=True)
+            if r.returncode != 0:
+                raise RuntimeError("unopkg add a échoué :\n%s%s" % (r.stdout, r.stderr))
         args = [os.path.join(program, "soffice.exe"), "--norestore", "--nologo",
                 "--nofirststartwizard", profile,
                 "--accept=socket,host=localhost,port=%d;urp;" % self.port]
@@ -110,6 +171,7 @@ class Office(object):
             self.process.wait(timeout=20)
         except Exception:
             self.process.kill()
+        self.site.stop()
         return False
 
     def settings(self, **values):
@@ -189,6 +251,7 @@ class Office(object):
         """Touche de commande (Entrée, Échap, Tab, flèches, Ctrl+Espace)."""
         self.focus(doc)
         self._key(doc, code, mods, " " if code == K_SPACE else "\r" if code == K_RETURN else "\x1b")
+        time.sleep(0.2)  # la validation passe par un rappel asynchrone du fil UI
 
     def type(self, doc, text):
         """Frappe : le texte est inséré au caret, puis une touche neutre signale

@@ -49,6 +49,23 @@ def configure(root, dev_root):
         if _state["root"] is None and _state["dev"] is None:
             _state["root"] = root
             _state["dev"] = dev_root
+            from . import services
+            services.set_version(
+                os.path.join(root, "description.xml") if root
+                else os.path.join(dev_root or "", "adapter-libreoffice", "oxt", "description.xml"))
+
+
+def tutorial_path(lang):
+    """Tutoriel `.odt` dans la langue demandée (repli sur le français), ou None."""
+    root, dev = _state["root"], _state["dev"]
+    for base in (root, os.path.join(dev, "adapter-libreoffice") if dev else None):
+        if not base:
+            continue
+        for code in (lang, "fr"):
+            p = os.path.join(base, "tutorial", "MathCursor-tutoriel.%s.odt" % code)
+            if os.path.isfile(p):
+                return p
+    return None
 
 
 def platform_tag():

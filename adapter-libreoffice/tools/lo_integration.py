@@ -443,6 +443,87 @@ def bascule_detection(lo):
     doc.close(True)
 
 
+def compteur_d_usage(lo):
+    """Chaque formule validée compte ; le compteur part à la fermeture du document,
+    sans rien d'autre qu'un nombre et une version. Réglage coupé : rien."""
+    before = len(lo.site.posts("/usage"))
+    doc = lo.new_doc()
+    lo.select_all(doc, "1/2")
+    lo.invoke(doc, "trigger")
+    assert len(lo.formulas(doc)) == 1
+    doc.close(True)
+    lo.new_doc().close(True)  # la fermeture suivante déclenche l'envoi si besoin
+    sent = lo.site.wait_post("/usage")
+    assert sent and len(lo.site.posts("/usage")) > before, "le compteur devait partir"
+    assert sorted(sent.keys()) == ["count", "version"] and sent["count"] >= 1, sent
+    assert sent["version"].startswith("lo-"), sent
+    lo.settings(send_usage_stats=False)
+    try:
+        n = len(lo.site.posts("/usage"))
+        doc = lo.new_doc()
+        lo.select_all(doc, "1/3")
+        lo.invoke(doc, "trigger")
+        doc.close(True)
+        lo.new_doc().close(True)
+        import time
+        time.sleep(1.5)
+        assert len(lo.site.posts("/usage")) == n, "réglage coupé : rien ne doit partir"
+    finally:
+        lo.settings()
+
+
+def signalement(lo):
+    """Signaler une erreur : la fenêtre reçoit la source ; l'envoi suit le clic."""
+    doc = lo.new_doc()
+    lo.type(doc, "On pose f(x) = x2 + 1")
+    assert lo.wait_popup(), "pas de popup"
+    lo.dialog_reply({"comment": "lecture inattendue", "email": "", "include_context": True})
+    try:
+        lo.invoke(doc, "report")
+        opened = [d for d in lo.dialogs() if d["name"] == "report"]
+        assert opened, "la fenêtre de signalement devait s'ouvrir"
+        assert "x2 + 1" in opened[-1]["data"]["source"], opened[-1]["data"]
+        sent = lo.site.wait_post("/report")
+        assert sent, "le signalement devait partir"
+        assert sent["user_comment"] == "lecture inattendue", sent
+        assert "x2 + 1" in sent["source_text"] and "x^{2}" in sent["proposed_latex"], sent
+        assert "On pose" in sent["paragraph_context"], sent
+        assert sent["metadata"]["host"] == "libreoffice", sent["metadata"]
+        assert sent["log_tail"] == "", "le journal ne part que si la case est cochée"
+    finally:
+        lo.dialog_reply(None)
+    doc.close(True)
+
+
+def mise_a_jour_et_tutoriel(lo):
+    """La version annoncée par le site est vue ; le tutoriel s'ouvre en copie."""
+    import time
+    doc = lo.new_doc()
+    end = time.time() + 8
+    while time.time() < end and "99.0.0 disponible" not in lo.log():
+        time.sleep(0.2)
+    assert any(m == "GET" and p.endswith("/version") for m, p, _d in lo.site.requests), \
+        "la vérification de mise à jour devait interroger /version"
+    assert "99.0.0 disponible" in lo.log(), "mise à jour non signalée dans le journal"
+    before = lo.desktop.getComponents().createEnumeration()
+    n = 0
+    while before.hasMoreElements():
+        before.nextElement()
+        n += 1
+    lo.invoke(doc, "tutorial")
+    after = lo.desktop.getComponents().createEnumeration()
+    opened = []
+    while after.hasMoreElements():
+        opened.append(after.nextElement())
+    assert len(opened) == n + 1, "le tutoriel devait s'ouvrir"
+    tuto = [d for d in opened if d is not doc and hasattr(d, "getText")
+            and "MathCursor" in d.getText().getString()[:60]]
+    assert tuto, "document tutoriel introuvable"
+    assert not tuto[0].hasLocation(), "le tutoriel doit s'ouvrir en copie sans nom"
+    tuto[0].close(True)
+    doc.close(True)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -460,6 +541,7 @@ SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule
              exposant_de_writer, chaine, tab_optionnel, pied_de_popup, detection_coupee,
              source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
              modes_du_document, reglages_de_notation, fenetre_parametres, bascule_detection,
+             compteur_d_usage, signalement, mise_a_jour_et_tutoriel,
              deux_documents]
 
 
@@ -474,6 +556,7 @@ def main():
         i = args.index("-k")
         pattern = args[i + 1]
         del args[i:i + 2]
+    args = [a for a in args if not a.startswith("-")]
     oxt = args[0] if args else None
     failures = 0
     with H.Office(oxt) as lo:

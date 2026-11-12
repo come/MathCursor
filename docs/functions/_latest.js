@@ -31,3 +31,7 @@ export const DEFAULT_VSIX_TARGET = "win32-x64";
 // Fichier réel dans le bucket R2 = MathCursor.oxt (non versionné). L'alias
 // `latest.oxt` doit matcher ce nom, sinon 404 (bug corrigé le 2026-07-02).
 export const LATEST_OXT = "MathCursor.oxt";
+// Version de l'extension LibreOffice servie par `latest.oxt` : à aligner sur
+// `adapter-libreoffice/oxt/description.xml` à chaque publication du .oxt.
+// L'extension la lit via /api/v1/version (champ `oxt`) pour signaler une mise à jour.
+export const LATEST_OXT_VERSION = "0.1.0";
