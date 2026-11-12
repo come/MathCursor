@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  /* Panneau « Courbes » (mode --window de mc-popup). L'hôte envoie
+     mcInit({lang, spec, figure}) ; chaque modification part en
+     event:{spec} et l'hôte répond par mcPush({svg, curves}) (aperçu en
+     direct, tracé par le moteur) ; « Insérer » renvoie result:{spec}. */
+  :root { --fg: #1e1e1e; --dim: #6b6b6b; --line: #d9d9d9; --accent: #1a5fb4; --bad: #b3261e; }
+  html, body { margin: 0; background: #fbfbfb; color: var(--fg);
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
+  main { padding: 14px 18px 70px; }
+  #preview { border: 1px solid var(--line); background: #fff; border-radius: 4px; text-align: center;
+    min-height: 250px; }
+  #preview svg { width: auto; max-width: 100%; height: 250px; display: block; margin: 0 auto; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim);
+    margin: 14px 0 6px; }
+  .fn { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .fn .dot { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+  .fn input { flex: 1; font: 13px Consolas, "Cascadia Mono", monospace; padding: 5px 7px;
+    border: 1px solid #b5b5b5; border-radius: 4px; }
+  .fn button { border: none; background: none; color: var(--dim); cursor: pointer; font-size: 15px; padding: 0 4px; }
+  .fn .err { color: var(--bad); font-size: 11.5px; flex-basis: 100%; margin-left: 20px; }
+  .fn { flex-wrap: wrap; }
+  #add { border: none; background: none; color: var(--accent); cursor: pointer; padding: 4px 0; font: inherit; }
+  .axes { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px 8px; align-items: center; }
+  .axes input[type=text] { font: inherit; padding: 4px 6px; border: 1px solid #b5b5b5; border-radius: 4px;
+    width: 100%; box-sizing: border-box; }
+  .axes select { font: inherit; padding: 3px 4px; }
+  .axes .step { grid-column: 2 / span 2; display: none; }
+  label.check { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 18px; background: #f1f1f1;
+    border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+  footer button { font: inherit; padding: 6px 18px; border: 1px solid #b5b5b5; background: #fff;
+    border-radius: 4px; cursor: pointer; }
+  footer button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <div id="preview"></div>
+  <h2 data-t="functions"></h2>
+  <div id="fns"></div>
+  <button id="add" data-t="add"></button>
+  <h2 data-t="frame"></h2>
+  <div class="axes">
+    <span>x</span>
+    <input type="text" id="xmin" /><input type="text" id="xmax" />
+    <select id="xscale"></select>
+    <input type="text" class="step" id="xstep" />
+    <span>y</span>
+    <input type="text" id="ymin" /><input type="text" id="ymax" />
+    <select id="yscale"></select>
+    <input type="text" class="step" id="ystep" />
+  </div>
+  <label class="check"><input type="checkbox" id="grid" checked /><span data-t="grid"></span></label>
+</main>
+<footer>
+  <button id="cancel" data-t="cancel"></button>
+  <button id="insert" class="primary" data-t="insert"></button>
+</footer>
+<script>
+  var STR = {
+    fr: { functions: "Fonctions", add: "+ Ajouter une courbe", frame: "Repère", grid: "Quadrillage",
+          cancel: "Annuler", insert: "Insérer", from: "de", to: "à", auto: "auto",
+          linear: "standard", pi: "π", log: "logarithmique", step: "pas choisi", stepPh: "pas (ex. 0,5 ou pi/4)",
+          placeholder: "x^2 - 1, rac x, f(x) = 1/x…" },
+    en: { functions: "Functions", add: "+ Add a curve", frame: "Axes", grid: "Grid",
+          cancel: "Cancel", insert: "Insert", from: "from", to: "to", auto: "auto",
+          linear: "standard", pi: "π", log: "logarithmic", step: "custom step", stepPh: "step (e.g. 0.5 or pi/4)",
+          placeholder: "x^2 - 1, sqrt x, f(x) = 1/x…" }
+  };
+  var PALETTE = ["#1F4E9C", "#C0392B", "#218258", "#7D3C98", "#D35400"];
+  var t = STR.en, timer = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  function addRow(value) {
+    var row = document.createElement("div");
+    row.className = "fn";
+    var dot = document.createElement("span"); dot.className = "dot";
+    var input = document.createElement("input"); input.type = "text"; input.value = value || "";
+    input.placeholder = t.placeholder; input.spellcheck = false;
+    var del = document.createElement("button"); del.textContent = "×"; del.tabIndex = -1;
+    var err = document.createElement("div"); err.className = "err";
+    row.appendChild(dot); row.appendChild(input); row.appendChild(del); row.appendChild(err);
+    input.addEventListener("input", changed);
+    del.addEventListener("click", function () {
+      if (el("fns").children.length > 1) { row.remove(); } else { input.value = ""; }
+      recolor(); changed();
+    });
+    el("fns").appendChild(row);
+    recolor();
+    return input;
+  }
+
+  function recolor() {
+    var rows = el("fns").children;
+    for (var i = 0; i < rows.length; i++) { rows[i].firstChild.style.background = PALETTE[i % PALETTE.length]; }
+  }
+
+  function spec() {
+    var fns = [], rows = el("fns").children;
+    for (var i = 0; i < rows.length; i++) { fns.push(rows[i].children[1].value); }
+    var s = { functions: fns, xscale: el("xscale").value, yscale: el("yscale").value, grid: el("grid").checked };
+    ["xmin", "xmax", "ymin", "ymax", "xstep", "ystep"].forEach(function (k) {
+      var v = el(k).value.trim();
+      if (v) { s[k] = v; }
+    });
+    return s;
+  }
+
+  function showSteps() {
+    el("xstep").style.display = el("xscale").value === "step" ? "block" : "none";
+    el("ystep").style.display = el("yscale").value === "step" ? "block" : "none";
+  }
+
+  function changed() {
+    showSteps();
+    clearTimeout(timer);
+    timer = setTimeout(function () { window.ipc.postMessage("event:" + JSON.stringify({ spec: spec() })); }, 150);
+  }
+
+  // Aperçu tracé par le moteur : SVG + résultat de chaque saisie non vide.
+  window.mcPush = function (figure) {
+    if (!figure) { return; }
+    el("preview").innerHTML = figure.svg || "";
+    var rows = el("fns").children, k = 0, curves = figure.curves || [];
+    for (var i = 0; i < rows.length; i++) {
+      var err = rows[i].children[3];
+      err.textContent = "";
+      if (!rows[i].children[1].value.trim()) { continue; }
+      var c = curves[k++];
+      if (c && !c.ok) { err.textContent = c.error || ""; }
+      if (c) { rows[i].firstChild.style.background = c.color; }
+    }
+  };
+
+  window.mcInit = function (data) {
+    data = data || {};
+    t = STR[data.lang === "fr" ? "fr" : "en"];
+    var nodes = document.querySelectorAll("[data-t]");
+    for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = t[nodes[i].dataset.t] || ""; }
+    ["xscale", "yscale"].forEach(function (id) {
+      el(id).innerHTML = "";
+      ["linear", "pi", "log", "step"].forEach(function (k) {
+        var o = document.createElement("option"); o.value = k; o.textContent = t[k]; el(id).appendChild(o);
+      });
+    });
+    var s = data.spec || {};
+    el("fns").innerHTML = "";
+    var fns = (s.functions && s.functions.length) ? s.functions : [""];
+    var first = null;
+    fns.forEach(function (f) { var inp = addRow(f); first = first || inp; });
+    ["xmin", "xmax", "ymin", "ymax", "xstep", "ystep"].forEach(function (k) {
+      el(k).value = s[k] == null ? "" : String(s[k]);
+      el(k).placeholder = (k.indexOf("step") > 0) ? t.stepPh : ((k.indexOf("min") > 0 ? t.from : t.to) + " (" + t.auto + ")");
+    });
+    el("xscale").value = s.xscale || "linear";
+    el("yscale").value = s.yscale || "linear";
+    el("grid").checked = s.grid !== false;
+    showSteps();
+    if (data.figure) { window.mcPush(data.figure); }
+    if (first) { first.focus(); }
+  };
+
+  el("add").addEventListener("click", function () { addRow("").focus(); changed(); });
+  ["xmin", "xmax", "ymin", "ymax", "xstep", "ystep"].forEach(function (k) { el(k).addEventListener("input", changed); });
+  ["xscale", "yscale", "grid"].forEach(function (k) { el(k).addEventListener("change", changed); });
+  el("insert").addEventListener("click", function () {
+    window.ipc.postMessage("result:" + JSON.stringify({ spec: spec() }));
+  });
+  el("cancel").addEventListener("click", function () { window.ipc.postMessage("close"); });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") { window.ipc.postMessage("close"); }
+    if (ev.key === "Enter" && ev.target.tagName === "INPUT") { el("insert").click(); }
+  });
+
+  window.addEventListener("load", function () {
+    function ready() { if (window.ipc) { window.ipc.postMessage("loaded"); } else { setTimeout(ready, 20); } }
+    ready();
+  });
+</script>
+</body>
+</html>

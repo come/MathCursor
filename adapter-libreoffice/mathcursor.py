@@ -178,6 +178,11 @@ def variation_table(*args):
     _guard(app.study_table, _doc(), "variation")
 
 
+def curve(*args):
+    """Outil Courbe."""
+    _guard(app.curve, _doc())
+
+
 def report(*args):
     """Ouvre la fenêtre « Signaler une erreur »."""
     _guard(app.report, _doc())
@@ -198,4 +203,5 @@ g_exportedScripts = (trigger, convert_selection, autodetect_start, autodetect_au
                      autodetect_stop, toggle_autodetect, toggle_physchem, toggle_units,
                      callout_theorem, callout_definition, callout_example, callout_property,
                      columns_1, columns_2, columns_3, columns_4, sign_table, variation_table,
+                     curve,
                      settings, report, tutorial, about)

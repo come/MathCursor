@@ -217,9 +217,11 @@ class Office(object):
         AVEC tableau est laissé ouvert jusqu'à la fin du banc : sans fenêtre,
         LibreOffice tombe quand on ferme un document dont le caret est passé
         dans un tableau, même un tableau ordinaire inséré par Writer et sans
-        l'extension (constaté le 2026-11-12, `poc` : InsertTable puis Ctrl+W)."""
+        l'extension (constaté le 2026-11-12, `poc` : InsertTable puis Ctrl+W).
+        Même prudence pour un document qui porte une image (courbe), fermée
+        alors qu'elle était sélectionnée."""
         try:
-            if doc.getTextTables().getCount() == 0:
+            if doc.getTextTables().getCount() == 0 and doc.getGraphicObjects().getCount() == 0:
                 doc.close(True)
                 return
             doc.setModified(False)

@@ -649,6 +649,45 @@ def tableau_de_variation(lo):
     lo.close(doc)
 
 
+def courbe(lo):
+    """Outil Courbe : image vectorielle insérée, réglages gardés, modifiable."""
+    doc = lo.new_doc()
+    lo.dialog_reply({"spec": {"functions": ["x^2 - 1", "", "x + y", "1/x"], "ymin": "-4", "ymax": "6",
+                              "xscale": "linear", "yscale": "linear", "grid": True}})
+    try:
+        lo.invoke(doc, "curve")
+        opened = [d for d in lo.dialogs() if d["name"] == "curve"]
+        assert opened and opened[-1]["page"] == "curve.html", opened
+        graphics = doc.getGraphicObjects()
+        end = __import__("time").time() + 8
+        while __import__("time").time() < end and graphics.getCount() == 0:
+            __import__("time").sleep(0.1)
+        assert graphics.getCount() == 1, "l'image de la courbe devait être insérée"
+        img = graphics.getByIndex(0)
+        assert img.Title.startswith("MathCursor.Curve:"), img.Title
+        assert "x^2 - 1" in img.Description and "1/x" in img.Description, img.Description
+        assert "x + y" not in img.Description, "une saisie non traçable n'est pas décrite"
+        props = doc.getDocumentProperties().getUserDefinedProperties()
+        import json
+        spec = json.loads(props.getPropertyValue("MathCursor.Curve." + img.Title.split(":")[1]))
+        assert spec["functions"] == ["x^2 - 1", "x + y", "1/x"] and spec["ymax"] == "6", spec
+        # modification : image sélectionnée, le panneau rouvre avec ses réglages
+        lo.dialog_reply({"spec": {"functions": ["sin x"], "xscale": "pi", "yscale": "linear", "grid": False}})
+        doc.getCurrentController().select(img)
+        lo.invoke(doc, "curve")
+        reopened = [d for d in lo.dialogs() if d["name"] == "curve"][-1]["data"]
+        assert reopened["spec"]["functions"] == ["x^2 - 1", "x + y", "1/x"], reopened["spec"]
+        assert reopened["figure"]["svg"].startswith("<svg"), "aperçu initial attendu"
+        end = __import__("time").time() + 8
+        while __import__("time").time() < end and "sin x" not in graphics.getByIndex(0).Description:
+            __import__("time").sleep(0.1)
+        assert graphics.getCount() == 1, "la modification remplace l'image"
+        assert graphics.getByIndex(0).Description.endswith("sin x"), graphics.getByIndex(0).Description
+    finally:
+        lo.dialog_reply(None)
+    lo.close(doc)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -667,7 +706,7 @@ SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule
              source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
              modes_du_document, reglages_de_notation, fenetre_parametres, bascule_detection,
              compteur_d_usage, signalement, mise_a_jour_et_tutoriel, encadres, colonnes,
-             tableau_de_signe, tableau_de_variation,
+             tableau_de_signe, tableau_de_variation, courbe,
              deux_documents]
 
 

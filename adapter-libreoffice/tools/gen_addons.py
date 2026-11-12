@@ -54,6 +54,7 @@ MENU = [
     ]),
     ("sign_table", "Tableau de signe", "Sign table"),
     ("variation_table", "Tableau de variation", "Variation table"),
+    ("curve", "Courbe…", "Curve…"),
     SEP,
     ("settings", "Paramètres…", "Settings…"),
     ("tutorial", "Tutoriel", "Tutorial"),
@@ -67,6 +68,7 @@ TOOLBAR = [
     ("toggle_physchem", "Physique-chimie", "Phys-chem"),
     ("toggle_units", "Unités", "Units"),
     ("sign_table", "Tableau", "Table"),
+    ("curve", "Courbe", "Curve"),
     ("settings", "Paramètres", "Settings"),
 ]
 

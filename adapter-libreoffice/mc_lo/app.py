@@ -37,7 +37,7 @@ from com.sun.star.awt import XCallback, XKeyHandler, XTopWindowListener
 from com.sun.star.util import XCloseListener
 from com.sun.star.view import XSelectionChangeListener
 
-from . import caret, detect, dialog, layout, preview, runtime, services, settings, writer
+from . import caret, curves, detect, dialog, layout, preview, runtime, services, settings, writer
 from . import paragraph as P
 from . import study as T
 from . import study_uno
@@ -476,6 +476,10 @@ def _on_selection(session):
         return
     doc = session.doc
     kind = session.cand.kind if session.open and session.cand is not None else None
+    picked = curves.selected_curve(doc)
+    if picked is not None:
+        _show_curve_menu(session, picked)
+        return
     found = writer.selected_formula(doc)
     if found is not None:
         # formule d'une étiquette de ligne : les actions de ligne, pas le menu d'édition
@@ -568,10 +572,28 @@ def _show_edit(session, found):
     _show(session, cand, None, None, False, at=at)
 
 
+def _show_curve_menu(session, picked):
+    """Courbe MathCursor sélectionnée : une ligne « Modifier la courbe »."""
+    obj, spec = picked
+    sig = ("edit", "curve", obj.Title)
+    if session.open and session.cand is not None and session.cand.sig == sig:
+        return
+    cand = detect.Candidate("edit", 0, 0, [], [{"text": S.t("curve_edit")}],
+                            {"curve": obj, "spec": spec, "steno": ""}, sig)
+    at = writer.mouse_position()
+    if at is not None:
+        at = (at[0] + 4, at[1] + 18)
+    _show(session, cand, None, None, False, at=at)
+
+
 def _edit_action(session, cand, idx):
-    """0 : encadrer / retirer le cadre ; 1 : revenir à la saisie."""
+    """0 : encadrer / retirer le cadre ; 1 : revenir à la saisie. Sur une
+    courbe : rouvrir le panneau."""
     meta = cand.meta
     doc = session.doc
+    if "curve" in meta:
+        _open_curve_panel(doc, meta["spec"], meta["curve"])
+        return
     undo = None
     session.committing = True
     try:
@@ -1123,6 +1145,71 @@ def study_table(doc, kind):
         _undoable(doc, study_uno.insert, doc, kind, make_formula)
     finally:
         s.committing = False
+
+
+def _open_curve_panel(doc, spec, target):
+    """Panneau Courbes. `target` : image à remplacer (modification), ou None."""
+    engine = runtime.engine()
+    culture = _culture(doc)
+    lang = S.lang()
+    spec = curves.clean_spec(spec)
+    first = engine.plot(spec, culture) if spec["functions"] else None
+    exe, page = runtime.shell_page("curve.html")
+    holder = []
+
+    def changed(data):
+        # fil de lecture de la fenêtre : le moteur trace, la page affiche ; pas d'UNO ici
+        figure = engine.plot(curves.clean_spec((data or {}).get("spec")), culture)
+        if holder and holder[0] is not None and figure is not None:
+            holder[0].push(figure)
+
+    def done(data):
+        chosen = curves.clean_spec((data or {}).get("spec"))
+        figure = engine.plot(chosen, culture) if chosen["functions"] else None
+        _post(_insert_curve, doc, chosen, figure, lang, target)
+
+    holder.append(dialog.show("curve", exe, page or "curve.html", S.t("curve_title"), (540, 620),
+                              {"lang": lang, "spec": spec, "figure": first},
+                              on_result=done, on_event=changed))
+
+
+def _insert_curve(doc, spec, figure, lang, target):
+    """Fil UI : pose (ou remplace) l'image de la courbe."""
+    try:
+        obj = _undoable(doc, curves.insert, doc, spec, figure, lang, target)
+    except Exception:
+        runtime.log("courbe: erreur " + traceback.format_exc())
+        obj = None
+    if obj is None:
+        _status(doc, S.t("curve_nothing"))
+        return
+    runtime.log("courbe: %d fonction(s) tracée(s)" % len(spec["functions"]))
+
+
+def curve(doc):
+    """Outil Courbe : courbe MathCursor sélectionnée → la modifier ; équation
+    MathCursor sélectionnée → panneau pré-rempli ; sinon panneau vide."""
+    s = _ensure(doc)
+    if s.open:
+        _close(s)
+    picked = curves.selected_curve(doc)
+    if picked is not None:
+        _open_curve_panel(doc, picked[1], picked[0])
+        return
+    spec = {"functions": []}
+    found = writer.selected_formula(doc)
+    if found is not None and found[1] == "eq":
+        spec["functions"] = [found[2][0][0]]
+        # la courbe se pose après l'équation, pas à sa place
+        try:
+            end = found[0].getAnchor().getText().createTextCursorByRange(found[0].getAnchor().getStart())
+            end.gotoEndOfParagraph(False)
+            doc.getCurrentController().select(end)
+        except Exception:
+            pass
+    elif writer.object_selected(doc):
+        return
+    _open_curve_panel(doc, spec, None)
 
 
 def tutorial(doc):

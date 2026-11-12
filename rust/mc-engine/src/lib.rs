@@ -29,6 +29,7 @@ pub mod lexer;
 pub mod node;
 pub mod parser;
 pub mod physchem;
+pub mod plot;
 pub mod render;
 pub mod score;
 pub mod scripts;

@@ -152,6 +152,19 @@ class EngineClient:
         except Exception:
             return None
 
+    def plot(self, spec, culture):
+        """Outil Courbe : `spec` = {"functions": [...], bornes, échelles, "grid"}.
+        Renvoie {"svg", "curves": [...], "window"} ou None."""
+        if self._io is None:
+            return None
+        line = self._io.request("PLOT\t" + (culture or "fr") + "\t" + json.dumps(spec))
+        if not line:
+            return None
+        try:
+            return json.loads(line)
+        except Exception:
+            return None
+
     def zone(self, verb, payload, culture):
         """Verbes de zone (TRIGGER / AUTO / EXTEND) : `payload` = dict JSON, offsets
         en unités UTF-16. Renvoie le dict de réponse (start = -1 si rien) ou None."""
