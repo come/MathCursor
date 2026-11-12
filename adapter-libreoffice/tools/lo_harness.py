@@ -213,14 +213,18 @@ class Office(object):
         doc.getCurrentController().select(cur)
 
     def close(self, doc):
-        """Ferme `doc`. Le caret sort d'abord d'un éventuel tableau : fermer par
-        l'API un document dont le curseur de vue est dans une cellule fait tomber
-        LibreOffice (constaté le 2026-11-12, sans rapport avec l'extension)."""
+        """En a fini avec `doc`. Un document sans tableau est fermé. Un document
+        AVEC tableau est laissé ouvert jusqu'à la fin du banc : sans fenêtre,
+        LibreOffice tombe quand on ferme un document dont le caret est passé
+        dans un tableau, même un tableau ordinaire inséré par Writer et sans
+        l'extension (constaté le 2026-11-12, `poc` : InsertTable puis Ctrl+W)."""
         try:
-            doc.getCurrentController().getViewCursor().gotoRange(doc.getText().getEnd(), False)
+            if doc.getTextTables().getCount() == 0:
+                doc.close(True)
+                return
+            doc.setModified(False)
         except Exception:
             pass
-        doc.close(True)
 
     def accept(self, doc):
         """Valide le premier candidat : ↓ puis Entrée (réglage par défaut)."""

@@ -33,6 +33,7 @@ sys.path.insert(0, EXT)
 from mc_lo import detect, preview, services, settings, source, strings  # noqa: E402
 from mc_lo import paragraph as P  # noqa: E402
 from mc_lo import relations as R  # noqa: E402
+from mc_lo import study as T  # noqa: E402
 from rust_clients import EngineClient, NerClient  # noqa: E402
 
 _EXE = ".exe" if sys.platform.startswith("win") else ""
@@ -235,6 +236,101 @@ class ServicesTests(unittest.TestCase):
         self.assertEqual(r["metadata"]["host"], "libreoffice")
         self.assertEqual(r["source_text"], "x2")
         self.assertEqual(r["user_id"], "")  # aucun identifiant d'installation
+
+
+class StudyTableTests(unittest.TestCase):
+    """Mêmes attentes que StudyTableTemplateTests.cs."""
+
+    @staticmethod
+    def cols(pattern):
+        return [{"L": T.LABEL, "F": T.FRONTIER, "I": T.INTERVAL}[c] for c in pattern]
+
+    def test_templates(self):
+        kinds, rows = T.build(T.SIGN)
+        self.assertEqual(kinds, [T.X, T.SIGN])
+        self.assertTrue(all(len(r) == T.VALUE_COLUMN_COUNT + 1 for r in rows))
+        x = rows[0]
+        self.assertEqual((x[0].text, x[0].italic, x[0].math), ("x", True, False))
+        self.assertEqual([x[1].text, x[3].text, x[5].text], ["−∞", "0", "+∞"])
+        self.assertEqual((rows[1][0].text, rows[1][0].math), ("f(x)", True))
+        kinds, rows = T.build(T.VARIATION)
+        self.assertEqual(kinds, [T.X, T.SIGN, T.VARIATION])
+        self.assertEqual(rows[1][0].text, "f′(x)")
+        self.assertEqual([c.text for c in rows[1][1:]], ["", "+", "0", "−", ""])
+        self.assertEqual([c.text for c in rows[2][1:]], ["", T.ARROW_UP, "", T.ARROW_DOWN, ""])
+        self.assertEqual([T.template_column_kind(c) for c in range(6)], self.cols("LFIFIF"))
+
+    def test_roles_and_styles(self):
+        self.assertEqual(T.role_for(T.SIGN, T.INTERVAL), T.R_INTERVAL)
+        self.assertEqual(T.role_for(T.VARIATION, T.INTERVAL), T.R_ARROW)
+        self.assertEqual(T.role_for(T.X, T.FRONTIER, forbidden=True), T.R_FRONTIER)
+        self.assertEqual(T.role_for(T.SIGN, T.FRONTIER, forbidden=True), T.R_FORBIDDEN)
+        for style in (T.LABEL_X_STYLE, T.LABEL_SIGN_STYLE, T.LABEL_VARIATION_STYLE):
+            kind = T.row_kind_from_label_style(style)
+            self.assertIsNotNone(kind)
+            self.assertEqual(T.style_for(T.R_LABEL, kind), style)
+        self.assertEqual(T.style_for(T.R_FRONTIER, T.X), T.HEADER_FRONTIER_STYLE)
+        self.assertEqual(T.style_for(T.R_INTERVAL, T.X), T.HEADER_INTERVAL_STYLE)
+        self.assertEqual(T.style_for(T.R_FRONTIER, T.SIGN), T.FRONTIER_STYLE)
+        self.assertEqual(T.column_kind_from_x_row_style(T.FRONTIER_STYLE), T.FRONTIER)
+        self.assertEqual(T.column_kind_from_x_row_style(T.INTERVAL_STYLE), T.INTERVAL)
+        self.assertIsNone(T.column_kind_from_x_row_style("Normal"))
+
+    def test_choices(self):
+        self.assertEqual(T.choices_for(T.R_INTERVAL, T.SIGN, True, True), [])
+        self.assertEqual(T.choices_for(T.R_FRONTIER, T.X, True, False), [])
+        self.assertEqual(T.choices_for(T.R_INTERVAL, T.X, True, False), [])
+        self.assertEqual(T.choices_for(T.R_FRONTIER, T.SIGN, True, True), [T.A_ZERO, T.A_FORBIDDEN])
+        self.assertEqual(T.choices_for(T.R_FORBIDDEN, T.SIGN, True, True), [T.A_FORBIDDEN])
+        self.assertEqual(T.choices_for(T.R_LABEL, T.SIGN, True, True),
+                         [T.A_SIGN_ROW, T.A_VARIATION_ROW, T.A_DELETE_ROW])
+        self.assertNotIn(T.A_DELETE_ROW, T.choices_for(T.R_LABEL, T.X, True, True))
+        arrows = T.choices_for(T.R_ARROW, T.VARIATION, True, True)
+        self.assertEqual([T.arrow_text(a) for a in arrows], [T.ARROW_UP, T.ARROW_DOWN, T.ARROW_RIGHT])
+        # Ctrl+Espace dans une valeur de x : ajouter / supprimer une valeur
+        self.assertEqual(T.choices_for(T.R_FRONTIER, T.X, True, False, explicit=True),
+                         [T.A_VALUE_LEFT, T.A_VALUE_RIGHT, T.A_DELETE_VALUE])
+        self.assertEqual(T.choices_for(T.R_FRONTIER, T.X, False, False, explicit=True),
+                         [T.A_VALUE_LEFT, T.A_VALUE_RIGHT])
+
+    def test_column_widths(self):
+        for pattern in ("LFIFIF", "LFIFIFIFIF", "LFIFIFIFIFIFIF"):
+            w = T.column_widths(self.cols(pattern))
+            self.assertAlmostEqual(sum(w), 100.0, places=2)
+            self.assertEqual(w[0], T.LABEL_COLUMN_PCT)
+            self.assertTrue(all(x > 0 for x in w))
+        few = T.column_widths(self.cols("LFIFIF"))
+        many = T.column_widths(self.cols("LFIFIFIFIFIFIFIFIFIF"))
+        self.assertEqual(few[1], T.MAX_FRONTIER_PCT)
+        self.assertLess(many[1], few[1])
+        self.assertGreater(many[2], many[1])
+
+    def test_add_and_delete_value_plans(self):
+        self.assertEqual(T.plan_add_value(3, True, 6), (4, T.INTERVAL, T.FRONTIER))
+        self.assertEqual(T.plan_add_value(3, False, 6), (3, T.FRONTIER, T.INTERVAL))
+        with self.assertRaises(IndexError):
+            T.plan_add_value(0, True, 6)
+        cols = self.cols("LFIFIF")
+        self.assertEqual(T.plan_delete_value(cols, 3), [4, 3])
+        self.assertEqual(T.plan_delete_value(cols, 5), [5, 4])
+        self.assertIsNone(T.plan_delete_value(cols, 2))                  # un intervalle
+        self.assertIsNone(T.plan_delete_value(self.cols("LFIF"), 1))     # il faut garder deux valeurs
+
+    def test_extremum_alignment(self):
+        self.assertEqual(T.extremum_align(T.ARROW_UP, T.ARROW_DOWN), "top")
+        self.assertEqual(T.extremum_align(T.ARROW_DOWN, T.ARROW_UP), "bottom")
+        self.assertEqual(T.extremum_align(T.ARROW_UP, T.ARROW_UP), "center")
+        self.assertEqual(T.extremum_align(None, T.ARROW_UP), "bottom")
+        self.assertEqual(T.extremum_align(None, T.ARROW_DOWN), "top")
+        self.assertEqual(T.extremum_align(T.ARROW_UP, None), "top")
+        self.assertEqual(T.extremum_align(T.ARROW_DOWN, None), "bottom")
+        self.assertEqual(T.extremum_align(None, None), "center")
+
+    def test_plain_value(self):
+        for s in ("", " ", "0", "-3", "−∞", "+∞", "2,5"):
+            self.assertTrue(T.is_plain_value(s), s)
+        for s in ("racine 3", "pi/2", "x"):
+            self.assertFalse(T.is_plain_value(s), s)
 
 
 class StringsTests(unittest.TestCase):

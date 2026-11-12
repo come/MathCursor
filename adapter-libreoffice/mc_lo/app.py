@@ -39,6 +39,8 @@ from com.sun.star.view import XSelectionChangeListener
 
 from . import caret, detect, dialog, layout, preview, runtime, services, settings, writer
 from . import paragraph as P
+from . import study as T
+from . import study_uno
 from . import strings as S
 
 # Délai d'inactivité avant détection : elle ne tourne qu'à la PAUSE de frappe.
@@ -72,6 +74,7 @@ class Session(object):
         self.timer = None
         self.committing = False
         self.flow = None           # marqueur pré-placé sur la ligne suivante d'une chaîne
+        self.study_done = None     # case de tableau dont la popup a déjà servi (ou été fermée)
         self.reset_popup()
 
     def reset_popup(self):
@@ -246,8 +249,8 @@ def _show(session, cand, rng, snap, manual, at=None):
     selected = 0 if manual else -1
     footer = {"lang": S.lang(), "source": runtime.preview(_source_of(cand, snap)),
               # le rappel n'a de sens que si Échap met vraiment quelque chose en pause
-              "hint": cand.kind != "edit" and _enabled() and runtime.ner().available,
-              "report": cand.kind != "edit"}
+              "hint": cand.kind not in ("edit", "study") and _enabled() and runtime.ner().available,
+              "report": cand.kind not in ("edit", "study")}
     rows = [c if isinstance(c, dict) else {"latex": c} for c in cand.labels]
     ok = cli.show(rows, pos[0], pos[1], line_height=0,
                   selected_index=selected, show_latex=runtime.show_latex,
@@ -332,6 +335,8 @@ def _tick(session):
         return
     if session.uid not in _sessions or not runtime.ner().available:
         return
+    if session.open and session.cand is not None and session.cand.kind in ("edit", "study"):
+        return  # menu d'une formule sélectionnée ou d'une case de tableau
     if writer.object_selected(session.doc):
         return  # formule ou image sélectionnée : pas de caret texte
     try:
@@ -348,8 +353,6 @@ def _tick(session):
         return
     if session.open and session.manual and snap.same_text(session.snap):
         return  # popup de Ctrl+Espace, texte inchangé : on n'y touche pas
-    if session.open and session.cand is not None and session.cand.kind == "edit":
-        return  # menu d'une formule sélectionnée
     session.pending = snap
     _worker().submit(session, snap, _culture(session.doc))
 
@@ -362,6 +365,8 @@ def _tick_done(session, snap, cand):
     runtime.debug("détection: %s" % ("rien" if cand is None else cand.kind))
     if session.paused or not _enabled() or session.committing:
         return
+    if session.open and session.cand is not None and session.cand.kind in ("edit", "study"):
+        return  # un menu s'est ouvert pendant la détection : on n'y touche pas
     try:
         current = writer.snapshot(session.doc)
     except Exception:
@@ -396,6 +401,9 @@ def _commit(session, idx):
     _close(session)
     if cand is not None and cand.kind == "edit":
         _edit_action(session, cand, idx)
+        return
+    if cand is not None and cand.kind == "study":
+        _study_action(session, cand, idx)
         return
     if cand is None or zr is None:
         return
@@ -462,16 +470,87 @@ def _commit(session, idx):
 # ── formule sélectionnée : encadrer, revenir à la saisie ─────────────────────
 def _on_selection(session):
     """Fil UI, à chaque changement de sélection : une formule MathCursor
-    sélectionnée ouvre son menu ; toute autre sélection le referme."""
+    sélectionnée ouvre son menu, une case de tableau de signe / variation ses
+    actions ; toute autre sélection referme ces menus."""
     if session.committing or session.uid not in _sessions:
         return
-    found = writer.selected_formula(session.doc)
-    editing = session.open and session.cand is not None and session.cand.kind == "edit"
-    if found is None:
-        if editing:
+    doc = session.doc
+    kind = session.cand.kind if session.open and session.cand is not None else None
+    found = writer.selected_formula(doc)
+    if found is not None:
+        # formule d'une étiquette de ligne : les actions de ligne, pas le menu d'édition
+        where = study_uno.locate(doc, found[0].getAnchor())
+        if where is not None and study_uno.role_at(where[1], where[2], where[3]) == T.R_LABEL:
+            _show_study(session, where, False)
+            return
+        _show_edit(session, found)
+        return
+    if kind == "edit":
+        _close(session)
+        kind = None
+    where = None
+    if not writer.object_selected(doc):
+        try:
+            if doc.getCurrentController().getViewCursor().isCollapsed():
+                where = study_uno.locate(doc)
+        except Exception:
+            where = None
+    if where is None:
+        session.study_done = None
+        if kind == "study":
             _close(session)
         return
-    _show_edit(session, found)
+    if kind in (None, "study"):
+        _show_study(session, where, False)
+
+
+_STUDY_LABELS = {
+    T.A_UP: T.ARROW_UP, T.A_DOWN: T.ARROW_DOWN, T.A_RIGHT: T.ARROW_RIGHT, T.A_ZERO: "0",
+}
+
+
+def _show_study(session, where, explicit):
+    """Actions de la case de tableau où se trouve le caret. `explicit` =
+    Ctrl+Espace : rouvre même une popup déjà fermée et montre les actions de la
+    ligne x. Renvoie True si une popup est affichée."""
+    table, s, row, col = where
+    key = (table.getName(), row, col)
+    actions = study_uno.choices(s, row, col, explicit)
+    if not actions or (not explicit and session.study_done == key):
+        if session.open and session.cand is not None and session.cand.kind == "study" \
+                and session.cand.meta.get("key") != key:
+            _close(session)
+        return False
+    labels = [{"text": _STUDY_LABELS.get(a) or S.t("study_" + a)} for a in actions]
+    sig = ("study", key, tuple(actions))
+    if session.open and session.cand is not None and session.cand.sig == sig:
+        return True
+    runtime.debug("tableau: popup de la case %r (%s)" % (key, ", ".join(actions)))
+    cand = detect.Candidate("study", 0, 0, [], labels,
+                            {"table": table, "row": row, "col": col, "actions": actions,
+                             "key": key, "steno": ""}, sig)
+    at = None
+    if writer.object_selected(session.doc):
+        at = writer.mouse_position()
+        if at is not None:
+            at = (at[0] + 4, at[1] + 18)
+    return _show(session, cand, None, None, False, at=at)
+
+
+def _study_action(session, cand, idx):
+    meta = cand.meta
+    session.study_done = meta["key"]
+    if idx < 0 or idx >= len(meta["actions"]):
+        return
+    runtime.log("tableau: %s en ligne %d, colonne %d" % (meta["actions"][idx], meta["row"], meta["col"]))
+    session.committing = True
+    try:
+        _undoable(session.doc, study_uno.apply, session.doc, meta["table"], meta["row"],
+                  meta["col"], meta["actions"][idx])
+    except Exception:
+        runtime.log("tableau: erreur " + traceback.format_exc())
+    finally:
+        session.committing = False
 
 
 def _show_edit(session, found):
@@ -549,6 +628,8 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
     def keyPressed(self, ev):
         s = self._s
         code = ev.KeyCode
+        runtime.debug("touche enfoncée (code %d, popup %s)" % (
+            code, s.cand.kind if s.open and s.cand is not None else "fermée"))
         if not s.open or _g["owner"] is not s:
             if s.flow is not None and code == _K_RETURN and not ev.Modifiers:
                 return _exit_flow(s)
@@ -579,15 +660,23 @@ class _KeyHandler(unohelper.Base, XKeyHandler):
                 cli.activate(True)  # valide le premier candidat, même sans navigation
             return True
         if code == _K_ESCAPE:
-            editing = s.cand is not None and s.cand.kind == "edit"
+            kind = s.cand.kind if s.cand is not None else None
+            if kind == "study":
+                s.study_done = s.cand.meta.get("key")  # ne se rouvre pas dans cette case
             _close(s)
-            if editing:
+            if kind in ("edit", "study"):
                 return True
             if _enabled() and runtime.ner().available and not s.paused:
                 s.paused = True  # jusqu'au prochain Ctrl+Espace (ADR 2026-10-14)
                 runtime.log("auto: en pause pour ce document (Échap)")
                 _status(s.doc, S.t("paused"))
             return True
+        if s.cand is not None and s.cand.kind == "study":
+            # dans une case de tableau, la popup s'efface à la première touche :
+            # on écrit directement
+            s.study_done = s.cand.meta.get("key")
+            _close(s)
+            return False
         # toute autre touche : l'utilisateur continue de taper. La popup reste et
         # sera rafraîchie ou fermée par le tick après la pause (pas de clignotement).
         return False
@@ -815,8 +904,19 @@ def trigger(doc):
     snap = writer.snapshot(doc)
     if snap is None:
         return
+    # valeur de x d'un tableau, vide ou simple nombre : rien à convertir, on
+    # propose d'ajouter ou de supprimer une valeur
+    where = study_uno.locate(doc)
+    if where is not None and where[1].rows[where[2]] == T.X \
+            and where[1].columns[where[3]] == T.FRONTIER \
+            and T.is_plain_value(snap.para.text) and _show_study(s, where, True):
+        return
     cand = detect.manual(snap.para, snap.caret, engine, _culture(doc))
     if cand is None:
+        # case de tableau de signe / variation sans rien à convertir : ses actions
+        where = study_uno.locate(doc)
+        if where is not None and _show_study(s, where, True):
+            return
         runtime.log("ctrl+espace: rien de lisible au caret")
         if s.open:
             _close(s)
@@ -999,6 +1099,30 @@ def columns(doc, count):
     if s.open:
         _close(s)
     _undoable(doc, layout.insert_columns, doc, count)
+
+
+def study_table(doc, kind):
+    """Insère un tableau de signe (`T.SIGN`) ou de variation (`T.VARIATION`)."""
+    s = _ensure(doc)
+    if writer.object_selected(doc):
+        return
+    if s.open:
+        _close(s)
+    engine = runtime.engine()
+
+    def make_formula(cell, cursor, text):
+        steno = text.replace(T.PRIME, "'")  # le moteur lit l'apostrophe, pas le signe prime
+        res = engine.analyze(steno, _culture(doc)) if engine.available else None
+        if not res or not res.get("ranked"):
+            raise ValueError(text)
+        obj = writer.insert_formula(doc, cursor, res["ranked"][0]["starmath"], _font())
+        writer.set_source(obj, "eq", [(steno, 0)])
+
+    s.committing = True
+    try:
+        _undoable(doc, study_uno.insert, doc, kind, make_formula)
+    finally:
+        s.committing = False
 
 
 def tutorial(doc):

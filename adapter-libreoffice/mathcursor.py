@@ -168,6 +168,16 @@ def columns_4(*args):
     _guard(app.columns, _doc(), 4)
 
 
+def sign_table(*args):
+    """Tableau de signe."""
+    _guard(app.study_table, _doc(), "sign")
+
+
+def variation_table(*args):
+    """Tableau de variation."""
+    _guard(app.study_table, _doc(), "variation")
+
+
 def report(*args):
     """Ouvre la fenêtre « Signaler une erreur »."""
     _guard(app.report, _doc())
@@ -187,5 +197,5 @@ def about(*args):
 g_exportedScripts = (trigger, convert_selection, autodetect_start, autodetect_autostart,
                      autodetect_stop, toggle_autodetect, toggle_physchem, toggle_units,
                      callout_theorem, callout_definition, callout_example, callout_property,
-                     columns_1, columns_2, columns_3, columns_4,
+                     columns_1, columns_2, columns_3, columns_4, sign_table, variation_table,
                      settings, report, tutorial, about)

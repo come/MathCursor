@@ -162,9 +162,29 @@
             </node>
           </node>
           <node oor:name="M09" oor:op="replace">
-            <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$sign_table?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Tableau de signe</value>
+              <value xml:lang="en">Sign table</value>
+              <value xml:lang="en-US">Sign table</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
           <node oor:name="M10" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$variation_table?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Tableau de variation</value>
+              <value xml:lang="en">Variation table</value>
+              <value xml:lang="en-US">Variation table</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M11" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+          </node>
+          <node oor:name="M12" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$settings?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">Paramètres…</value>
@@ -174,7 +194,7 @@
             <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
-          <node oor:name="M11" oor:op="replace">
+          <node oor:name="M13" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$tutorial?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">Tutoriel</value>
@@ -184,7 +204,7 @@
             <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
-          <node oor:name="M12" oor:op="replace">
+          <node oor:name="M14" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$report?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">Signaler une erreur…</value>
@@ -194,7 +214,7 @@
             <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
-          <node oor:name="M13" oor:op="replace">
+          <node oor:name="M15" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$about?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">À propos / licence</value>
@@ -250,6 +270,16 @@
           <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
         </node>
         <node oor:name="T05" oor:op="replace">
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$sign_table?language=Python&amp;location=user:uno_packages</value></prop>
+          <prop oor:name="Title" oor:type="xs:string">
+            <value xml:lang="fr">Tableau</value>
+            <value xml:lang="en">Table</value>
+            <value xml:lang="en-US">Table</value>
+          </prop>
+          <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+          <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+        </node>
+        <node oor:name="T06" oor:op="replace">
           <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$settings?language=Python&amp;location=user:uno_packages</value></prop>
           <prop oor:name="Title" oor:type="xs:string">
             <value xml:lang="fr">Paramètres</value>

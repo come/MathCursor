@@ -569,6 +569,86 @@ def colonnes(lo):
     lo.close(doc)
 
 
+def _goto_cell(doc, table, row, col):
+    doc.getCurrentController().getViewCursor().gotoRange(
+        table.getCellByPosition(col, row).getStart(), False)
+
+
+def _texts(show):
+    return [c.get("text") for c in show["candidates"]] if show else []
+
+
+def tableau_de_signe(lo):
+    """Tableau de signe : gabarit, étiquette en formule, valeur de x sélectionnée."""
+    doc = lo.new_doc()
+    lo.invoke(doc, "sign_table")
+    table = doc.getTextTables().getByIndex(0)
+    assert table.getRows().getCount() == 2 and table.getColumns().getCount() == 6
+    cell = table.getCellByPosition
+    assert cell(0, 0).getString() == "x" and cell(3, 0).getString() == "0", "ligne x"
+    assert [cell(c, 1).getString() for c in range(1, 6)] == ["", "+", "0", "−", ""]
+    assert first_object(doc).Description == "f(x)", "l'étiquette f(x) est une formule"
+    vc = doc.getCurrentController().getViewCursor()
+    assert vc.Cell is not None and vc.Cell.CellName == "D1", "le caret arrive sur la valeur de x du milieu"
+    lo.close(doc)
+
+
+def tableau_de_variation(lo):
+    """Tableau de variation : popups de case (flèches, valeur interdite, lignes,
+    valeurs de x)."""
+    doc = lo.new_doc()
+    lo.invoke(doc, "variation_table")
+    table = doc.getTextTables().getByIndex(0)
+    cell = table.getCellByPosition
+    assert table.getRows().getCount() == 3
+    assert cell(2, 2).getString() == "↗" and cell(4, 2).getString() == "↘"
+    # case de flèche : palette ↗ ↘ →
+    lo.popup()
+    _goto_cell(doc, table, 2, 2)
+    show = lo.wait_popup(timeout=5)
+    assert _texts(show) == ["↗", "↘", "→"], _texts(show)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)
+    assert cell(2, 2).getString() == "→", cell(2, 2).getString()
+    # frontière d'une ligne de signe : 0 / valeur interdite (toute la colonne)
+    lo.popup()
+    _goto_cell(doc, table, 1, 3)
+    show = lo.wait_popup(timeout=5)
+    assert len(_texts(show)) == 2 and _texts(show)[0] == "0", _texts(show)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)
+    assert cell(3, 1).getString() == "‖" and cell(3, 2).getString() == "‖", "valeur interdite"
+    # étiquette (formule cliquée) : ajouter une ligne de signe
+    lo.popup()
+    label = None
+    objs = doc.getEmbeddedObjects()
+    for i in range(objs.getCount()):
+        if objs.getByIndex(i).Description == "f(x)":
+            label = objs.getByIndex(i)
+    doc.getCurrentController().select(label)
+    show = lo.wait_popup(timeout=5)
+    assert len(_texts(show)) == 3, _texts(show)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)
+    assert table.getRows().getCount() == 4, "une ligne de signe devait s'ajouter"
+    assert cell(3, 3).getString() == "‖", "la nouvelle ligne suit la valeur interdite"
+    # valeur de x : Ctrl+Espace propose d'ajouter une valeur
+    lo.popup()
+    _goto_cell(doc, table, 0, 3)
+    lo.quiet(0.4)
+    lo.popup()
+    lo.invoke(doc, "trigger")
+    show = lo.wait_popup(timeout=5)
+    assert len(_texts(show)) == 3, _texts(show)
+    lo.key(doc, H.K_DOWN)
+    lo.key(doc, H.K_RETURN)
+    assert table.getColumns().getCount() == 8, table.getColumns().getCount()
+    lo.close(doc)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -587,6 +667,7 @@ SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule
              source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
              modes_du_document, reglages_de_notation, fenetre_parametres, bascule_detection,
              compteur_d_usage, signalement, mise_a_jour_et_tutoriel, encadres, colonnes,
+             tableau_de_signe, tableau_de_variation,
              deux_documents]
 
 

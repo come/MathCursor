@@ -52,6 +52,8 @@ MENU = [
         ("columns_3", "3 colonnes", "3 columns"),
         ("columns_4", "4 colonnes", "4 columns"),
     ]),
+    ("sign_table", "Tableau de signe", "Sign table"),
+    ("variation_table", "Tableau de variation", "Variation table"),
     SEP,
     ("settings", "Paramètres…", "Settings…"),
     ("tutorial", "Tutoriel", "Tutorial"),
@@ -64,6 +66,7 @@ TOOLBAR = [
     ("toggle_autodetect", "Détection auto", "Auto-detect"),
     ("toggle_physchem", "Physique-chimie", "Phys-chem"),
     ("toggle_units", "Unités", "Units"),
+    ("sign_table", "Tableau", "Table"),
     ("settings", "Paramètres", "Settings"),
 ]
 
