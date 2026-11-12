@@ -188,6 +188,39 @@ def set_mode(doc, name, on):
 _FONT_PROPS = ("FontNameVariables", "FontNameFunctions", "FontNameNumbers", "FontNameText")
 
 
+def _set_font(model, font):
+    """Pose la police des formules. Changer un nom de police dans LibreOffice
+    Math remet l'italique à faux et réduit la formule à une taille minuscule
+    tant que la taille de base n'est pas reposée (constaté le 2026-11-12) : on
+    garde donc italique et taille, et on les repose après."""
+    kept = {}
+    for name in _FONT_PROPS:
+        flag = name.replace("FontName", "Font") + "IsItalic"
+        try:
+            kept[flag] = model.getPropertyValue(flag)
+        except Exception:
+            pass
+    try:
+        base = model.getPropertyValue("BaseFontHeight")
+    except Exception:
+        base = None
+    for name in _FONT_PROPS:
+        try:
+            model.setPropertyValue(name, font)
+        except Exception:
+            pass
+    for flag, value in kept.items():
+        try:
+            model.setPropertyValue(flag, value)
+        except Exception:
+            pass
+    if base:
+        try:
+            model.setPropertyValue("BaseFontHeight", base)
+        except Exception:
+            pass
+
+
 def insert_formula(doc, text_range, starmath, font=None):
     """Remplace `text_range` par une formule Math, à sa taille naturelle. `font` :
     police des formules choisie dans les Paramètres (None = celle de LibreOffice)."""
@@ -201,13 +234,9 @@ def insert_formula(doc, text_range, starmath, font=None):
     obj.AnchorType = _as_character()
     text.insertTextContent(text_range, obj, False)
     model = obj.Component
-    if font:
-        for name in _FONT_PROPS:
-            try:
-                model.setPropertyValue(name, font)
-            except Exception:
-                pass
     model.Formula = starmath
+    if font:
+        _set_font(model, font)
     # Bloc aligné (chaîne / système : cellules alignr/alignl) : LibreOffice écarte
     # les colonnes d'un `matrix` de 30 % → trou autour du signe. On resserre, sauf
     # si le bloc contient une vraie matrice (ses colonnes se colleraient).

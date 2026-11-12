@@ -399,6 +399,8 @@ def reglages_de_notation(lo):
         assert f and "left [" in f[0], f
         model = first_object(doc).Component
         assert model.FontNameVariables == "Latin Modern Math", model.FontNameVariables
+        assert model.FontVariablesIsItalic, "les variables restent en italique"
+        assert first_object(doc).Height > 600, "formule minuscule : %d" % first_object(doc).Height
         doc.close(True)
     finally:
         lo.settings()
