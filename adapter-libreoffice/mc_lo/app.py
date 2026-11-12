@@ -37,7 +37,7 @@ from com.sun.star.awt import XCallback, XKeyHandler, XTopWindowListener
 from com.sun.star.util import XCloseListener
 from com.sun.star.view import XSelectionChangeListener
 
-from . import caret, detect, dialog, preview, runtime, services, settings, writer
+from . import caret, detect, dialog, layout, preview, runtime, services, settings, writer
 from . import paragraph as P
 from . import strings as S
 
@@ -960,6 +960,45 @@ def report(doc):
     except Exception:
         pass
     _open_report(doc, "", "", context)
+
+
+def _undoable(doc, fn, *args):
+    """Exécute `fn(*args)` en un seul pas d'annulation."""
+    undo = None
+    try:
+        undo = doc.getUndoManager()
+        undo.enterUndoContext("MathCursor")
+    except Exception:
+        undo = None
+    try:
+        return fn(*args)
+    finally:
+        if undo is not None:
+            try:
+                undo.leaveUndoContext()
+            except Exception:
+                pass
+
+
+def callout(doc, key):
+    """Encadré (théorème, définition, exemple, propriété) autour de la sélection
+    ou du paragraphe courant."""
+    s = _ensure(doc)
+    if writer.object_selected(doc):
+        return
+    if s.open:
+        _close(s)
+    _undoable(doc, layout.insert_callout, doc, key, S.lang())
+
+
+def columns(doc, count):
+    """Mise en colonnes : tableau d'une ligne sans cadre."""
+    s = _ensure(doc)
+    if writer.object_selected(doc):
+        return
+    if s.open:
+        _close(s)
+    _undoable(doc, layout.insert_columns, doc, count)
 
 
 def tutorial(doc):

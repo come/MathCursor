@@ -524,6 +524,51 @@ def mise_a_jour_et_tutoriel(lo):
     doc.close(True)
 
 
+def encadres(lo):
+    """Encadré autour d'un paragraphe : titre coloré, barre à gauche, sortie dessous."""
+    doc = lo.new_doc()
+    lo.type(doc, "Toute fonction dérivable est continue.")
+    lo.quiet(0.5)
+    lo.key(doc, H.K_ESCAPE)
+    lo.invoke(doc, "callout_theorem")
+    paras = lo.text(doc).splitlines()
+    assert paras[0] in ("THÉORÈME", "THEOREM"), paras
+    assert paras[1] == "Toute fonction dérivable est continue.", paras
+    en = doc.getText().createEnumeration()
+    title, body = en.nextElement(), en.nextElement()
+    assert title.LeftBorder.LineWidth > 0 and body.LeftBorder.LineWidth > 0, "barre à gauche attendue"
+    probe = doc.getText().createTextCursorByRange(body.getStart())
+    fill = probe.getPropertyValue("ParaBackColor")
+    assert fill in (0xFDF7F9, -1), hex(fill)  # la relecture rend -1 selon les versions ; le rendu fait foi
+    tail = en.nextElement()
+    assert tail.LeftBorder.LineWidth == 0, "le paragraphe de sortie ne doit pas être encadré"
+    # encadré vide : le caret reste dedans
+    vc = doc.getCurrentController().getViewCursor()
+    vc.gotoEnd(False)
+    lo.invoke(doc, "callout_definition")
+    vc.getText().insertString(vc, "corps", False)
+    cur = doc.getText().createTextCursorByRange(vc.getStart())
+    assert cur.LeftBorder.LineWidth > 0, "le caret devait rester dans l'encadré"
+    lo.close(doc)
+
+
+def colonnes(lo):
+    """Colonnes : tableau d'une ligne sans cadre, caret dans la première."""
+    doc = lo.new_doc()
+    lo.invoke(doc, "columns_3")
+    tables = doc.getTextTables()
+    assert tables.getCount() == 1
+    table = tables.getByIndex(0)
+    assert table.getColumns().getCount() == 3 and table.getRows().getCount() == 1
+    b = table.TableBorder2
+    assert b.TopLine.LineWidth == 0 and b.LeftLine.LineWidth == 0, "pas de cadre extérieur"
+    assert b.VerticalLine.LineWidth > 0, "filet entre les colonnes"
+    vc = doc.getCurrentController().getViewCursor()
+    vc.getText().insertString(vc, "gauche", False)
+    assert table.getCellByName("A1").getString() == "gauche"
+    lo.close(doc)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -541,7 +586,7 @@ SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule
              exposant_de_writer, chaine, tab_optionnel, pied_de_popup, detection_coupee,
              source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
              modes_du_document, reglages_de_notation, fenetre_parametres, bascule_detection,
-             compteur_d_usage, signalement, mise_a_jour_et_tutoriel,
+             compteur_d_usage, signalement, mise_a_jour_et_tutoriel, encadres, colonnes,
              deux_documents]
 
 

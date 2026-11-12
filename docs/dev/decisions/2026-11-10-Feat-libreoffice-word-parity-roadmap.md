@@ -126,7 +126,7 @@ manuelle dans Writer en miroir du tutoriel en 14 sections, comparée à Word.
 - [x] 3. Source et édition (2026-11-11, ADR 2026-11-11-Feat-libreoffice-source-edit)
 - [x] 4. Barre et réglages (2026-11-12, ADR 2026-11-11-Feat-libreoffice-toolbar-settings)
 - [x] 5. Services (2026-11-12, ADR 2026-11-12-Feat-libreoffice-services ; rien de déployé)
-- [ ] 6. Encadrés et colonnes
+- [x] 6. Encadrés et colonnes (2026-11-12, ADR 2026-11-12-Feat-libreoffice-callouts-columns)
 - [ ] 7. Tableaux de signe / variation
 - [ ] 8. Courbe
 - [ ] 9. Livraison

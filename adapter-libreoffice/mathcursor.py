@@ -128,6 +128,46 @@ def settings(*args):
     _guard(app.open_settings, _doc())
 
 
+def callout_theorem(*args):
+    """Encadré Théorème."""
+    _guard(app.callout, _doc(), "theorem")
+
+
+def callout_definition(*args):
+    """Encadré Définition."""
+    _guard(app.callout, _doc(), "definition")
+
+
+def callout_example(*args):
+    """Encadré Exemple."""
+    _guard(app.callout, _doc(), "example")
+
+
+def callout_property(*args):
+    """Encadré Propriété."""
+    _guard(app.callout, _doc(), "property")
+
+
+def columns_1(*args):
+    """Bloc d'une colonne."""
+    _guard(app.columns, _doc(), 1)
+
+
+def columns_2(*args):
+    """Deux colonnes."""
+    _guard(app.columns, _doc(), 2)
+
+
+def columns_3(*args):
+    """Trois colonnes."""
+    _guard(app.columns, _doc(), 3)
+
+
+def columns_4(*args):
+    """Quatre colonnes."""
+    _guard(app.columns, _doc(), 4)
+
+
 def report(*args):
     """Ouvre la fenêtre « Signaler une erreur »."""
     _guard(app.report, _doc())
@@ -146,4 +186,6 @@ def about(*args):
 # Fonctions exposées au Script Provider de LibreOffice.
 g_exportedScripts = (trigger, convert_selection, autodetect_start, autodetect_autostart,
                      autodetect_stop, toggle_autodetect, toggle_physchem, toggle_units,
+                     callout_theorem, callout_definition, callout_example, callout_property,
+                     columns_1, columns_2, columns_3, columns_4,
                      settings, report, tutorial, about)

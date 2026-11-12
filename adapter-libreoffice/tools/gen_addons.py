@@ -28,7 +28,8 @@ URL = ("vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$%s"
 
 SEP = ("-", None, None)
 
-# (macro, libellé français, libellé anglais)
+# (macro, libellé français, libellé anglais) ; une macro None ouvre un sous-menu,
+# dont les entrées suivent en quatrième position.
 MENU = [
     ("trigger", "Convertir (Ctrl+Espace)", "Convert (Ctrl+Space)"),
     SEP,
@@ -38,6 +39,19 @@ MENU = [
      "Physics-chemistry (this document): on / off"),
     ("toggle_units", "Unités (ce document) : activer / désactiver",
      "Units (this document): on / off"),
+    SEP,
+    (None, "Encadré", "Callout", [
+        ("callout_theorem", "Théorème", "Theorem"),
+        ("callout_definition", "Définition", "Definition"),
+        ("callout_property", "Propriété", "Property"),
+        ("callout_example", "Exemple", "Example"),
+    ]),
+    (None, "Colonnes", "Columns", [
+        ("columns_1", "1 colonne", "1 column"),
+        ("columns_2", "2 colonnes", "2 columns"),
+        ("columns_3", "3 colonnes", "3 columns"),
+        ("columns_4", "4 colonnes", "4 columns"),
+    ]),
     SEP,
     ("settings", "Paramètres…", "Settings…"),
     ("tutorial", "Tutoriel", "Tutorial"),
@@ -89,8 +103,20 @@ def esc(s):
 
 
 def node(name, item, indent):
-    fn, fr, en = item
+    fn, fr, en = item[0], item[1], item[2]
     p = " " * indent
+    if fn is None:
+        inner = "".join(node("%s_%02d" % (name, k + 1), child, indent + 4)
+                        for k, child in enumerate(item[3]))
+        return ('%s<node oor:name="%s" oor:op="replace">\n'
+                '%s  <prop oor:name="Title" oor:type="xs:string">\n'
+                '%s    <value xml:lang="fr">%s</value>\n'
+                '%s    <value xml:lang="en">%s</value>\n'
+                '%s    <value xml:lang="en-US">%s</value>\n'
+                '%s  </prop>\n'
+                '%s  <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>\n'
+                '%s  <node oor:name="Submenu">\n%s%s  </node>\n'
+                '%s</node>\n') % (p, name, p, p, esc(fr), p, esc(en), p, esc(en), p, p, p, inner, p, p)
     if fn == "-":
         return ('%s<node oor:name="%s" oor:op="replace">\n'
                 '%s  <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>\n'

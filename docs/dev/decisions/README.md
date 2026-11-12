@@ -20,6 +20,7 @@ Format et conventions : voir
 ## Index chronologique (plus récent en haut)
 
 ### 2026-11-12
+- `[molle]` Feat — [LibreOffice : encadrés et colonnes (chantier 6)](2026-11-12-Feat-libreoffice-callouts-columns.md) — sous-menus « Encadré » (théorème, définition, propriété, exemple : titre coloré, barre à gauche, fond teinté, mêmes couleurs que Word) et « Colonnes » (tableau d'une ligne sans cadre, filet entre colonnes). Styles nommés, cadre de texte et sections en colonnes écartés.
 - `[molle]` Feat — [LibreOffice : services (chantier 5)](2026-11-12-Feat-libreoffice-services.md) — compteur d'usage anonyme au même point d'accès que Word (fichier d'attente distinct, réglage commun), vérification de mise à jour par le champ `oxt` de `/api/v1/version`, fenêtre « Signaler une erreur » (envoi sur clic, journal et paragraphe en cases à cocher, ni capture ni identifiant), tutoriel `.odt` généré depuis la spécification du tutoriel Word, section LibreOffice dans `privacy.html`. Rien n'est déployé. `usage.json` partagé et identifiant d'installation écartés.
 
 ### 2026-11-11

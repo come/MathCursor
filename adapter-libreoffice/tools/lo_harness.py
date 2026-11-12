@@ -212,6 +212,16 @@ class Office(object):
         cur.gotoEnd(True)
         doc.getCurrentController().select(cur)
 
+    def close(self, doc):
+        """Ferme `doc`. Le caret sort d'abord d'un éventuel tableau : fermer par
+        l'API un document dont le curseur de vue est dans une cellule fait tomber
+        LibreOffice (constaté le 2026-11-12, sans rapport avec l'extension)."""
+        try:
+            doc.getCurrentController().getViewCursor().gotoRange(doc.getText().getEnd(), False)
+        except Exception:
+            pass
+        doc.close(True)
+
     def accept(self, doc):
         """Valide le premier candidat : ↓ puis Entrée (réglage par défaut)."""
         self.key(doc, K_DOWN)

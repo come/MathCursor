@@ -62,6 +62,109 @@
             <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
           </node>
           <node oor:name="M07" oor:op="replace">
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Encadré</value>
+              <value xml:lang="en">Callout</value>
+              <value xml:lang="en-US">Callout</value>
+            </prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+            <node oor:name="Submenu">
+              <node oor:name="M07_01" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$callout_theorem?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">Théorème</value>
+                  <value xml:lang="en">Theorem</value>
+                  <value xml:lang="en-US">Theorem</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+              <node oor:name="M07_02" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$callout_definition?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">Définition</value>
+                  <value xml:lang="en">Definition</value>
+                  <value xml:lang="en-US">Definition</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+              <node oor:name="M07_03" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$callout_property?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">Propriété</value>
+                  <value xml:lang="en">Property</value>
+                  <value xml:lang="en-US">Property</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+              <node oor:name="M07_04" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$callout_example?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">Exemple</value>
+                  <value xml:lang="en">Example</value>
+                  <value xml:lang="en-US">Example</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+            </node>
+          </node>
+          <node oor:name="M08" oor:op="replace">
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Colonnes</value>
+              <value xml:lang="en">Columns</value>
+              <value xml:lang="en-US">Columns</value>
+            </prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+            <node oor:name="Submenu">
+              <node oor:name="M08_01" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$columns_1?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">1 colonne</value>
+                  <value xml:lang="en">1 column</value>
+                  <value xml:lang="en-US">1 column</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+              <node oor:name="M08_02" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$columns_2?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">2 colonnes</value>
+                  <value xml:lang="en">2 columns</value>
+                  <value xml:lang="en-US">2 columns</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+              <node oor:name="M08_03" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$columns_3?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">3 colonnes</value>
+                  <value xml:lang="en">3 columns</value>
+                  <value xml:lang="en-US">3 columns</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+              <node oor:name="M08_04" oor:op="replace">
+                <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$columns_4?language=Python&amp;location=user:uno_packages</value></prop>
+                <prop oor:name="Title" oor:type="xs:string">
+                  <value xml:lang="fr">4 colonnes</value>
+                  <value xml:lang="en">4 columns</value>
+                  <value xml:lang="en-US">4 columns</value>
+                </prop>
+                <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+                <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+              </node>
+            </node>
+          </node>
+          <node oor:name="M09" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+          </node>
+          <node oor:name="M10" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$settings?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">Paramètres…</value>
@@ -71,7 +174,7 @@
             <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
-          <node oor:name="M08" oor:op="replace">
+          <node oor:name="M11" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$tutorial?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">Tutoriel</value>
@@ -81,7 +184,7 @@
             <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
-          <node oor:name="M09" oor:op="replace">
+          <node oor:name="M12" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$report?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">Signaler une erreur…</value>
@@ -91,7 +194,7 @@
             <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
             <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
-          <node oor:name="M10" oor:op="replace">
+          <node oor:name="M13" oor:op="replace">
             <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$about?language=Python&amp;location=user:uno_packages</value></prop>
             <prop oor:name="Title" oor:type="xs:string">
               <value xml:lang="fr">À propos / licence</value>
