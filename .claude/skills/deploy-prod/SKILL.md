@@ -18,6 +18,7 @@ Pipeline de release pour MathCursor. Orchestre :
 2. Rebuild WASM démo + mirror vers `docs/demo/`
 3. Vérification de l'installer (déjà buildé par l'utilisateur)
 4. Upload R2 (nouvelle version)
+4c. **(Conditionnel)** Extension LibreOffice : build signé du `.oxt`, contrôles, upload R2 (cf. étape 4c)
 4b. **(Conditionnel)** Re-upload du modèle NER sur R2 — UNIQUEMENT s'il a été réentraîné depuis le dernier déploiement (consommé par la CI VSIX VSCode, pas par l'installer Word)
 5. Ajout carte changelog FR sur `docs/releases.html` + bump CTA
 6. Deploy Cloudflare Pages
@@ -133,6 +134,40 @@ Le script vérifie la présence de `models/latest/model_quantized.onnx` +
 
 > Note : le bucket `mathcursor-models` n'est **pas** touché par le cleanup de
 > l'étape 7 (qui ne vise que `mathcursor-releases`) — aucune interaction.
+
+---
+
+## Étape 4c — Extension LibreOffice `.oxt` (CONDITIONNEL)
+
+⚠️ **Étape indépendante de la release Word.** L'extension LibreOffice a sa propre
+version (`adapter-libreoffice/oxt/description.xml`) et un seul fichier sur R2
+(`MathCursor.oxt`, servi par `/download/latest.oxt`). Cf. ADR
+`2026-11-12-Feat-libreoffice-delivery`.
+
+Demande via AskUserQuestion : **« L'extension LibreOffice doit-elle être publiée
+avec cette release ? »**
+
+- **Non** (défaut) → **skip**.
+- **Oui** → dans l'ordre, et stop au premier échec :
+
+```bash
+# 1) version : bump de <version value="…"/> dans adapter-libreoffice/oxt/description.xml
+# 2) build SIGNÉ (même certificat Certum que l'installer Word, session SimplySign ouverte)
+python adapter-libreoffice/build_oxt.py --sign <EMPREINTE>
+# 3) contrôles (Python de LibreOffice ; profil temporaire, faux site local)
+"C:/Program Files/LibreOffice/program/python.exe" adapter-libreoffice/tools/oxt_smoke.py
+"C:/Program Files/LibreOffice/program/python.exe" adapter-libreoffice/tools/lo_integration.py
+# 4) upload
+tools/cloudflare/deploy.sh oxt
+```
+
+Puis mets `LATEST_OXT_VERSION` à la nouvelle version dans `docs/functions/_latest.js`
+(l'extension installée la lit par `/api/v1/version`, champ `oxt`, pour signaler la
+mise à jour) : elle partira avec le deploy du site de l'étape 6.
+
+> Une version publiée est TOUJOURS signée : sans `--sign`, `build_oxt.py` l'annonce
+> (« build de test, à ne pas publier »). Vérifie la signature d'un binaire extrait
+> du `.oxt` (`signtool verify /pa`) avant l'upload, comme pour l'EXE Word.
 
 ---
 

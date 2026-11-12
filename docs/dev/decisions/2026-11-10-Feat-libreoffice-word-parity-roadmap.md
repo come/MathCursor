@@ -120,7 +120,7 @@ manuelle dans Writer en miroir du tutoriel en 14 sections, comparée à Word.
 
 ## Plan en cours — état d'avancement
 
-- [ ] 0. Socle (code fait au 2026-11-11 ; restent l'essai à la main dans Writer et la republication R2)
+- [x] 0. Socle (2026-11-11)
 - [x] 1. Déclencheurs (2026-11-11, ADR 2026-11-11-Feat-libreoffice-triggers ; recette à l'œil à faire)
 - [x] 2. Popup (2026-11-11, ADR 2026-11-11-Feat-libreoffice-popup)
 - [x] 3. Source et édition (2026-11-11, ADR 2026-11-11-Feat-libreoffice-source-edit)
@@ -129,4 +129,8 @@ manuelle dans Writer en miroir du tutoriel en 14 sections, comparée à Word.
 - [x] 6. Encadrés et colonnes (2026-11-12, ADR 2026-11-12-Feat-libreoffice-callouts-columns)
 - [x] 7. Tableaux de signe / variation (2026-11-12, ADR 2026-11-12-Feat-libreoffice-study-tables ; écarts listés)
 - [x] 8. Courbe (2026-11-12, ADR 2026-11-12-Feat-libreoffice-curves)
-- [ ] 9. Livraison
+- [x] 9. Livraison (2026-11-12, ADR 2026-11-12-Feat-libreoffice-delivery ; préparée, rien de publié)
+
+Reste après les dix chantiers (2026-11-12) : recette manuelle dans Writer, puis
+publication (build signé, envoi R2, déploiement du site) sur décision de
+l'utilisateur. Écarts assumés avec Word : listés dans chaque ADR de chantier.

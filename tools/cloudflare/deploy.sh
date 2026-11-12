@@ -2,7 +2,10 @@
 # MathCursor — script de déploiement Cloudflare Pages.
 #
 # Usage :
-#   tools/cloudflare/deploy.sh [site|installer VERSION|vsix VERSION [DIR]|model]
+#   tools/cloudflare/deploy.sh [site|installer VERSION|oxt|vsix VERSION [DIR]|model]
+#
+#   oxt   = upload de l'extension LibreOffice (adapter-libreoffice/MathCursor.oxt,
+#           construite signée) vers le bucket mathcursor-releases.
 #
 #   vsix  = upload des VSIX VS Code multiplateforme (alphas) construits par la CI
 #           vers le bucket mathcursor-releases (cf. README §Publier un VSIX).
@@ -68,6 +71,29 @@ case "$cmd" in
     echo "N'oublie pas :"
     echo "  - Mettre à jour LATEST_VERSION dans docs/functions/download/[[filename]].js"
     echo "  - Ajouter l'entrée dans docs/releases.html"
+    echo "  - Re-déployer le site : $0 site"
+    ;;
+
+  oxt)
+    # Extension LibreOffice : un seul fichier non versionné sur R2 (alias
+    # latest.oxt → MathCursor.oxt, cf. docs/functions/_latest.js). À construire
+    # SIGNÉE : python adapter-libreoffice/build_oxt.py --sign <empreinte>.
+    # ADR 2026-11-12-Feat-libreoffice-delivery.
+    file="$ROOT/adapter-libreoffice/MathCursor.oxt"
+    if [ ! -f "$file" ]; then
+      echo "ERREUR : $file introuvable. Construis-le d'abord (build_oxt.py --sign …)." >&2
+      exit 1
+    fi
+    version="$(unzip -p "$file" description.xml | sed -n 's/.*<version value="\([^"]*\)".*/\1/p')"
+    echo "Upload $file (version $version) → R2://mathcursor-releases/MathCursor.oxt"
+    npx --yes wrangler@latest r2 object put \
+      "mathcursor-releases/MathCursor.oxt" \
+      --file="$file" \
+      --content-type="application/vnd.openofficeorg.extension" \
+      --remote
+    echo ""
+    echo "N'oublie pas :"
+    echo "  - Mettre LATEST_OXT_VERSION = \"$version\" dans docs/functions/_latest.js"
     echo "  - Re-déployer le site : $0 site"
     ;;
 
@@ -142,7 +168,7 @@ case "$cmd" in
     ;;
 
   *)
-    echo "Usage : $0 [site | installer <version> | vsix <version> [dossier] | model]" >&2
+    echo "Usage : $0 [site | installer <version> | oxt | vsix <version> [dossier] | model]" >&2
     exit 1
     ;;
 esac

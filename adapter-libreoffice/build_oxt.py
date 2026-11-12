@@ -32,8 +32,15 @@ Contenu :
   tutorial/**                      (tutoriel .odt, français et anglais)
 
 `--no-model` : build léger sans le modèle (~46 Mo), auto-détection inactive.
+`--sign <empreinte>` : signe les trois binaires embarqués avec le certificat
+Certum (session SimplySign ouverte), comme `build.ps1 -SignThumbprint` pour
+Word. Une version publiée est TOUJOURS signée.
+
+La version est celle de `oxt/description.xml`.
 """
+import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -169,11 +176,46 @@ else:
     add_tree(_model_dir, "models/latest")
     print("   modèle NER <- models/latest")
 
+# Signature Authenticode des binaires embarqués (mêmes réglages que build.ps1).
+def _sign(thumbprint):
+    thumbprint = re.sub(r"[^0-9A-Fa-f]", "", thumbprint).upper()
+    kits = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                        "Windows Kits", "10", "bin", "*", "x64", "signtool.exe")
+    tools = sorted(glob.glob(kits))
+    if not tools:
+        raise SystemExit("signtool.exe introuvable (installer le Windows SDK)")
+    targets = [src for src, _arc in entries if src.lower().endswith(".exe")]
+    for exe in targets:
+        r = subprocess.run([tools[-1], "sign", "/sha1", thumbprint, "/fd", "sha256",
+                            "/tr", "http://time.certum.pl", "/td", "sha256", "/d", "MathCursor", exe])
+        if r.returncode != 0:
+            raise SystemExit("signature échouée : %s (session SimplySign ouverte ?)" % exe)
+    print("   signature : %d binaire(s) signé(s)" % len(targets))
+
+
+if "--sign" in sys.argv[1:]:
+    _i = sys.argv.index("--sign")
+    if _i + 1 >= len(sys.argv):
+        raise SystemExit("--sign demande l'empreinte du certificat")
+    _sign(sys.argv[_i + 1])
+else:
+    print("   signature : aucune (--sign absent) : build de test, à ne pas publier")
+
 if os.path.exists(OUT):
     os.remove(OUT)
 with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
     for src, arc in entries:
         z.write(src, arc)
 
+with open(os.path.join(HERE, "oxt", "description.xml"), encoding="utf-8") as _f:
+    _version = re.search(r'<version\s+value="([^"]+)"', _f.read()).group(1)
 print(f"OK -> {OUT}")
-print(f"   {len(entries)} fichiers, {os.path.getsize(OUT)} octets")
+print(f"   version {_version}, {len(entries)} fichiers, {os.path.getsize(OUT)} octets")
+# Le site annonce la version publiée (mise à jour signalée par l'extension).
+try:
+    with open(os.path.join(ROOT, "docs", "functions", "_latest.js"), encoding="utf-8") as _f:
+        _site = re.search(r'LATEST_OXT_VERSION\s*=\s*"([^"]+)"', _f.read()).group(1)
+    if _site != _version:
+        print(f"   à la publication : LATEST_OXT_VERSION vaut {_site} dans docs/functions/_latest.js")
+except Exception:
+    pass
