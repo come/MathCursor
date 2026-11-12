@@ -37,7 +37,7 @@ from com.sun.star.awt import XCallback, XKeyHandler, XTopWindowListener
 from com.sun.star.lang import XEventListener
 from com.sun.star.view import XSelectionChangeListener
 
-from . import caret, detect, preview, runtime, settings, writer
+from . import caret, detect, dialog, preview, runtime, settings, writer
 from . import paragraph as P
 from . import strings as S
 
@@ -96,8 +96,16 @@ def _enabled():
     return bool(settings.get("auto_detect"))
 
 
-def _culture():
-    return settings.engine_culture()
+def _culture(doc):
+    """Jeton de culture du moteur : réglages utilisateur + modes du document
+    (physique-chimie, unités)."""
+    return settings.engine_culture(
+        physchem=writer.get_mode(doc, writer.MODE_PHYSCHEM),
+        units=not writer.get_mode(doc, writer.MODE_UNITS_OFF))
+
+
+def _font():
+    return settings.get("math_font")
 
 
 # ── passage au fil UI ────────────────────────────────────────────────────────
@@ -134,9 +142,9 @@ class _Worker(object):
         t = threading.Thread(target=self._run, name="mathcursor-detect", daemon=True)
         t.start()
 
-    def submit(self, session, snap):
+    def submit(self, session, snap, culture):
         with self._cv:
-            self._job = (session, snap)
+            self._job = (session, snap, culture)
             self._cv.notify()
 
     def _run(self):
@@ -144,12 +152,12 @@ class _Worker(object):
             with self._cv:
                 while self._job is None:
                     self._cv.wait()
-                session, snap = self._job
+                session, snap, culture = self._job
                 self._job = None
             cand = None
             try:
                 cand = detect.auto(snap.para, snap.caret, runtime.engine(), runtime.ner(),
-                                   _culture())
+                                   culture)
             except Exception:
                 runtime.log("auto: erreur " + traceback.format_exc())
             _post(_tick_done, session, snap, cand)
@@ -291,7 +299,7 @@ def _merge_preview(session, cand, rng):
     steno = (cand.meta or {}).get("steno", "")
     labels = []
     for idx in range(len(cand.labels)):
-        comp = runtime.engine().compose([lines[-1], (steno, idx)], _culture())
+        comp = runtime.engine().compose([lines[-1], (steno, idx)], _culture(session.doc))
         shown = preview.chain_preview(comp.get("latex", ""), len(lines) > 1) if comp else None
         if shown is None:
             return  # forme inattendue : on garde les candidats seuls
@@ -340,7 +348,7 @@ def _tick(session):
     if session.open and session.cand is not None and session.cand.kind == "edit":
         return  # menu d'une formule sélectionnée
     session.pending = snap
-    _worker().submit(session, snap)
+    _worker().submit(session, snap, _culture(session.doc))
 
 
 def _tick_done(session, snap, cand):
@@ -406,24 +414,24 @@ def _commit(session, idx):
     try:
         if cand.kind == "system":
             if chosen is not None:
-                obj = writer.insert_formula(doc, zr, chosen)
+                obj = writer.insert_formula(doc, zr, chosen, _font())
                 writer.set_source(obj, "system", [(steno, 0)])
             session.chain = None  # un système ne s'étend pas après validation
         elif cand.kind == "rel":
             if chain is not None:
                 lines = list(chain["lines"]) + [(steno, idx)]
-                comp = engine.compose(lines, _culture())
+                comp = engine.compose(lines, _culture(doc))
                 if comp and comp.get("starmath"):
-                    obj = writer.merge_block_with_line(doc, chain["obj"], zr, comp["starmath"])
+                    obj = writer.merge_block_with_line(doc, chain["obj"], zr, comp["starmath"], _font())
                     if obj is not None:
                         writer.set_source(obj, "chain", lines)
                         session.chain = {"obj": obj, "lines": lines}
                         _open_next_line(session, obj, meta["rel"][0])
                         return
             # repli autonome : bloc d'UNE ligne (marqueur rendu + reste).
-            comp = engine.compose([(steno, idx)], _culture())
+            comp = engine.compose([(steno, idx)], _culture(doc))
             sm_one = comp.get("starmath") if comp else None
-            obj = writer.insert_formula(doc, zr, sm_one or (chosen or ""))
+            obj = writer.insert_formula(doc, zr, sm_one or (chosen or ""), _font())
             writer.set_source(obj, "chain", [(steno, idx)])
             session.chain = {"obj": obj, "lines": [(steno, idx)]}
             _open_next_line(session, obj, meta["rel"][0])
@@ -431,7 +439,7 @@ def _commit(session, idx):
             if chosen is None:
                 session.chain = None
                 return
-            obj = writer.insert_formula(doc, zr, chosen)
+            obj = writer.insert_formula(doc, zr, chosen, _font())
             writer.set_source(obj, "eq", [(steno, idx)])
             session.chain = {"obj": obj, "lines": [(steno, idx)]}
         runtime.log("validation: \"%s\" candidat %d" % (runtime.preview(steno), idx))
@@ -695,6 +703,16 @@ def _ensure(doc):
             _g["toolkit"], _g["topwin"] = tk, lis
         except Exception:
             pass
+    # documents fermés sans que la fermeture nous soit signalée : on les oublie
+    for key, other in list(_sessions.items()):
+        try:
+            alive = other.doc.getCurrentController() is not None
+        except Exception:
+            alive = False
+        if not alive:
+            if _g["owner"] is other:
+                _g["owner"] = None
+            _sessions.pop(key, None)
     uid = _uid(doc)
     s = _sessions.get(uid)
     if s is None:
@@ -760,14 +778,14 @@ def trigger(doc):
         _convert_selection(s, engine)
         return
     if s.open and s.snap is not None and s.cand is not None and s.cand.kind == "zone":
-        cand = detect.extended(s.snap.para, s.cand.start, s.cand.end, engine, _culture())
+        cand = detect.extended(s.snap.para, s.cand.start, s.cand.end, engine, _culture(doc))
         if cand is not None:
             _propose(s, s.snap, cand, manual=True)
         return
     snap = writer.snapshot(doc)
     if snap is None:
         return
-    cand = detect.manual(snap.para, snap.caret, engine, _culture())
+    cand = detect.manual(snap.para, snap.caret, engine, _culture(doc))
     if cand is None:
         runtime.log("ctrl+espace: rien de lisible au caret")
         if s.open:
@@ -786,7 +804,7 @@ def _convert_selection(s, engine):
     src = rng.getString().strip()
     if not src:
         return
-    res = engine.analyze(src, _culture())
+    res = engine.analyze(src, _culture(doc))
     # rien reconnu (prose, erreur) : on ne touche PAS au document.
     if not res or res["decision"] == "erreur" or not res["ranked"]:
         _status(doc, S.t("nothing_selection"))
@@ -828,6 +846,55 @@ def autodetect_stop(doc):
         if s.open:
             _close(s)
     writer.message(doc, S.t("auto_off"))
+
+
+def toggle_autodetect(doc):
+    """Bascule la détection à la frappe (réglage partagé avec Word)."""
+    s = _ensure(doc)
+    on = not _enabled()
+    if on and not runtime.ner().available:
+        writer.message(doc, S.t("auto_unavailable"))
+        return
+    settings.update({"auto_detect": on})
+    if on:
+        s.paused = False
+    else:
+        for other in list(_sessions.values()):
+            if other.open:
+                _close(other)
+    _status(doc, S.t("auto_on_status" if on else "auto_off_status"))
+
+
+def toggle_physchem(doc):
+    """Bascule le mode physique-chimie de CE document."""
+    _ensure(doc)
+    on = not writer.get_mode(doc, writer.MODE_PHYSCHEM)
+    writer.set_mode(doc, writer.MODE_PHYSCHEM, on)
+    _status(doc, S.t("physchem_on" if on else "physchem_off"))
+
+
+def toggle_units(doc):
+    """Bascule la reconnaissance des unités dans CE document."""
+    _ensure(doc)
+    off = not writer.get_mode(doc, writer.MODE_UNITS_OFF)
+    writer.set_mode(doc, writer.MODE_UNITS_OFF, off)
+    _status(doc, S.t("units_off" if off else "units_on"))
+
+
+def open_settings(doc):
+    """Fenêtre Paramètres (page de la coquille). Enregistrer écrit settings.json."""
+    _ensure(doc)
+    exe, page = runtime.shell_page("settings.html")
+    data = {"lang": S.lang(), "values": settings.all_values(), "fonts": settings.MATH_FONTS}
+
+    def saved(result):
+        values = (result or {}).get("values") or {}
+        if not settings.update(values):
+            runtime.log("réglages: écriture impossible")
+        runtime.log("réglages: enregistrés")
+
+    dialog.show("settings", exe, page or "settings.html", S.t("settings_title"), (540, 590), data,
+                on_result=saved)
 
 
 def about(doc):

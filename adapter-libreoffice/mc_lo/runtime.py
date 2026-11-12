@@ -113,6 +113,15 @@ def _shell_exe_html():
     return None, None
 
 
+def shell_page(name):
+    """(binaire de la coquille, chemin de la page `name`) pour une fenêtre
+    riche (`dialog.show`). (None, None) si introuvable."""
+    exe, html = _shell_exe_html()
+    if exe is None:
+        return None, None
+    return exe, os.path.join(os.path.dirname(html), name)
+
+
 class RecorderPopup(object):
     """Remplace la coquille pendant les tests d'intégration (variable
     MATHCURSOR_POPUP_LOG = fichier) : même interface, écrit une ligne JSON par

@@ -1,64 +1,141 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Intègre un item de menu Writer appelant convert_selection. NB : l'URI du
-     script bundlé dans un .oxt (location) est à VALIDER en conditions réelles ;
-     la méthode A (macro déposée dans Scripts/python utilisateur) est plus sûre
-     pour les premiers tests. Cf. README. -->
+<!-- Menu « MathCursor » et barre d'outils de Writer : reprennent le ruban de
+     l'add-in Word. Chaque entrée appelle une macro de Scripts/python/mathcursor.py.
+     Les bascules n'ont pas d'état coché (il faudrait un gestionnaire de
+     protocole) : le nouvel état s'affiche dans la barre d'état.
+     ADR 2026-11-11-Feat-libreoffice-toolbar-settings. Fichier généré à la main,
+     une entrée par macro : garder menu et barre alignés. -->
 <oor:component-data xmlns:oor="http://openoffice.org/2001/registry"
                     xmlns:xs="http://www.w3.org/2001/XMLSchema"
                     oor:name="Addons" oor:package="org.openoffice.Office">
   <node oor:name="AddonUI">
-    <node oor:name="OfficeMenuBarMerging">
-      <node oor:name="fr.mathcursor.libreoffice" oor:op="replace">
-        <node oor:name="S1" oor:op="replace">
-          <prop oor:name="MergeContext" oor:type="xs:string">
-            <value>com.sun.star.text.TextDocument</value>
-          </prop>
-          <prop oor:name="MergePoint" oor:type="xs:string">
-            <value>.uno:ToolsMenu\.uno:MacrosMenu</value>
-          </prop>
-          <prop oor:name="MergeCommand" oor:type="xs:string"><value>AddAfter</value></prop>
-          <node oor:name="MenuItems">
-            <node oor:name="M1" oor:op="replace">
-              <prop oor:name="URL" oor:type="xs:string">
-                <value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$trigger?language=Python&amp;location=user:uno_packages</value>
-              </prop>
-              <prop oor:name="Title" oor:type="xs:string">
-                <value xml:lang="fr">MathCursor : convertir la sélection</value>
-                <value xml:lang="en">MathCursor: convert selection</value>
-              </prop>
-              <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
-            </node>
-            <node oor:name="M2" oor:op="replace">
-              <prop oor:name="URL" oor:type="xs:string">
-                <value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$autodetect_start?language=Python&amp;location=user:uno_packages</value>
-              </prop>
-              <prop oor:name="Title" oor:type="xs:string">
-                <value xml:lang="fr">MathCursor : activer l'auto-détection</value>
-                <value xml:lang="en">MathCursor: enable auto-detection</value>
-              </prop>
-              <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
-            </node>
-            <node oor:name="M3" oor:op="replace">
-              <prop oor:name="URL" oor:type="xs:string">
-                <value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$autodetect_stop?language=Python&amp;location=user:uno_packages</value>
-              </prop>
-              <prop oor:name="Title" oor:type="xs:string">
-                <value xml:lang="fr">MathCursor : désactiver l'auto-détection</value>
-                <value xml:lang="en">MathCursor: disable auto-detection</value>
-              </prop>
-              <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
-            </node>
-            <node oor:name="M4" oor:op="replace">
-              <prop oor:name="URL" oor:type="xs:string">
-                <value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$about?language=Python&amp;location=user:uno_packages</value>
-              </prop>
-              <prop oor:name="Title" oor:type="xs:string">
-                <value xml:lang="fr">MathCursor : à propos / licence</value>
-                <value xml:lang="en">MathCursor: about / license</value>
-              </prop>
-              <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
-            </node>
+    <node oor:name="OfficeMenuBar">
+      <node oor:name="fr.mathcursor.libreoffice.menu" oor:op="replace">
+        <prop oor:name="Title" oor:type="xs:string">
+          <value>MathCursor</value>
+        </prop>
+        <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+        <node oor:name="Submenu">
+          <node oor:name="M01" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$trigger?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Convertir (Ctrl+Espace)</value>
+              <value xml:lang="en">Convert (Ctrl+Space)</value>
+              <value xml:lang="en-US">Convert (Ctrl+Space)</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
           </node>
+          <node oor:name="M02" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+          </node>
+          <node oor:name="M03" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$toggle_autodetect?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Détection pendant la frappe : activer / désactiver</value>
+              <value xml:lang="en">Suggest while typing: on / off</value>
+              <value xml:lang="en-US">Suggest while typing: on / off</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M04" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$toggle_physchem?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Physique-chimie (ce document) : activer / désactiver</value>
+              <value xml:lang="en">Physics-chemistry (this document): on / off</value>
+              <value xml:lang="en-US">Physics-chemistry (this document): on / off</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M05" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$toggle_units?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Unités (ce document) : activer / désactiver</value>
+              <value xml:lang="en">Units (this document): on / off</value>
+              <value xml:lang="en-US">Units (this document): on / off</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M06" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+          </node>
+          <node oor:name="M07" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$settings?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">Paramètres…</value>
+              <value xml:lang="en">Settings…</value>
+              <value xml:lang="en-US">Settings…</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+          <node oor:name="M08" oor:op="replace">
+            <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$about?language=Python&amp;location=user:uno_packages</value></prop>
+            <prop oor:name="Title" oor:type="xs:string">
+              <value xml:lang="fr">À propos / licence</value>
+              <value xml:lang="en">About / license</value>
+              <value xml:lang="en-US">About / license</value>
+            </prop>
+            <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+            <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+          </node>
+        </node>
+      </node>
+    </node>
+    <node oor:name="OfficeToolBar">
+      <node oor:name="fr.mathcursor.libreoffice.toolbar" oor:op="replace">
+        <node oor:name="T01" oor:op="replace">
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$trigger?language=Python&amp;location=user:uno_packages</value></prop>
+          <prop oor:name="Title" oor:type="xs:string">
+            <value xml:lang="fr">Convertir</value>
+            <value xml:lang="en">Convert</value>
+            <value xml:lang="en-US">Convert</value>
+          </prop>
+          <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+          <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+        </node>
+        <node oor:name="T02" oor:op="replace">
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$toggle_autodetect?language=Python&amp;location=user:uno_packages</value></prop>
+          <prop oor:name="Title" oor:type="xs:string">
+            <value xml:lang="fr">Détection auto</value>
+            <value xml:lang="en">Auto-detect</value>
+            <value xml:lang="en-US">Auto-detect</value>
+          </prop>
+          <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+          <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+        </node>
+        <node oor:name="T03" oor:op="replace">
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$toggle_physchem?language=Python&amp;location=user:uno_packages</value></prop>
+          <prop oor:name="Title" oor:type="xs:string">
+            <value xml:lang="fr">Physique-chimie</value>
+            <value xml:lang="en">Phys-chem</value>
+            <value xml:lang="en-US">Phys-chem</value>
+          </prop>
+          <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+          <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+        </node>
+        <node oor:name="T04" oor:op="replace">
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$toggle_units?language=Python&amp;location=user:uno_packages</value></prop>
+          <prop oor:name="Title" oor:type="xs:string">
+            <value xml:lang="fr">Unités</value>
+            <value xml:lang="en">Units</value>
+            <value xml:lang="en-US">Units</value>
+          </prop>
+          <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+          <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+        </node>
+        <node oor:name="T05" oor:op="replace">
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.sun.star.script:MathCursor.oxt|Scripts|python|mathcursor.py$settings?language=Python&amp;location=user:uno_packages</value></prop>
+          <prop oor:name="Title" oor:type="xs:string">
+            <value xml:lang="fr">Paramètres</value>
+            <value xml:lang="en">Settings</value>
+            <value xml:lang="en-US">Settings</value>
+          </prop>
+          <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+          <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
         </node>
       </node>
     </node>

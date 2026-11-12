@@ -7,6 +7,9 @@
       manifest:full-path="Scripts/python"
       manifest:media-type="application/vnd.sun.star.framework-script"/>
   <manifest:file-entry
+      manifest:full-path="WriterWindowState.xcu"
+      manifest:media-type="application/vnd.sun.star.configuration-data"/>
+  <manifest:file-entry
       manifest:full-path="Accelerators.xcu"
       manifest:media-type="application/vnd.sun.star.configuration-data"/>
   <manifest:file-entry

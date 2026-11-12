@@ -149,6 +149,10 @@ class SettingsTests(unittest.TestCase):
             self.assertTrue(settings.get("tab_validate"))
             self.assertEqual(settings.engine_culture(), "us")
             self.assertEqual(settings.engine_culture(physchem=True, units=False), "us+physchem+nounits")
+            settings.update({"interval_sep": ";", "matrix_env": "bmatrix"})
+            self.assertEqual(settings.engine_culture(), "us+sep=;+mat=bmatrix")
+            settings.update({"interval_sep": None, "matrix_env": None})
+            self.assertEqual(settings.engine_culture(), "us")
         finally:
             if old is None:
                 del os.environ["MATHCURSOR_SETTINGS"]
@@ -260,6 +264,13 @@ class DetectTests(unittest.TestCase):
         # marqueur seul : on attend la suite
         waiting = P.build([(P.OBJECT, 1, [("eq", [("f(x)", 0)])]), (P.TEXT, " =", 0)])
         self.assertIsNone(detect.manual(waiting, len(waiting.text), self.engine, "fr"))
+
+    def test_culture_overrides_reach_the_engine(self):
+        para = self.para("(1 2 ; 3 4)")
+        c = detect.manual(para, len(para.text), self.engine, "fr+mat=bmatrix")
+        self.assertIn("bmatrix", c.labels[0])
+        c = detect.manual(para, len(para.text), self.engine, "fr")
+        self.assertIn("pmatrix", c.labels[0])
 
     def test_extended_goes_one_stop_left(self):
         para = self.para("soit f(x) = 2x")

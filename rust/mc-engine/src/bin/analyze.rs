@@ -183,16 +183,22 @@ fn zone_verb(verb: &str, payload: &str, cu: &mc_engine::Culture) -> serde_json::
 
 /// Culture du protocole : « fr », « us », suffixe « +physchem » pour le mode physique-chimie
 /// (ADR 2026-10-16-Feat-chemistry-mode), « +nounits » pour désactiver les unités
-/// (ADR 2026-11-02-Feat-units-toggle), dans cet ordre si les deux. Inconnu → fr.
+/// (ADR 2026-11-02-Feat-units-toggle). Réglages utilisateur par-dessus la culture, comme
+/// `EngineCulture.WithOverrides` : « +sep=; » / « +sep=, » (séparateur d'intervalle) et
+/// « +mat=pmatrix » / « +mat=bmatrix » (matrices). Suffixes dans n'importe quel ordre ;
+/// base ou suffixe inconnu → ignoré (base inconnue → fr).
 fn culture_of(token: &str) -> mc_engine::Culture {
-    let (token, units) = match token.strip_suffix("+nounits") {
-        Some(b) => (b, false),
-        None => (token, true),
-    };
-    let (base, physchem) = match token.strip_suffix("+physchem") {
-        Some(b) => (b, true),
-        None => (token, false),
-    };
-    let cu = if base == "us" { &reg().us } else { &reg().fr };
-    cu.with_physchem(physchem).with_units(units)
+    let mut parts = token.split('+');
+    let base = parts.next().unwrap_or("fr");
+    let mut cu = if base == "us" { reg().us.clone() } else { reg().fr.clone() };
+    for flag in parts {
+        match flag {
+            "physchem" => cu.physchem = true,
+            "nounits" => cu.units = false,
+            "sep=;" | "sep=," => cu.interval_sep = flag[4..].to_string(),
+            "mat=pmatrix" | "mat=bmatrix" => cu.matrix_env = flag[4..].to_string(),
+            _ => {}
+        }
+    }
+    cu
 }

@@ -47,6 +47,7 @@ entries = [
     (os.path.join(HERE, "oxt", "META-INF", "manifest.xml"), "META-INF/manifest.xml"),
     (os.path.join(HERE, "oxt", "Addons.xcu"), "Addons.xcu"),
     (os.path.join(HERE, "oxt", "Accelerators.xcu"), "Accelerators.xcu"),
+    (os.path.join(HERE, "oxt", "WriterWindowState.xcu"), "WriterWindowState.xcu"),
     (os.path.join(HERE, "oxt", "Jobs.xcu"), "Jobs.xcu"),
     (os.path.join(HERE, "oxt", "jobs.py"), "jobs.py"),
     (os.path.join(HERE, "mathcursor.py"), "Scripts/python/mathcursor.py"),

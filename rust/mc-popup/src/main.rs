@@ -117,12 +117,141 @@ fn guess_mime(p: &str) -> &'static str {
     else { "application/octet-stream" }
 }
 
+// ───────────────────────── mode fenêtre (`--window`) ─────────────────────────
+// Fenêtre ORDINAIRE (titre, focus, redimensionnable) pour les pages riches de
+// l'hôte : Paramètres, Signaler une erreur, Courbe. Un process par fenêtre.
+//
+// argv  : <page.html> --window [--title "…"] [--size LxH]
+// stdin : 1re ligne = JSON d'initialisation, remis à la page par `window.mcInit(data)` ;
+//         ensuite {"cmd":"push","data":…} → `window.mcPush(data)` ; {"cmd":"quit"}.
+// page  : window.ipc.postMessage("result:<json>")  → {"evt":"result","data":…} puis fin ;
+//         "event:<json>" → {"evt":"event","data":…} (la fenêtre reste) ; "close" → fin.
+// stdout: {"evt":"ready"} | {"evt":"event","data":…} | {"evt":"result","data":…} | {"evt":"closed"}
+#[derive(Debug)]
+enum WinEvent {
+    Init(String),
+    Push(String),
+    Quit,
+    Ipc(String),
+}
+
+fn run_window(html_arg: Option<String>, title: String, size: (f64, f64)) -> wry::Result<()> {
+    use tao::event::WindowEvent;
+    let event_loop = EventLoopBuilder::<WinEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let rdr = proxy.clone();
+    thread::spawn(move || {
+        let stdin = std::io::stdin();
+        let mut first = true;
+        for line in stdin.lock().lines() {
+            let line = match line { Ok(l) => l, Err(_) => break };
+            let line = line.trim().to_string();
+            if line.is_empty() { continue; }
+            if first {
+                first = false;
+                let _ = rdr.send_event(WinEvent::Init(line));
+                continue;
+            }
+            let v: serde_json::Value = match serde_json::from_str(&line) { Ok(v) => v, Err(_) => continue };
+            match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
+                "push" => { let _ = rdr.send_event(WinEvent::Push(v.get("data").map(|d| d.to_string()).unwrap_or_else(|| "null".into()))); }
+                "quit" => { let _ = rdr.send_event(WinEvent::Quit); }
+                _ => {}
+            }
+        }
+        // stdin fermé = l'hôte est parti : la fenêtre ne lui survit pas.
+        let _ = rdr.send_event(WinEvent::Quit);
+    });
+
+    let window = WindowBuilder::new()
+        .with_title(title)
+        .with_always_on_top(true)
+        .with_inner_size(LogicalSize::new(size.0, size.1))
+        .build(&event_loop)
+        .unwrap();
+
+    let page = html_arg
+        .as_ref()
+        .and_then(|p| PathBuf::from(p).file_name().map(|f| f.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "index.html".into());
+    let root = serve_root(&html_arg);
+    let ipc_proxy = proxy.clone();
+    let webview = WebViewBuilder::new(&window)
+        .with_custom_protocol("mc".into(), move |request| {
+            let path = request.uri().path().trim_start_matches('/').to_string();
+            match std::fs::read(root.join(&path)) {
+                Ok(bytes) => Response::builder()
+                    .header("Content-Type", guess_mime(&path))
+                    .header("Access-Control-Allow-Origin", "*")
+                    .body(Cow::Owned(bytes))
+                    .unwrap(),
+                Err(_) => Response::builder().status(404).body(Cow::Owned(Vec::new())).unwrap(),
+            }
+        })
+        .with_url(format!("mc://localhost/{}", page))
+        .with_ipc_handler(move |msg| { let _ = ipc_proxy.send_event(WinEvent::Ipc(msg.body().to_string())); })
+        .build()?;
+
+    let mut init: Option<String> = None;
+    let mut loaded = false;
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        match event {
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
+                emit("{\"evt\":\"closed\"}");
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(WinEvent::Init(data)) => {
+                if loaded { let _ = webview.evaluate_script(&format!("window.mcInit({})", data)); }
+                else { init = Some(data); }
+            }
+            Event::UserEvent(WinEvent::Push(data)) => {
+                let _ = webview.evaluate_script(&format!("window.mcPush && window.mcPush({})", data));
+            }
+            Event::UserEvent(WinEvent::Quit) => {
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(WinEvent::Ipc(body)) => {
+                if body == "loaded" {
+                    loaded = true;
+                    emit("{\"evt\":\"ready\"}");
+                    if let Some(data) = init.take() {
+                        let _ = webview.evaluate_script(&format!("window.mcInit({})", data));
+                    }
+                } else if let Some(rest) = body.strip_prefix("result:") {
+                    emit(&format!("{{\"evt\":\"result\",\"data\":{}}}", rest));
+                    *control_flow = ControlFlow::Exit;
+                } else if let Some(rest) = body.strip_prefix("event:") {
+                    emit(&format!("{{\"evt\":\"event\",\"data\":{}}}", rest));
+                } else if body == "close" {
+                    emit("{\"evt\":\"closed\"}");
+                    *control_flow = ControlFlow::Exit;
+                }
+            }
+            _ => {}
+        }
+    });
+}
+
 fn main() -> wry::Result<()> {
-    // args : 1er non-drapeau = html ; --active = mode actif.
+    // args : 1er non-drapeau = html ; --active = mode actif ; --window = fenêtre ordinaire.
     let mut html_arg: Option<String> = None;
     let mut active = false;
-    for a in std::env::args().skip(1) {
+    let mut window_mode = false;
+    let mut title = String::from("MathCursor");
+    let mut size = (520.0, 560.0);
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
         if a == "--active" { active = true; }
+        else if a == "--window" { window_mode = true; }
+        else if a == "--title" { if let Some(t) = args.next() { title = t; } }
+        else if a == "--size" {
+            if let Some(s) = args.next() {
+                let mut it = s.split('x').filter_map(|n| n.parse::<f64>().ok());
+                if let (Some(w), Some(h)) = (it.next(), it.next()) { size = (w, h); }
+            }
+        }
         else if html_arg.is_none() { html_arg = Some(a); }
     }
 
@@ -131,6 +260,10 @@ fn main() -> wry::Result<()> {
         let mut p = std::env::temp_dir();
         p.push("mathcursor-popup-webview");
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", p);
+    }
+
+    if window_mode {
+        return run_window(html_arg, title, size);
     }
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();

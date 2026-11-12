@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  /* Fenêtre Paramètres (mode --window de mc-popup). L'hôte envoie
+     mcInit({lang, values, fonts}) ; « Enregistrer » renvoie result:{values}.
+     Mêmes réglages que la fenêtre Paramètres de Word (settings.json partagé). */
+  :root { --fg: #1e1e1e; --dim: #6b6b6b; --line: #d9d9d9; --accent: #1a5fb4; }
+  html, body { margin: 0; background: #fbfbfb; color: var(--fg);
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
+  main { padding: 18px 22px 76px; }
+  p.intro { color: var(--dim); margin: 0 0 14px; line-height: 1.4; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim);
+    margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  label.field { display: block; margin: 8px 0; }
+  label.field span.name { display: block; margin-bottom: 3px; }
+  select { font: inherit; padding: 4px 6px; min-width: 240px; }
+  label.check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; line-height: 1.35; }
+  .hint { color: var(--dim); font-size: 11.5px; margin: 2px 0 0 0; }
+  label.check .hint { margin-left: 0; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 22px; background: #f1f1f1;
+    border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+  button { font: inherit; padding: 6px 18px; border: 1px solid #b5b5b5; background: #fff;
+    border-radius: 4px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <p class="intro" data-t="intro"></p>
+
+  <h2 data-t="sec_culture"></h2>
+  <label class="field"><span class="name" data-t="culture"></span>
+    <select id="culture">
+      <option value="fr" data-t="culture_fr"></option>
+      <option value="us" data-t="culture_us"></option>
+    </select></label>
+
+  <h2 data-t="sec_notation"></h2>
+  <label class="field"><span class="name" data-t="interval_sep"></span>
+    <select id="interval_sep">
+      <option value="" data-t="inherit"></option>
+      <option value=";">[a ; b]</option>
+      <option value=",">[a , b]</option>
+    </select></label>
+  <label class="field"><span class="name" data-t="matrix_env"></span>
+    <select id="matrix_env">
+      <option value="" data-t="inherit"></option>
+      <option value="pmatrix" data-t="matrix_parens"></option>
+      <option value="bmatrix" data-t="matrix_brackets"></option>
+    </select></label>
+  <label class="field"><span class="name" data-t="math_font"></span>
+    <select id="math_font"></select>
+    <div class="hint" data-t="math_font_hint"></div></label>
+
+  <h2 data-t="sec_detection"></h2>
+  <label class="check"><input type="checkbox" id="auto_detect" />
+    <span><span data-t="auto_detect"></span><div class="hint" data-t="auto_detect_hint"></div></span></label>
+  <label class="check"><input type="checkbox" id="tab_validate" />
+    <span><span data-t="tab_validate"></span><div class="hint" data-t="tab_validate_hint"></div></span></label>
+
+  <h2 data-t="sec_privacy"></h2>
+  <label class="check"><input type="checkbox" id="send_usage_stats" />
+    <span><span data-t="usage"></span><div class="hint" data-t="usage_hint"></div></span></label>
+</main>
+<footer>
+  <button id="cancel" data-t="cancel"></button>
+  <button id="save" class="primary" data-t="save"></button>
+</footer>
+<script>
+  var STR = {
+    fr: {
+      intro: "Ces réglages sont partagés avec MathCursor pour Word sur cet ordinateur.",
+      sec_culture: "Culture", culture: "Conventions d'écriture",
+      culture_fr: "Française (virgule décimale, intervalles avec « ; »)",
+      culture_us: "Anglo-saxonne (point décimal, intervalles avec « , »)",
+      sec_notation: "Notation", interval_sep: "Séparateur d'intervalle",
+      matrix_env: "Matrices", matrix_parens: "Parenthèses ( )", matrix_brackets: "Crochets [ ]",
+      inherit: "Selon la culture", math_font: "Police des formules",
+      math_font_hint: "S'applique aux prochaines formules converties.",
+      font_default: "Par défaut de LibreOffice",
+      sec_detection: "Détection", auto_detect: "Proposer pendant la frappe",
+      auto_detect_hint: "Désactivée, plus aucune popup spontanée ; Ctrl+Espace reste disponible.",
+      tab_validate: "Tab valide la première proposition",
+      tab_validate_hint: "Sinon Tab reste une tabulation ; ↓ puis Entrée pour valider.",
+      sec_privacy: "Confidentialité", usage: "Envoyer un compteur d'usage anonyme",
+      usage_hint: "Uniquement le nombre de formules converties. Aucun contenu, aucun identifiant.",
+      cancel: "Annuler", save: "Enregistrer"
+    },
+    en: {
+      intro: "These settings are shared with MathCursor for Word on this computer.",
+      sec_culture: "Culture", culture: "Writing conventions",
+      culture_fr: "French (decimal comma, intervals with “;”)",
+      culture_us: "English (decimal point, intervals with “,”)",
+      sec_notation: "Notation", interval_sep: "Interval separator",
+      matrix_env: "Matrices", matrix_parens: "Parentheses ( )", matrix_brackets: "Brackets [ ]",
+      inherit: "Follow the culture", math_font: "Formula font",
+      math_font_hint: "Applies to the next converted formulas.",
+      font_default: "LibreOffice default",
+      sec_detection: "Detection", auto_detect: "Suggest while typing",
+      auto_detect_hint: "When off, no spontaneous popup; Ctrl+Space stays available.",
+      tab_validate: "Tab accepts the first suggestion",
+      tab_validate_hint: "Otherwise Tab stays a tab; ↓ then Enter to accept.",
+      sec_privacy: "Privacy", usage: "Send an anonymous usage counter",
+      usage_hint: "Only the number of converted formulas. No content, no identifier.",
+      cancel: "Cancel", save: "Save"
+    }
+  };
+  var SELECTS = ["culture", "interval_sep", "matrix_env", "math_font"];
+  var CHECKS = ["auto_detect", "tab_validate", "send_usage_stats"];
+
+  window.mcInit = function (data) {
+    var t = STR[data && data.lang === "fr" ? "fr" : "en"];
+    var nodes = document.querySelectorAll("[data-t]");
+    for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = t[nodes[i].dataset.t] || ""; }
+    var fonts = document.getElementById("math_font");
+    fonts.innerHTML = "";
+    var list = [""].concat((data && data.fonts) || []);
+    for (var k = 0; k < list.length; k++) {
+      var o = document.createElement("option");
+      o.value = list[k];
+      o.textContent = list[k] || t.font_default;
+      fonts.appendChild(o);
+    }
+    var v = (data && data.values) || {};
+    SELECTS.forEach(function (id) { document.getElementById(id).value = v[id] == null ? "" : v[id]; });
+    CHECKS.forEach(function (id) { document.getElementById(id).checked = !!v[id]; });
+  };
+
+  document.getElementById("save").addEventListener("click", function () {
+    var values = {};
+    SELECTS.forEach(function (id) { var x = document.getElementById(id).value; values[id] = x === "" ? null : x; });
+    CHECKS.forEach(function (id) { values[id] = document.getElementById(id).checked; });
+    window.ipc.postMessage("result:" + JSON.stringify({ values: values }));
+  });
+  document.getElementById("cancel").addEventListener("click", function () { window.ipc.postMessage("close"); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { window.ipc.postMessage("close"); } });
+
+  window.addEventListener("load", function () {
+    function ready() { if (window.ipc) { window.ipc.postMessage("loaded"); } else { setTimeout(ready, 20); } }
+    ready();
+  });
+</script>
+</body>
+</html>

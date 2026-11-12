@@ -363,6 +363,86 @@ def menu_de_formule(lo):
     doc.close(True)
 
 
+def modes_du_document(lo):
+    """Physique-chimie et unités : bascules par document, enregistrées avec lui."""
+    doc = lo.new_doc()
+    lo.select_all(doc, "H2O")
+    lo.invoke(doc, "trigger")
+    plain = lo.formulas(doc)
+    doc.close(True)
+    doc = lo.new_doc()
+    lo.invoke(doc, "toggle_physchem")
+    props = doc.getDocumentProperties().getUserDefinedProperties()
+    assert props.getPropertyValue("MathCursor.PhysChem") == "1"
+    lo.select_all(doc, "H2O")
+    lo.invoke(doc, "trigger")
+    chem = lo.formulas(doc)
+    assert chem and chem != plain and '"H"' in chem[0], (plain, chem)
+    lo.invoke(doc, "toggle_physchem")
+    assert not props.getPropertySetInfo().hasPropertyByName("MathCursor.PhysChem")
+    lo.invoke(doc, "toggle_units")
+    assert props.getPropertyValue("MathCursor.UnitsOff") == "1"
+    doc.close(True)
+
+
+def reglages_de_notation(lo):
+    """Matrices entre crochets et police des formules suivent les réglages."""
+    lo.settings(matrix_env="bmatrix", math_font="Latin Modern Math")
+    try:
+        doc = lo.new_doc()
+        lo.select_all(doc, "(1 2 ; 3 4)")
+        lo.invoke(doc, "trigger")
+        show = lo.wait_popup(timeout=3)
+        if show:  # plusieurs lectures : on prend la première
+            lo.accept(doc)
+        f = lo.formulas(doc)
+        assert f and "left [" in f[0], f
+        model = first_object(doc).Component
+        assert model.FontNameVariables == "Latin Modern Math", model.FontNameVariables
+        doc.close(True)
+    finally:
+        lo.settings()
+
+
+def fenetre_parametres(lo):
+    """Paramètres : la fenêtre reçoit les réglages courants ; Enregistrer les écrit."""
+    doc = lo.new_doc()
+    lo.dialog_reply({"values": {"culture": "us", "tab_validate": True, "auto_detect": True,
+                                "send_usage_stats": False, "interval_sep": None,
+                                "matrix_env": None, "math_font": None}})
+    try:
+        lo.invoke(doc, "settings")
+        opened = [d for d in lo.dialogs() if d["name"] == "settings"]
+        assert opened, "la fenêtre Paramètres devait s'ouvrir"
+        data = opened[-1]["data"]
+        assert data["values"]["culture"] == "fr" and data["fonts"], data
+        saved = lo.read_settings()
+        assert saved["culture"] == "us" and saved["tab_validate"] is True, saved
+        assert saved["send_usage_stats"] is False, saved
+    finally:
+        lo.dialog_reply(None)
+        lo.settings()
+    doc.close(True)
+
+
+def bascule_detection(lo):
+    """Le menu coupe et rétablit la détection pendant la frappe (réglage partagé)."""
+    doc = lo.new_doc()
+    try:
+        lo.invoke(doc, "toggle_autodetect")
+        assert lo.read_settings()["auto_detect"] is False
+        lo.popup()
+        lo.type(doc, "y = 3x + 2")
+        assert not any(e["cmd"] == "show" for e in lo.quiet(2.0)), "détection coupée : pas de popup"
+        lo.invoke(doc, "toggle_autodetect")
+        assert lo.read_settings()["auto_detect"] is True
+        lo.type(doc, " + 1")
+        assert lo.wait_popup(), "détection rétablie : popup attendue"
+    finally:
+        lo.settings()
+    doc.close(True)
+
+
 def raccourci_lie(lo):
     """Ctrl+Espace est lié à la macro `trigger` dans Writer."""
     sup = lo.smgr.createInstanceWithContext(
@@ -379,6 +459,7 @@ SCENARIOS = [raccourci_lie, selection, frappe_puis_validation, apres_une_formule
              fleche_puis_entree, echap_met_en_pause, ctrl_espace_sans_selection,
              exposant_de_writer, chaine, tab_optionnel, pied_de_popup, detection_coupee,
              source_dans_la_formule, fusion_meme_ligne, chaine_apres_reouverture, menu_de_formule,
+             modes_du_document, reglages_de_notation, fenetre_parametres, bascule_detection,
              deux_documents]
 
 

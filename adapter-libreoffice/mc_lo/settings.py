@@ -39,6 +39,9 @@ DEFAULTS = {
     "math_style": None,         # "upright" = mots-clés droits, None = italique
 }
 
+# Polices proposées pour les formules (les mêmes que le sélecteur de Word).
+MATH_FONTS = ["Cambria Math", "Latin Modern Math", "STIX Two Math", "Lete Sans Math"]
+
 _lock = threading.Lock()
 _cache = {"mtime": None, "values": dict(DEFAULTS), "raw": {}}
 
@@ -150,8 +153,13 @@ def update(changes):
 
 def engine_culture(physchem=False, units=True):
     """Jeton de culture du protocole `analyze` : « fr » / « us », suffixes
-    « +physchem » puis « +nounits »."""
+    « +sep=… », « +mat=… » (réglages par-dessus la culture), « +physchem », « +nounits »."""
     token = get("culture")
+    sep, mat = get("interval_sep"), get("matrix_env")
+    if sep:
+        token += "+sep=" + sep
+    if mat:
+        token += "+mat=" + mat
     if physchem:
         token += "+physchem"
     if not units:

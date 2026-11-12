@@ -58,6 +58,7 @@ class Office(object):
         self.popup_path = os.path.join(self.work, "popup.jsonl")
         self.log_path = os.path.join(self.work, "mathcursor.log")
         self.settings_path = os.path.join(self.work, "settings.json")
+        self.dialog_path = os.path.join(self.work, "dialogs.jsonl")
         self._popup_read = 0
         self.process = None
 
@@ -69,6 +70,7 @@ class Office(object):
         env["MATHCURSOR_POPUP_LOG"] = self.popup_path
         env["MATHCURSOR_LOG"] = self.log_path
         env["MATHCURSOR_SETTINGS"] = self.settings_path  # jamais les réglages de l'utilisateur
+        env["MATHCURSOR_DIALOG_LOG"] = self.dialog_path      # fenêtres riches : enregistrées, pas ouvertes
         env["MATHCURSOR_DEBUG"] = "1"
         r = subprocess.run([os.path.join(program, "unopkg.com"), "add", "--suppress-license",
                             self.oxt, profile], env=env, capture_output=True, text=True)
@@ -117,6 +119,36 @@ class Office(object):
         with open(self.settings_path, "w", encoding="utf-8") as f:
             json.dump(data, f)
         time.sleep(0.05)
+
+    def read_settings(self):
+        with open(self.settings_path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def dialogs(self):
+        """Fenêtres riches que l'extension a voulu ouvrir (une liste de dicts)."""
+        if not os.path.exists(self.dialog_path):
+            return []
+        with open(self.dialog_path, encoding="utf-8") as f:
+            return [json.loads(l) for l in f.read().splitlines() if l.strip()]
+
+    def dialog_reply(self, data):
+        """Réponse que rendra la prochaine fenêtre riche (None = fermée sans réponse)."""
+        reply = self.dialog_path + ".reply"
+        if data is None:
+            if os.path.exists(reply):
+                os.remove(reply)
+            return
+        with open(reply, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+    def select_all(self, doc, text):
+        """Remplace le contenu du document par `text` et le sélectionne."""
+        t = doc.getText()
+        t.setString(text)
+        cur = t.createTextCursor()
+        cur.gotoStart(False)
+        cur.gotoEnd(True)
+        doc.getCurrentController().select(cur)
 
     def accept(self, doc):
         """Valide le premier candidat : ↓ puis Entrée (réglage par défaut)."""

@@ -108,6 +108,26 @@ def autodetect_stop(*args):
     _guard(app.autodetect_stop, _doc())
 
 
+def toggle_autodetect(*args):
+    """Bascule la détection pendant la frappe."""
+    _guard(app.toggle_autodetect, _doc())
+
+
+def toggle_physchem(*args):
+    """Bascule le mode physique-chimie du document."""
+    _guard(app.toggle_physchem, _doc())
+
+
+def toggle_units(*args):
+    """Bascule la reconnaissance des unités dans le document."""
+    _guard(app.toggle_units, _doc())
+
+
+def settings(*args):
+    """Ouvre la fenêtre Paramètres."""
+    _guard(app.open_settings, _doc())
+
+
 def about(*args):
     """Notice « À propos / licence »."""
     _guard(app.about, _doc())
@@ -115,4 +135,5 @@ def about(*args):
 
 # Fonctions exposées au Script Provider de LibreOffice.
 g_exportedScripts = (trigger, convert_selection, autodetect_start, autodetect_autostart,
-                     autodetect_stop, about)
+                     autodetect_stop, toggle_autodetect, toggle_physchem, toggle_units,
+                     settings, about)

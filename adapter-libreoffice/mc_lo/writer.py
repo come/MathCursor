@@ -154,8 +154,43 @@ def zone_range(snap, zstart, zend):
     return cur
 
 
-def insert_formula(doc, text_range, starmath):
-    """Remplace `text_range` par une formule Math, à sa taille naturelle."""
+# Propriétés par document, aux mêmes noms que les variables de l'add-in Word.
+MODE_PHYSCHEM = "MathCursor.PhysChem"   # "1" = mode physique-chimie
+MODE_UNITS_OFF = "MathCursor.UnitsOff"  # "1" = unités non reconnues
+
+
+def get_mode(doc, name):
+    """Vrai si la propriété de document `name` vaut "1"."""
+    try:
+        props = doc.getDocumentProperties().getUserDefinedProperties()
+        return props.getPropertySetInfo().hasPropertyByName(name) and \
+            str(props.getPropertyValue(name)) == "1"
+    except Exception:
+        return False
+
+
+def set_mode(doc, name, on):
+    """Pose ou retire la propriété de document `name` (enregistrée avec lui)."""
+    props = doc.getDocumentProperties().getUserDefinedProperties()
+    has = props.getPropertySetInfo().hasPropertyByName(name)
+    if on and not has:
+        props.addProperty(name, uno.getConstantByName("com.sun.star.beans.PropertyAttribute.REMOVEABLE"), "1")
+    elif on:
+        props.setPropertyValue(name, "1")
+    elif has:
+        props.removeProperty(name)
+    try:
+        doc.setModified(True)
+    except Exception:
+        pass
+
+
+_FONT_PROPS = ("FontNameVariables", "FontNameFunctions", "FontNameNumbers", "FontNameText")
+
+
+def insert_formula(doc, text_range, starmath, font=None):
+    """Remplace `text_range` par une formule Math, à sa taille naturelle. `font` :
+    police des formules choisie dans les Paramètres (None = celle de LibreOffice)."""
     text = text_range.getText()
     # 1) supprimer la sténo -> point d'insertion. Avec bAbsorb=True, l'objet
     # héritait de la LARGEUR de la sélection (formule étirée) : on insère à un point.
@@ -166,6 +201,12 @@ def insert_formula(doc, text_range, starmath):
     obj.AnchorType = _as_character()
     text.insertTextContent(text_range, obj, False)
     model = obj.Component
+    if font:
+        for name in _FONT_PROPS:
+            try:
+                model.setPropertyValue(name, font)
+            except Exception:
+                pass
     model.Formula = starmath
     # Bloc aligné (chaîne / système : cellules alignr/alignl) : LibreOffice écarte
     # les colonnes d'un `matrix` de 30 % → trou autour du signe. On resserre, sauf
@@ -313,13 +354,13 @@ def mouse_position():
     return None
 
 
-def merge_block_with_line(doc, obj, zr, starmath):
+def merge_block_with_line(doc, obj, zr, starmath, font=None):
     """Remplace [bloc `obj` … fin de la ligne `zr`] par UN objet aligné (supprime
     l'objet, le saut de paragraphe et la sténo, puis insère)."""
     text = zr.getText()
     cur = text.createTextCursorByRange(obj.getAnchor().getStart())
     cur.gotoRange(zr.getEnd(), True)
-    return insert_formula(doc, cur, starmath)
+    return insert_formula(doc, cur, starmath, font)
 
 
 def open_line_after(doc, obj, prefix):
