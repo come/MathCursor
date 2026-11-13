@@ -14,7 +14,7 @@
  * Range requests (resume) supportés : R2 gère les ranges nativement.
  */
 
-import { LATEST_VERSION, LATEST_VSCODE_VSIX, DEFAULT_VSIX_TARGET, LATEST_OXT } from "../_latest.js";
+import { LATEST_VERSION, LATEST_VSCODE_VSIX, DEFAULT_VSIX_TARGET, LATEST_OXT, LATEST_ANKIADDON } from "../_latest.js";
 
 // Alias "latest.*" → fichier versionné courant dans R2. Word (.exe) + alphas (.vsix/.oxt).
 // VSIX multiplateforme : un alias par cible `latest-<target>.vsix` (win32-x64 / linux-x64
@@ -23,13 +23,14 @@ const ALIASES = {
   "latest.exe": `MathCursor-Setup-${LATEST_VERSION}.exe`,
   "latest.vsix": LATEST_VSCODE_VSIX[DEFAULT_VSIX_TARGET],
   "latest.oxt": LATEST_OXT,
+  "latest.ankiaddon": LATEST_ANKIADDON,
 };
 for (const [target, file] of Object.entries(LATEST_VSCODE_VSIX)) {
   ALIASES[`latest-${target}.vsix`] = file;
 }
 
 // Hygiène chemin : noms plats uniquement, extensions servies autorisées.
-const ALLOWED = /^[A-Za-z0-9._-]+\.(exe|vsix|oxt)$/;
+const ALLOWED = /^[A-Za-z0-9._-]+\.(exe|vsix|oxt|ankiaddon)$/;
 
 const resolveName = (urlFilename) => ALIASES[urlFilename] || urlFilename;
 

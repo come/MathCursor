@@ -23,7 +23,12 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Notes internes (docs/dev : ADR, briefs, notes de travail) : présentes dans le dossier
   // publié mais jamais servies (02/11/2026). 404 plutôt que 403 : rien à signaler.
-  if (url.pathname === '/dev' || url.pathname.startsWith('/dev/')) {
+  // Chemin décodé et en minuscules : « /dev%2F… » et « /DEV/… » passaient le
+  // filtre (13/11/2026). Les fichiers ne sont de toute façon plus déployés (deploy.sh).
+  let path = url.pathname;
+  try { path = decodeURIComponent(path); } catch (e) { /* chemin mal encodé : tel quel */ }
+  path = path.toLowerCase().replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+  if (path === '/dev' || path.startsWith('/dev/')) {
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
   if (url.hostname.endsWith('.pages.dev') && !url.pathname.startsWith('/api/')) {

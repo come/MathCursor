@@ -2,10 +2,13 @@
 # MathCursor — script de déploiement Cloudflare Pages.
 #
 # Usage :
-#   tools/cloudflare/deploy.sh [site|installer VERSION|oxt|vsix VERSION [DIR]|model]
+#   tools/cloudflare/deploy.sh [site|installer VERSION|oxt|ankiaddon|vsix VERSION [DIR]|model]
 #
 #   oxt   = upload de l'extension LibreOffice (adapter-libreoffice/MathCursor.oxt,
 #           construite signée) vers le bucket mathcursor-releases.
+#
+#   ankiaddon = upload de l'add-on Anki (adapter-anki/MathCursor.ankiaddon, construit
+#           par adapter-anki/build_addon.py) vers le bucket mathcursor-releases.
 #
 #   vsix  = upload des VSIX VS Code multiplateforme (alphas) construits par la CI
 #           vers le bucket mathcursor-releases (cf. README §Publier un VSIX).
@@ -43,7 +46,17 @@ cmd="${1:-site}"
 case "$cmd" in
   site)
     echo "Déploiement du site → mathcursor.pages.dev"
-    cd "$DOCS"
+    # docs/dev (ADR, notes internes) n'est JAMAIS envoyé : on
+    # déploie une copie de docs/ sans ce dossier. Le filtre /dev du middleware ne suffit
+    # pas (13/11/2026 : /dev%2F... servait les fichiers).
+    stage="$(mktemp -d)"
+    trap 'rm -rf "$stage"' EXIT
+    (cd "$DOCS" && tar --exclude=./dev -cf - .) | (cd "$stage" && tar -xf -)
+    if [ -e "$stage/dev" ]; then
+      echo "ERREUR : docs/dev présent dans la copie à déployer, arrêt." >&2
+      exit 1
+    fi
+    cd "$stage"
     npx --yes wrangler@latest pages deploy . \
       --project-name=mathcursor \
       --branch=main \
@@ -94,6 +107,29 @@ case "$cmd" in
     echo ""
     echo "N'oublie pas :"
     echo "  - Mettre LATEST_OXT_VERSION = \"$version\" dans docs/functions/_latest.js"
+    echo "  - Re-déployer le site : $0 site"
+    ;;
+
+  ankiaddon)
+    # Add-on Anki (alpha) : un seul fichier non versionné sur R2 (alias
+    # latest.ankiaddon → MathCursor.ankiaddon, cf. docs/functions/_latest.js).
+    # Pas d'exécutable dedans, donc pas de signature.
+    # ADR 2026-11-13-Release-anki-addon-alpha-site.
+    file="$ROOT/adapter-anki/MathCursor.ankiaddon"
+    if [ ! -f "$file" ]; then
+      echo "ERREUR : $file introuvable. Construis-le d'abord (python adapter-anki/build_addon.py)." >&2
+      exit 1
+    fi
+    version="$(unzip -p "$file" manifest.json | sed -n 's/.*"human_version": *"\([^"]*\)".*/\1/p')"
+    echo "Upload $file (version $version) → R2://mathcursor-releases/MathCursor.ankiaddon"
+    npx --yes wrangler@latest r2 object put \
+      "mathcursor-releases/MathCursor.ankiaddon" \
+      --file="$file" \
+      --content-type="application/octet-stream" \
+      --remote
+    echo ""
+    echo "N'oublie pas :"
+    echo "  - Mettre LATEST_ANKIADDON_VERSION = \"$version\" dans docs/functions/_latest.js"
     echo "  - Re-déployer le site : $0 site"
     ;;
 

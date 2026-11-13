@@ -67,12 +67,13 @@
     <section class="section">
       <div class="container">
         <h1 data-i18n="ig_h1">Guides d'installation</h1>
-        <p class="lead" data-i18n="ig_lead">Choisissez votre éditeur : <strong>Word</strong> en version stable, <strong>VS&nbsp;Code</strong> et <strong>LibreOffice</strong> en alpha. Chaque guide commence par le téléchargement, puis le pas-à-pas.</p>
+        <p class="lead" data-i18n="ig_lead">Choisissez votre éditeur : <strong>Word</strong> en version stable, <strong>VS&nbsp;Code</strong> et <strong>LibreOffice</strong> en alpha, <strong>Anki</strong> en alpha aussi. Chaque guide commence par le téléchargement, puis le pas-à-pas.</p>
 
         <div class="guide-tabs" role="tablist">
           <button type="button" class="guide-tab" data-tab="word" data-i18n="ig_tab_word">Word</button>
           <button type="button" class="guide-tab" data-tab="vscode">VS&nbsp;Code <span class="alpha">(alpha)</span></button>
           <button type="button" class="guide-tab" data-tab="libreoffice">LibreOffice <span class="alpha">(alpha)</span></button>
+          <button type="button" class="guide-tab" data-tab="anki">Anki <span class="alpha">(alpha)</span></button>
         </div>
 
         <!-- ───────────── Word ───────────── -->
@@ -155,6 +156,33 @@
           <p class="install-note" data-i18n="ig_lo_note"><strong>Alpha :</strong> l'auto-détection (popup au fil de la frappe) demande le modèle de reconnaissance, pas encore embarqué : pour l'instant c'est le mode manuel (sélection + <em>Outils ▸ MathCursor : convertir la sélection</em>). Syntaxe StarMath best-effort ; versions macOS et Linux à reconstruire sur l'OS cible.</p>
         </div>
 
+        <!-- ───────────── Anki (alpha) ───────────── -->
+        <div class="guide-panel" data-panel="anki" role="tabpanel">
+          <div class="guide-dl">
+            <h3 data-i18n="ig_anki_dl_h">Télécharger pour Anki</h3>
+            <p data-i18n="ig_anki_p">Révisez les maths avec des cartes Anki en tapant les formules comme vous les pensez. La même popup que dans Word, dans l'éditeur de cartes et dans le champ de réponse.</p>
+            <div class="cta-row" style="flex-wrap: wrap; gap: 10px;">
+              <a href="/download/latest.ankiaddon" class="button button--primary" download data-i18n="ig_anki_dl_cta">Télécharger l'add-on (.ankiaddon)</a>
+            </div>
+          </div>
+          <ol class="install-steps">
+            <li>
+              <h3 data-i18n="ig_anki_1_h">1. Installer</h3>
+              <p data-i18n="ig_anki_1_p">Double-cliquez le fichier <code>MathCursor.ankiaddon</code> (ou, dans Anki : <em>Outils ▸ Extensions ▸ Installer depuis un fichier…</em>), puis <strong>redémarrez Anki</strong>.</p>
+            </li>
+            <li>
+              <h3 data-i18n="ig_anki_2_h">2. Créer les cartes</h3>
+              <p data-i18n="ig_anki_2_p">Dans l'éditeur de cartes, tapez <code>1 /1+x2</code> : la popup propose la formule, elle s'insère dans la carte. <code>Ctrl+Espace</code> convertit la formule autour du curseur.</p>
+            </li>
+            <li>
+              <h3 data-i18n="ig_anki_3_h">3. Réviser en tapant la réponse</h3>
+              <p data-i18n="ig_anki_3_p">Sur une carte « Basique (saisissez la réponse) », la popup suit la frappe dans le champ de réponse ; <code>Entrée</code> valide la formule, <code>Entrée</code> encore affiche le verso, où votre réponse et la réponse attendue s'affichent côte à côte. Réglages : bouton <strong>MathCursor</strong> de l'éditeur ou <em>Outils ▸ MathCursor…</em></p>
+            </li>
+          </ol>
+          <p class="install-config" data-i18n="ig_anki_config"><strong>Configuration :</strong> Anki sur ordinateur. Les cartes restent lisibles sur mobile (AnkiMobile, AnkiDroid) : les formules sont du MathJax standard.</p>
+          <p class="install-note" data-i18n="ig_anki_note"><strong>Alpha :</strong> vérifié sur Windows avec Anki 26.09. Mac, Linux et les versions plus anciennes d'Anki devraient fonctionner mais n'ont pas encore été essayés. Pas de mise à jour automatique : retéléchargez et réinstallez. Un souci, un retour : <a href="/contact.html">écrivez-moi</a>.</p>
+        </div>
+
         <p class="install-note" style="margin-top: 40px;" data-i18n="ig_foot_note">Besoin d'aide, un bug, envie de discuter ? <a href="/contact.html">Contact</a>. Aucun compte, aucun cloud, aucun document envoyé : <a href="/privacy.html">détails sur la page Confidentialité</a>.</p>
       </div>
     </section>
@@ -176,8 +204,8 @@
   </footer>
 
   <script>
-    // ── Onglets par produit (deep-link via #word / #vscode / #libreoffice) ──
-    const TABS = ['word', 'vscode', 'libreoffice'];
+    // ── Onglets par produit (deep-link via #word / #vscode / #libreoffice / #anki) ──
+    const TABS = ['word', 'vscode', 'libreoffice', 'anki'];
     const tabs = document.querySelectorAll('.guide-tab');
     const panels = document.querySelectorAll('.guide-panel');
     function showTab(id) {
@@ -209,7 +237,7 @@
         nav_install: "Install",
 
         ig_h1: "Installation guides",
-        ig_lead: "Pick your editor: <strong>Word</strong> stable, <strong>VS&nbsp;Code</strong> and <strong>LibreOffice</strong> in alpha. Each guide starts with the download, then the step-by-step.",
+        ig_lead: "Pick your editor: <strong>Word</strong> stable, <strong>VS&nbsp;Code</strong> and <strong>LibreOffice</strong> in alpha, <strong>Anki</strong> in alpha too. Each guide starts with the download, then the step-by-step.",
         ig_tab_word: "Word",
 
         ig_word_dl_h: "Download for Word",
@@ -247,6 +275,17 @@
         ig_lo_config: "<strong>Requirements:</strong> LibreOffice 7.0+ (Writer), Windows 64-bit. The engine and popup are bundled inside the <code>.oxt</code>, nothing else to install.",
         ig_lo_note: "<strong>Alpha:</strong> auto-detection (popup as you type) needs the recognition model, not bundled yet: for now it's manual mode (select + <em>Tools ▸ MathCursor: convert selection</em>). StarMath syntax is best-effort; macOS and Linux must be rebuilt on the target OS.",
 
+        ig_anki_dl_h: "Download for Anki",
+        ig_anki_p: "Review maths with Anki cards by typing formulas the way you think them. The same popup as in Word, in the card editor and in the answer field.",
+        ig_anki_dl_cta: "Download the add-on (.ankiaddon)",
+        ig_anki_1_h: "1. Install",
+        ig_anki_1_p: "Double-click <code>MathCursor.ankiaddon</code> (or, in Anki: <em>Tools ▸ Add-ons ▸ Install from file…</em>), then <strong>restart Anki</strong>.",
+        ig_anki_2_h: "2. Create cards",
+        ig_anki_2_p: "In the card editor, type <code>1 /1+x2</code>: the popup suggests the formula and inserts it into the card. <code>Ctrl+Space</code> converts the formula around the cursor.",
+        ig_anki_3_h: "3. Review by typing the answer",
+        ig_anki_3_p: "On a “Basic (type in the answer)” card, the popup follows your typing in the answer field; <code>Enter</code> confirms the formula, <code>Enter</code> again shows the back, where your answer and the expected one are shown side by side. Settings: the <strong>MathCursor</strong> button in the editor or <em>Tools ▸ MathCursor…</em>",
+        ig_anki_config: "<strong>Requirements:</strong> Anki on desktop. Cards stay readable on mobile (AnkiMobile, AnkiDroid): formulas are standard MathJax.",
+        ig_anki_note: "<strong>Alpha:</strong> tested on Windows with Anki 26.09. Mac, Linux and older Anki versions should work but haven't been tried yet. No automatic updates: download and reinstall. Any issue or feedback: <a href=\"/contact.html\">write to me</a>.",
         ig_foot_note: "Need help, found a bug, want to chat? <a href=\"/contact.html\">Contact</a>. No account, no cloud, no document sent anywhere: <a href=\"/privacy.html\">details on the Privacy page</a>.",
         ig_foot: "© 2026 MathCursor · <a href=\"/contact.html\">Contact</a>"
       }

@@ -20,6 +20,7 @@ Format et conventions : voir
 ## Index chronologique (plus récent en haut)
 
 ### 2026-11-13
+- `[molle]` Release — [Add-on Anki en alpha, téléchargeable sur le site](2026-11-13-Release-anki-addon-alpha-site.md) — paquet `MathCursor.ankiaddon` (0.1.0) installé et vérifié depuis le fichier dans une collection neuve ; hébergé sur R2 comme le `.oxt` (`deploy.sh ankiaddon`, alias `/download/latest.ankiaddon`) ; `install.html#anki` passe en alpha avec bouton. AnkiWeb écarté pour l'instant.
 - `[molle]` Feat — [Paquets de cartes Anki générés depuis la saisie MathCursor](2026-11-13-Feat-anki-decks-from-steno.md) — sources en saisie MathCursor (`question => saisie`), converties par le moteur : le verso est exactement ce que l’élève obtient en tapant. Build en échec sur formule non lue ou ambiguë sans choix `#k`. Sortie `.apkg` (genanki), type de note propre. Premier lot MPSI : 67 cartes dérivées, primitives, intégrales.
 - `[molle]` Feat — [Add-on Anki : nouvel hôte (éditeur de cartes + réponses en révision)](2026-11-13-Feat-anki-addon-host.md) — `adapter-anki/` : popup de choix dans l'éditeur (Ctrl+Espace, mode automatique réglable) et dans le champ de réponse tapée (aperçu rendu, comparaison souple par LaTeX normalisé). Moteur = `mc-engine` compilé en WASM (crate `rust/mc-wasm`, dispatch des verbes sorti de `analyze.rs` vers `service.rs`), aucun `.exe` dans l'add-on. Formules stockées en `\(...\)`, lisibles sans l'add-on. Écartés : WASM Blazor de la démo (48 Mo), binaire natif. Sans NER.
 
