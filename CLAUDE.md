@@ -89,8 +89,10 @@ D:\Software\MathCursor\
 ├── web-demo/                    # démo Blazor WASM (réutilise le moteur compilé)
 ├── rust/                        # cœur RUST des hosts non-Word : mc-engine (moteur,
 │                                #   gate fixtures.json) + mc-ner + mc-popup
+│                                #   + mc-wasm (export WASM du moteur)
 ├── adapter-vscode/              # extension VSCode (spawne les binaires Rust)
 ├── adapter-libreoffice/        # extension LibreOffice (spawne les mêmes binaires Rust)
+├── adapter-anki/                # add-on Anki (moteur WASM dans un Web Worker)
 └── scripts/                     # outillage (run-tests.ps1 = gate de test local)
 ```
 

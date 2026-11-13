@@ -286,7 +286,8 @@ impl<'a> Lex<'a> {
         self.push(Token { kind: "atom".into(), sym: Some(w.to_string()), ..Default::default() });
     }
 
-    fn run(mut self) -> Vec<Token> {
+    /// `Err(c)` : caractère `c` qu'aucune règle ne lit (entrée libre).
+    fn run(mut self) -> Result<Vec<Token>, char> {
         let src = self.src;
         let cu = self.cu;
         let r = reg();
@@ -653,7 +654,7 @@ impl<'a> Lex<'a> {
             if matched {
                 continue;
             }
-            panic!("caractère inattendu: {c}");
+            return Err(c);
         }
 
         // saisie en cours : fermer VIRTUELLEMENT les ( non fermées
@@ -674,7 +675,7 @@ impl<'a> Lex<'a> {
                 .push(Token { kind: "bracket".into(), sym: Some("]".into()), virtual_: true, ..Default::default() });
         }
 
-        juxtapose(self.toks, self.cu.physchem)
+        Ok(juxtapose(self.toks, self.cu.physchem))
     }
 }
 
@@ -845,7 +846,7 @@ fn lex(
     cu: &Culture,
     choices: Option<&dyn Fn(usize) -> bool>,
     runs_out: Option<&mut Vec<usize>>,
-) -> Vec<Token> {
+) -> Result<Vec<Token>, char> {
     let lx = Lex {
         src,
         cu,
@@ -858,19 +859,27 @@ fn lex(
     lx.run()
 }
 
-/// Tous les flux de découpe (multiplexage des runs splittables).
+/// Tous les flux de découpe (multiplexage des runs splittables). Un caractère
+/// inattendu (entrée libre) fait PANIQUER, comme le C# lève une exception : les
+/// appelants natifs le rattrapent (catch_unwind). Qui ne peut pas rattraper un
+/// panic (WASM : c'est un trap) passe par `try_lex_all` / `engine::try_analyze`.
 pub fn lex_all(src: &str, cu: &Culture) -> Vec<(Vec<Token>, usize)> {
+    try_lex_all(src, cu).unwrap_or_else(|c| panic!("caractère inattendu: {c}"))
+}
+
+/// `lex_all` sans panic : `Err(c)` sur le caractère `c` qu'aucune règle ne lit.
+pub fn try_lex_all(src: &str, cu: &Culture) -> Result<Vec<(Vec<Token>, usize)>, char> {
     let chars: Vec<char> = src.chars().collect();
     let mut runs: Vec<usize> = Vec::new();
     let never = |_st: usize| false;
-    let whole = lex(&chars, cu, Some(&never), Some(&mut runs));
+    let whole = lex(&chars, cu, Some(&never), Some(&mut runs))?;
     let nrun = runs.len();
     if nrun == 0 {
-        return vec![(whole, 0)];
+        return Ok(vec![(whole, 0)]);
     }
     if nrun > SPLIT_CAP {
         let always = |_st: usize| true;
-        return vec![(lex(&chars, cu, Some(&always), None), nrun), (whole, 0)];
+        return Ok(vec![(lex(&chars, cu, Some(&always), None)?, nrun), (whole, 0)]);
     }
     let mut out: Vec<(Vec<Token>, usize)> = Vec::new();
     for m in 0u32..(1u32 << nrun) {
@@ -878,7 +887,7 @@ pub fn lex_all(src: &str, cu: &Culture) -> Vec<(Vec<Token>, usize)> {
             let bit = runs.iter().position(|&x| x == st).unwrap();
             (m & (1u32 << bit)) != 0
         };
-        out.push((lex(&chars, cu, Some(&f), None), (m.count_ones()) as usize));
+        out.push((lex(&chars, cu, Some(&f), None)?, (m.count_ones()) as usize));
     }
-    out
+    Ok(out)
 }

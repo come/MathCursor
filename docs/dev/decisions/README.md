@@ -19,6 +19,10 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-11-13
+- `[molle]` Feat — [Paquets de cartes Anki générés depuis la saisie MathCursor](2026-11-13-Feat-anki-decks-from-steno.md) — sources en saisie MathCursor (`question => saisie`), converties par le moteur : le verso est exactement ce que l’élève obtient en tapant. Build en échec sur formule non lue ou ambiguë sans choix `#k`. Sortie `.apkg` (genanki), type de note propre. Premier lot MPSI : 67 cartes dérivées, primitives, intégrales.
+- `[molle]` Feat — [Add-on Anki : nouvel hôte (éditeur de cartes + réponses en révision)](2026-11-13-Feat-anki-addon-host.md) — `adapter-anki/` : popup de choix dans l'éditeur (Ctrl+Espace, mode automatique réglable) et dans le champ de réponse tapée (aperçu rendu, comparaison souple par LaTeX normalisé). Moteur = `mc-engine` compilé en WASM (crate `rust/mc-wasm`, dispatch des verbes sorti de `analyze.rs` vers `service.rs`), aucun `.exe` dans l'add-on. Formules stockées en `\(...\)`, lisibles sans l'add-on. Écartés : WASM Blazor de la démo (48 Mo), binaire natif. Sans NER.
+
 ### 2026-11-12
 - `[molle]` Feat — [LibreOffice : livraison (chantier 9)](2026-11-12-Feat-libreoffice-delivery.md) — version dans `description.xml` (0.2.0), `build_oxt.py --sign` signe les binaires embarqués avec le certificat Certum, `deploy.sh oxt` pour l'envoi, étape 4c dans `/deploy-prod`. Préparé, **non exécuté** : rien n'est signé, envoyé ni déployé. Signature du `.oxt` lui-même, fichier versionné sur R2 et flux de mise à jour natif écartés.
 - `[molle]` Feat — [LibreOffice : outil Courbe (chantier 8)](2026-11-12-Feat-libreoffice-curves.md) — port Rust du moteur de tracé (`plot.rs` : compilation, échantillonnage, axes, les 29 cas de `PlotTests.cs` rejoués) et rendu SVG dans le moteur ; verbe `PLOT` ; panneau « Courbes » dans la coquille avec aperçu en direct ; image vectorielle modifiable (réglages dans une propriété du document). Style main levée et choix de lecture par fonction non repris.

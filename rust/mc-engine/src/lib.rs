@@ -34,12 +34,13 @@ pub mod render;
 pub mod score;
 pub mod scripts;
 pub mod segment;
+pub mod service;
 pub mod span;
 pub mod starmath;
 pub mod vocab;
 
 pub use culture::Culture;
-pub use engine::{analyze, AnalyzeResult, EngineCandidate};
+pub use engine::{analyze, try_analyze, AnalyzeResult, EngineCandidate};
 pub use node::{NType, Node, Token};
 pub use vocab::VocabEntry;
 

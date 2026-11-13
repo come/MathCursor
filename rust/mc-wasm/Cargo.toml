@@ -1,0 +1,14 @@
+# Export WASM du moteur (hôtes webview : add-on Anki). Expose le protocole ligne
+# de `mc_engine::service` par trois fonctions C, sans wasm-bindgen.
+# Build : cargo build --release -p mc-wasm --target wasm32-unknown-unknown
+# Cf. ADR 2026-11-13-Feat-anki-addon-host.
+[package]
+name = "mc-wasm"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+mc-engine = { path = "../mc-engine" }

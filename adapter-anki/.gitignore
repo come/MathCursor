@@ -1,0 +1,12 @@
+# Artefacts régénérés par build_addon.py.
+MathCursor.ankiaddon
+addon/web/mc_engine.wasm
+addon/web/katex/
+addon/web/sounds/
+
+# Écrit par Anki dans le dossier de l'add-on (réglages utilisateur, cache).
+addon/meta.json
+__pycache__/
+
+# Paquets de cartes générés par decks/build_decks.py.
+decks/out/

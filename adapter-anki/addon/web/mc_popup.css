@@ -1,0 +1,93 @@
+/* MathCursor: capturing mathematical intent from linear keyboard input.
+   Copyright (C) 2026  Côme de Percin
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>. */
+
+/* Popup de choix dans la page (add-on Anki). Styles repris de la popup partagée
+   rust/mc-popup/web/index.html, isolés sous .mc-popup. Thème : Anki pose
+   .night-mode sur <html> (et .nightMode sur <body> en révision). */
+.mc-popup {
+  --mc-bg: #fbfbfb; --mc-border: #c8c8c8; --mc-fg: #1e1e1e; --mc-dim: #8a8a8a; --mc-sel: #d6e8ff;
+  position: fixed;
+  z-index: 2147483000;
+  display: none;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--mc-bg);
+  border: 1px solid var(--mc-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: normal;
+  color: var(--mc-fg);
+  text-align: left;
+  user-select: none;
+  white-space: nowrap;
+}
+.night-mode .mc-popup, .nightMode .mc-popup {
+  --mc-bg: #252526; --mc-border: #454545; --mc-fg: #d4d4d4; --mc-dim: #7c7c7c; --mc-sel: #094771;
+}
+.mc-popup.mc-open { display: block; }
+.mc-popup .mc-row { padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+.mc-popup .mc-row.mc-sel { background: var(--mc-sel); }
+.mc-popup .mc-line { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.mc-popup .mc-formula .katex { color: var(--mc-fg); font-size: 1.15em; }
+.mc-popup .mc-formula .katex-display { margin: 0; text-align: left; }
+.mc-popup .mc-formula .katex-display > .katex { text-align: left; }
+.mc-popup .mc-badge { color: var(--mc-dim); font-size: 10.5px; font-style: italic; }
+.mc-popup .mc-code {
+  margin-top: 3px;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 10.5px;
+  color: var(--mc-dim);
+  text-align: right;
+}
+.mc-popup .mc-foot {
+  margin-top: 2px;
+  padding: 5px 14px 4px;
+  border-top: 1px solid var(--mc-border);
+  color: var(--mc-dim);
+  font-size: 10.5px;
+}
+
+/* Révision : aperçu de la réponse sous le champ, et comparaison au verso. */
+.mc-preview {
+  min-height: 3.2em;
+  margin: 10px auto 0;
+  text-align: center;
+}
+.mc-preview .katex { font-size: 1.3em; }
+.mc-compare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  margin: 12px 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.mc-compare .mc-side {
+  min-width: 150px;
+  padding: 8px 16px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 8px;
+}
+.mc-compare .mc-label { margin-bottom: 8px; font-size: 12px; opacity: 0.65; }
+.mc-compare .mc-side { font-size: 1.1em; }
+.mc-compare .mc-verdict { align-self: center; font-size: 13px; font-weight: 600; }
+.mc-compare.mc-same .mc-side { border-color: #2e9e4f; }
+.mc-compare.mc-same .mc-verdict { color: #2e9e4f; }
+.mc-compare.mc-check .mc-verdict { color: #c77700; }

@@ -24,7 +24,7 @@
 //! ADR 2026-11-11-Feat-libreoffice-triggers.
 
 use crate::culture::Culture;
-use crate::engine::{analyze, AnalyzeResult};
+use crate::engine::{try_analyze, AnalyzeResult};
 use crate::scripts;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
@@ -398,7 +398,10 @@ fn read(input: &str, cu: &Culture) -> Option<AnalyzeResult> {
     if input.trim().is_empty() {
         return None;
     }
-    let r = catch_unwind(AssertUnwindSafe(|| analyze(input, Some(cu)))).ok()?;
+    // try_analyze : le caractère inattendu (cas courant ici, on essaie des zones
+    // de texte libre) ne panique pas, ce qui vaut aussi en WASM où un panic ne se
+    // rattrape pas. catch_unwind reste le filet des autres panics, en natif.
+    let r = catch_unwind(AssertUnwindSafe(|| try_analyze(input, Some(cu)))).ok()??;
     if r.decision == "erreur" || r.ranked.is_empty() {
         None
     } else {

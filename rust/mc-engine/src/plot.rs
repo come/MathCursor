@@ -24,7 +24,7 @@
 //! 2026-11-12-Feat-libreoffice-curves.
 
 use crate::culture::Culture;
-use crate::engine::analyze;
+use crate::engine::try_analyze;
 use crate::node::{NType, Node};
 use crate::reg;
 use crate::render::render;
@@ -364,7 +364,10 @@ pub fn compile_function(src: &str, cu: &Culture) -> Result<Compiled, String> {
     if src.trim().is_empty() {
         return Err("aucune lecture".into());
     }
-    let res = catch_unwind(AssertUnwindSafe(|| analyze(src, Some(cu)))).map_err(|_| "aucune lecture".to_string())?;
+    let res = catch_unwind(AssertUnwindSafe(|| try_analyze(src, Some(cu))))
+        .ok()
+        .flatten()
+        .ok_or_else(|| "aucune lecture".to_string())?;
     if res.decision == "erreur" || res.ranked.is_empty() {
         return Err("aucune lecture".into());
     }

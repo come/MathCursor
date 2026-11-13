@@ -497,6 +497,16 @@ impl<'a> Engine<'a> {
     }
 }
 
+/// `analyze` sans le panic du caractère inattendu : `None` quand `src` contient un
+/// caractère qu'aucune règle ne lit (entrée libre : lettre accentuée, symbole…).
+/// Pour les chemins qui essaient beaucoup de zones (Ctrl+Espace) et pour les hôtes
+/// où un panic ne se rattrape pas (WASM).
+pub fn try_analyze(src: &str, cu: Option<&Culture>) -> Option<AnalyzeResult> {
+    let culture = cu.unwrap_or(&reg().fr);
+    crate::lexer::try_lex_all(src, culture).ok()?;
+    Some(analyze(src, Some(culture)))
+}
+
 /// Analyse `src` selon la culture `cu` (FR par défaut).
 pub fn analyze(src: &str, cu: Option<&Culture>) -> AnalyzeResult {
     let culture = cu.unwrap_or(&reg().fr);

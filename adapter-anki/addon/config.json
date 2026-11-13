@@ -1,0 +1,9 @@
+{
+  "culture": "fr",
+  "physchem": false,
+  "units": true,
+  "auto_popup": true,
+  "tab_validate": true,
+  "show_latex": false,
+  "play_sounds": false
+}
