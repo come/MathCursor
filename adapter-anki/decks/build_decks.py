@@ -78,7 +78,7 @@ CSS = """
 """
 
 # Où trouver l'extension : à renseigner quand elle sera publiée (AnkiWeb ou site).
-ADDON_URL = ""
+ADDON_URL = "https://mathcursor.com/install.html#anki"
 NEEDS = ("Ce paquet est prévu pour l'extension MathCursor pour Anki (ordinateur) : elle "
          "transforme ce que tu tapes en formule et compare ta réponse au verso."
          + (" Extension : %s." % ADDON_URL if ADDON_URL else ""))
@@ -93,8 +93,11 @@ NOTICE = (
     ' var n = document.getElementById("mc-need"); if (n) { n.style.display = "block"; } }'
     "</script>") % NEEDS
 FRONT = "{{Question}}<br>{{type:Réponse}}" + NOTICE
+# Verso : le résultat, puis l'écriture MathCursor minimale en indication (Côme, 13/11 :
+# « on veut le resultat final », « en indication l'ecriture minimale mathcursor peut
+# aider »). Pas de mention de la lecture de la popup.
 BACK = ("{{Question}}<hr id=answer>{{type:Réponse}}"
-        '<div class="mc-saisie">Saisie MathCursor : <code>{{Saisie}}</code></div>')
+        '<div class="mc-saisie">En écriture MathCursor : <code>{{Saisie}}</code></div>')
 
 
 class BuildError(Exception):
@@ -190,7 +193,7 @@ def card(reader, where, deck, tags, question, answer):
         last = m.end()
     parts.append(html.escape(question[last:], quote=False))
     steno, pick, latex = reader.latex(answer, where)
-    saisie = steno + (" (lecture n° %d de la popup)" % pick if pick > 1 else "")
+    saisie = steno
     return (deck, list(tags), "".join(parts),
             "\\(%s\\)" % html.escape(latex, quote=False), saisie)
 

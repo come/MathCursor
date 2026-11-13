@@ -10,6 +10,10 @@
 #   ankiaddon = upload de l'add-on Anki (adapter-anki/MathCursor.ankiaddon, construit
 #           par adapter-anki/build_addon.py) vers le bucket mathcursor-releases.
 #
+#   deck  = upload du paquet de cartes d'exemple (adapter-anki/decks/out/
+#           mpsi-derivees-primitives.apkg, construit par build_decks.py) vers le bucket
+#           mathcursor-releases, sous le nom MathCursor-MPSI-derivees-primitives.apkg.
+#
 #   vsix  = upload des VSIX VS Code multiplateforme (alphas) construits par la CI
 #           vers le bucket mathcursor-releases (cf. README §Publier un VSIX).
 #
@@ -131,6 +135,22 @@ case "$cmd" in
     echo "N'oublie pas :"
     echo "  - Mettre LATEST_ANKIADDON_VERSION = \"$version\" dans docs/functions/_latest.js"
     echo "  - Re-déployer le site : $0 site"
+    ;;
+
+  deck)
+    # Paquet de cartes d'exemple pour l'add-on Anki (lien sur install.html#anki).
+    # ADR 2026-11-13-Release-anki-addon-alpha-site.
+    file="$ROOT/adapter-anki/decks/out/mpsi-derivees-primitives.apkg"
+    if [ ! -f "$file" ]; then
+      echo "ERREUR : $file introuvable. Construis-le d'abord (python adapter-anki/decks/build_decks.py)." >&2
+      exit 1
+    fi
+    echo "Upload $file → R2://mathcursor-releases/MathCursor-MPSI-derivees-primitives.apkg"
+    npx --yes wrangler@latest r2 object put \
+      "mathcursor-releases/MathCursor-MPSI-derivees-primitives.apkg" \
+      --file="$file" \
+      --content-type="application/octet-stream" \
+      --remote
     ;;
 
   vsix)

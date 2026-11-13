@@ -4,6 +4,8 @@
 # question. `#k` = k-ième lecture de la popup quand le moteur en propose plusieurs.
 # Conventions : u, v, f, g sont des fonctions dérivables ; a est un réel, n un
 # entier ; les primitives sont données à une constante près.
+# Réponses en ÉCRITURE MINIMALE MathCursor (Côme, 13/11) : `1 /1+x2`, `racine u`,
+# `x^(n+1) /n+1` ; elle est rappelée au verso, en indication.
 
 @deck MathCursor MPSI::Dérivées usuelles
 @tags mpsi analyse derivees
@@ -11,78 +13,78 @@
 # Fonctions de référence
 Dérivée de $x^n$ => nx^(n-1)
 Dérivée de $x^a$ (a réel) => ax^(a-1)
-Dérivée de $1/x$ => -1/x^2 #1
-Dérivée de $1/x^n$ => -n/x^(n+1)
-Dérivée de $racine(x)$ => 1/(2racine(x))
+Dérivée de $1/x$ => -1/x2 #1
+Dérivée de $1/x^n$ => -n /x^(n+1)
+Dérivée de $racine(x)$ => 1 /2racine x
 Dérivée de $e^x$ => e^x
 Dérivée de $a^x$ (a > 0) => ln(a)a^x
 Dérivée de $ln(x)$ => 1/x
-Dérivée de $sin(x)$ => cos(x)
-Dérivée de $cos(x)$ => -sin(x)
-Dérivée de $tan(x)$, en fonction de tan => 1+tan(x)^2 #1
-Dérivée de $tan(x)$, en fonction de cos => 1/cos(x)^2 #1
-Dérivée de $arctan(x)$ => 1/(1+x^2) #1
-Dérivée de $arcsin(x)$ => 1/racine(1-x^2) #1
-Dérivée de $arccos(x)$ => -1/racine(1-x^2) #1
+Dérivée de $sin(x)$ => cos x
+Dérivée de $cos(x)$ => -sin x
+Dérivée de $tan(x)$, en fonction de tan => 1+tan x2 #1
+Dérivée de $tan(x)$, en fonction de cos => 1 /cos x2 #1
+Dérivée de $arctan(x)$ => 1 /1+x2
+Dérivée de $arcsin(x)$ => 1 /racine(1-x2) #1
+Dérivée de $arccos(x)$ => -1 /racine(1-x2) #1
 
 # Opérations
 Dérivée du produit $uv$ => u'v+uv' #1
-Dérivée du quotient $u/v$ => (u'v-uv')/v^2 #2
-Dérivée de $1/u$ => -u'/u^2 #1
+Dérivée du quotient $u/v$ => u'v-uv' /v2 #1
+Dérivée de $1/u$ => -u'/u2 #1
 Dérivée de la composée $f(g(x))$ => g'(x)f'(g(x)) #2
 
 # Composées usuelles
-Dérivée de $racine(u)$ => u'/(2racine(u))
+Dérivée de $racine(u)$ => u' /2racine u
 Dérivée de $e^u$ => u'e^u
 Dérivée de $ln(u)$ => u'/u
 Dérivée de $u^2$ => 2u'u
-Dérivée de $sin(u)$ => u'cos(u)
-Dérivée de $cos(u)$ => -u'sin(u)
-Dérivée de $arctan(u)$ => u'/(1+u^2) #1
+Dérivée de $sin(u)$ => u'cos u
+Dérivée de $cos(u)$ => -u'sin u
+Dérivée de $arctan(u)$ => u' /1+u2 #1
 
 # Applications directes
 Dérivée de $e^(2x)$ => 2e^(2x) #1
-Dérivée de $sin(3x)$ => 3cos(3x)
-Dérivée de $cos(2x)$ => -2sin(2x)
-Dérivée de $ln(2x+1)$ => 2/(2x+1) #1
-Dérivée de $xln(x)$ => ln(x)+1
-Dérivée de $racine(x^2+1) #1$ => x/racine(x^2+1) #1
+Dérivée de $sin(3x)$ => 3cos 3x #1
+Dérivée de $cos(2x)$ => -2sin 2x #1
+Dérivée de $ln(2x+1)$ => 2 /2x+1
+Dérivée de $xln(x)$ => ln x +1
+Dérivée de $racine(x^2+1) #1$ => x /racine(x2+1)
 
 @deck MathCursor MPSI::Primitives usuelles
 @tags mpsi analyse primitives
 
 # Fonctions de référence
-Une primitive de $x^n$ (n différent de -1) => x^(n+1)/(n+1) #2
+Une primitive de $x^n$ (n différent de -1) => x^(n+1) /n+1
 Une primitive de $1/x$ => ln|x|
 Une primitive de $1/x^2$ => -1/x #1
-Une primitive de $1/racine(x)$ => 2racine(x)
+Une primitive de $1/racine(x)$ => 2racine x
 Une primitive de $racine(x)$ => (2/3)x^(3/2) #1
 Une primitive de $e^x$ => e^x
-Une primitive de $a^x$ (a > 0, a différent de 1) => a^x/ln(a)
-Une primitive de $ln(x)$ => xln(x)-x #1
-Une primitive de $cos(x)$ => sin(x)
-Une primitive de $sin(x)$ => -cos(x)
-Une primitive de $tan(x)$ => -ln|cos(x)|
-Une primitive de $1/cos(x)^2 #1$ => tan(x)
-Une primitive de $1/(1+x^2) #1$ => arctan(x)
-Une primitive de $1/racine(1-x^2) #1$ => arcsin(x)
-Une primitive de $1/(x^2+a^2)$ (a non nul) => (1/a)arctan(x/a)
+Une primitive de $a^x$ (a > 0, a différent de 1) => a^x /ln a
+Une primitive de $ln(x)$ => xln x -x
+Une primitive de $cos(x)$ => sin x
+Une primitive de $sin(x)$ => -cos x
+Une primitive de $tan(x)$ => -ln|cos x|
+Une primitive de $1/cos(x)^2 #1$ => tan x
+Une primitive de $1/(1+x^2) #1$ => arctan x
+Une primitive de $1/racine(1-x^2) #1$ => arcsin x
+Une primitive de $1/(x^2+a^2)$ (a non nul) => 1/a arctan(x/a)
 
 # Formes composées
 Une primitive de $u'/u$ => ln|u|
 Une primitive de $u'e^u$ => e^u
-Une primitive de $u'u^n$ (n différent de -1) => u^(n+1)/(n+1) #2
-Une primitive de $u'/racine(u)$ => 2racine(u)
+Une primitive de $u'u^n$ (n différent de -1) => u^(n+1) /n+1
+Une primitive de $u'/racine(u)$ => 2racine u
 Une primitive de $u'/u^2$ => -1/u #1
-Une primitive de $u'cos(u)$ => sin(u)
-Une primitive de $u'sin(u)$ => -cos(u)
+Une primitive de $u'cos(u)$ => sin u
+Une primitive de $u'sin(u)$ => -cos u
 
 # Applications directes
-Une primitive de $e^(2x)$ => e^(2x)/2 #2
-Une primitive de $cos(3x)$ => sin(3x)/3
-Une primitive de $sin(2x)$ => -cos(2x)/2 #1
-Une primitive de $1/(2x+1) #1$ => ln|2x+1|/2 #1
-Une primitive de $x/racine(x^2+1) #1$ => racine(x^2+1) #1
+Une primitive de $e^(2x)$ => e^(2x) /2
+Une primitive de $cos(3x)$ => sin(3x) /3
+Une primitive de $sin(2x)$ => -cos(2x) /2
+Une primitive de $1/(2x+1) #1$ => ln|2x+1| /2
+Une primitive de $x/racine(x^2+1) #1$ => racine(x2+1)
 
 @deck MathCursor MPSI::Intégrales à calculer
 @tags mpsi analyse integrales

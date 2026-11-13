@@ -31,6 +31,14 @@ Avant la mise à disposition, le paquet `adapter-anki/MathCursor.ankiaddon` a é
 - `install.html#anki` passe de « bientôt » à « alpha » : bouton de téléchargement et trois étapes (installer par double-clic ou *Outils ▸ Extensions ▸ Installer depuis un fichier*, redémarrer Anki, essayer). L'accueil et la FAQ disent « alpha ».
 - Pas de signature : le paquet ne contient aucun exécutable (Python, JavaScript, WASM). Version `0.1.0` (`manifest.json`).
 
+### Paquet de cartes d'exemple (ajout du 2026-11-13)
+
+> « et eventuellement on mettrait le jeu d'exemple de carte sur le site ? » puis, sur la ligne « Saisie MathCursor » du verso : « pas besoin de signaler au verso ?? pourquoi on ferait ca ? on veut le resultat final ok » — utilisateur, 2026-11-13
+
+- Le paquet `mpsi-derivees-primitives` (67 cartes, ADR 2026-11-13-Feat-anki-decks-from-steno) est téléchargeable depuis l'onglet Anki : R2 `MathCursor-MPSI-derivees-primitives.apkg` (`deploy.sh deck`), servi par `/download/` (extension `.apkg` autorisée, compté dans les statistiques).
+- Verso : le résultat, puis l'écriture MathCursor **minimale** en indication (« et oui en indication l'ecriture minimale mathcursor peut aider (dans la solution) »), sans mention de la lecture de la popup. Les 66 réponses du paquet passent en écriture minimale (`1 /1+x2`, `racine u`, `x^(n+1) /n+1`), chacune vérifiée par le moteur : même LaTeX qu'avant ; une seule demande la 2e lecture (`g'(x)f'(g(x))`).
+- L'encart « prévu pour l'extension » des cartes et la description des paquets renvoient vers `install.html#anki`.
+
 ## Tradeoff & alternatives écartées
 
 - **Publication sur AnkiWeb** : catalogue officiel et mises à jour automatiques, mais relecture par l'équipe Anki et page à tenir ; prématuré pour une alpha testée sur une seule configuration.

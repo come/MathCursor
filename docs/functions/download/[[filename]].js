@@ -30,7 +30,7 @@ for (const [target, file] of Object.entries(LATEST_VSCODE_VSIX)) {
 }
 
 // Hygiène chemin : noms plats uniquement, extensions servies autorisées.
-const ALLOWED = /^[A-Za-z0-9._-]+\.(exe|vsix|oxt|ankiaddon)$/;
+const ALLOWED = /^[A-Za-z0-9._-]+\.(exe|vsix|oxt|ankiaddon|apkg)$/;
 
 const resolveName = (urlFilename) => ALIASES[urlFilename] || urlFilename;
 
