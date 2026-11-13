@@ -41,6 +41,16 @@
     .anki-dl-tile strong { font-size: 16px; }
     .anki-dl-tile span { color: var(--ink-2, #555); font-size: 14px; line-height: 1.5; }
     .anki-dl-tile .button { margin-top: auto; align-self: flex-start; }
+    .anki-dl-tile .tile-head { display: flex; align-items: center; gap: 10px; }
+    .anki-dl-tile .tile-icon { font-size: 22px; line-height: 1; }
+    .anki-dl-tile .tile-tag { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+      padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+    /* l'add-on : indispensable, mis en avant */
+    .anki-dl-tile--main { border: 2px solid var(--accent, #4d7cff); box-shadow: 0 6px 18px rgba(77, 124, 255, .12); }
+    .anki-dl-tile--main .tile-tag { background: var(--accent, #4d7cff); color: #fff; }
+    /* le paquet d'exemple : optionnel, en retrait */
+    .anki-dl-tile--extra { background: transparent; border-style: dashed; }
+    .anki-dl-tile--extra .tile-tag { background: #eef0f4; color: #555; }
     .guide-panel { display: none; }
     .guide-panel.active { display: block; }
     .guide-dl {
@@ -168,15 +178,15 @@
             <h3 data-i18n="ig_anki_dl_h">Télécharger pour Anki</h3>
             <p data-i18n="ig_anki_p">Révisez les maths avec des cartes Anki en tapant les formules comme vous les pensez. La même popup que dans Word, dans l'éditeur de cartes et dans le champ de réponse.</p>
             <div class="anki-dl-grid">
-              <div class="anki-dl-tile">
-                <strong data-i18n="ig_anki_addon_h">1. L'add-on MathCursor</strong>
+              <div class="anki-dl-tile anki-dl-tile--main">
+                <div class="tile-head"><span class="tile-icon" aria-hidden="true">🧩</span><strong data-i18n="ig_anki_addon_h">L'add-on MathCursor</strong><span class="tile-tag" data-i18n="ig_anki_tag_main">Indispensable</span></div>
                 <span data-i18n="ig_anki_addon_p">La popup dans l'éditeur de cartes et dans le champ de réponse. Double-cliquez le fichier, puis redémarrez Anki.</span>
                 <a href="/download/latest.ankiaddon" class="button button--primary" download data-i18n="ig_anki_dl_cta">Télécharger l'add-on (.ankiaddon)</a>
               </div>
-              <div class="anki-dl-tile">
-                <strong data-i18n="ig_anki_deck_h">2. Un paquet pour essayer tout de suite</strong>
-                <span data-i18n="ig_anki_deck_p">67 cartes à réponse tapée : dérivées, primitives, intégrales, de la Terminale à la prépa (MPSI). Double-cliquez le fichier pour l'importer.</span>
-                <a href="/download/MathCursor-MPSI-derivees-primitives.apkg" class="button button--primary" download data-i18n="ig_anki_deck_cta">Télécharger le paquet (.apkg)</a>
+              <div class="anki-dl-tile anki-dl-tile--extra">
+                <div class="tile-head"><span class="tile-icon" aria-hidden="true">🗂️</span><strong data-i18n="ig_anki_deck_h">Un paquet de cartes pour essayer</strong><span class="tile-tag" data-i18n="ig_anki_tag_extra">Optionnel</span></div>
+                <span data-i18n="ig_anki_deck_p">Un exemple prêt à réviser, à importer une fois l'add-on installé : 67 cartes à réponse tapée (dérivées, primitives, intégrales), de la Terminale à la prépa (MPSI). Double-cliquez le fichier.</span>
+                <a href="/download/MathCursor-MPSI-derivees-primitives.apkg" class="button button--secondary" download data-i18n="ig_anki_deck_cta">Télécharger le paquet (.apkg)</a>
               </div>
             </div>
           </div>
@@ -299,10 +309,12 @@
         ig_anki_2_p: "In the card editor, type <code>1 /1+x2</code>: the popup suggests the formula and inserts it into the card. <code>Ctrl+Space</code> converts the formula around the cursor.",
         ig_anki_3_h: "3. Review by typing the answer",
         ig_anki_3_p: "On a “Basic (type in the answer)” card, the popup follows your typing in the answer field; <code>Enter</code> confirms the formula, <code>Enter</code> again shows the back, where your answer and the expected one are shown side by side. Settings: the <strong>MathCursor</strong> button in the editor or <em>Tools ▸ MathCursor…</em>",
-        ig_anki_addon_h: "1. The MathCursor add-on",
+        ig_anki_addon_h: "The MathCursor add-on",
+        ig_anki_tag_main: "Required",
+        ig_anki_tag_extra: "Optional",
         ig_anki_addon_p: "The popup in the card editor and in the answer field. Double-click the file, then restart Anki.",
-        ig_anki_deck_h: "2. A deck to try it right away",
-        ig_anki_deck_p: "67 type-in-the-answer cards in French: derivatives, antiderivatives, integrals, from the last year of high school to first-year university (MPSI). Double-click the file to import it.",
+        ig_anki_deck_h: "A card deck to try it",
+        ig_anki_deck_p: "A ready-to-review example, to import once the add-on is installed: 67 type-in-the-answer cards in French (derivatives, antiderivatives, integrals), from the last year of high school to first-year university (MPSI). Double-click the file.",
         ig_anki_deck_cta: "Download the deck (.apkg)",
         ig_anki_config: "<strong>Requirements:</strong> Anki on desktop. Cards stay readable on mobile (AnkiMobile, AnkiDroid): formulas are standard MathJax.",
         ig_anki_note: "<strong>Alpha:</strong> tested on Windows with Anki 26.09. Mac, Linux and older Anki versions should work but haven't been tried yet. No automatic updates: download and reinstall. Any issue or feedback: <a href=\"/contact.html\">write to me</a>.",
