@@ -53,6 +53,15 @@ pub struct Variant {
     pub accept: Option<Guard>,
 }
 
+impl VocabEntry {
+    /// Visuellement d'UN bloc pour le score : opérande serré (tight) OU décoration
+    /// (bar/vec/hat : ar{z} est une lettre décorée, pas une imbrication), même
+    /// quand la décoration n'est plus serrée au parseur. Miroir C# VocabEntry.AtomicLook (ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters).
+    pub fn atomic_look(&self) -> bool {
+        self.tight || matches!(self.render, Render::Deco { .. })
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct VocabEntry {
     pub shape: Option<String>,

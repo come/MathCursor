@@ -48,6 +48,7 @@ internal sealed class VocabEntry
     public bool Sup;
     public bool Sub;
     public bool Tight;
+    public bool Deco;               // renderHook « deco » (bar/vec/hat)
     public bool SupRender;          // rendu = exposant de l'argument (exp → e^{…}) : un script dessus s'empile
     public bool List;
     public bool Mapping;
@@ -73,6 +74,11 @@ internal sealed class VocabEntry
                 if (v.Arity == argc) return v.Render;
         return Render!;
     }
+
+    // Visuellement d'UN bloc pour le score : opérande serré (tight) OU décoration
+    // (ar{z} est une lettre décorée, pas une imbrication), même quand la décoration
+    // n'est plus serrée au parseur (ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters).
+    public bool AtomicLook => Tight || Deco;
 
     public VocabEntry Clone() => (VocabEntry)MemberwiseClone();
 }
@@ -222,6 +228,7 @@ internal static class Vocabulary
         if (j.TryGetValue("renderHook", out var rh))
         {
             e.Render = Hook(EngineData.Str(rh), j.TryGetValue("hookParams", out var hp) ? hp : null);
+            e.Deco = EngineData.Str(rh) == "deco";
         }
         else if (j.TryGetValue("render", out var rd))
         {

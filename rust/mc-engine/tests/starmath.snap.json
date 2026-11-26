@@ -690,6 +690,9 @@
   "A union B [us]": [
     "A union B"
   ],
+  "A'B' [fr]": [
+    "A ' B '"
+  ],
   "A(1 ; 4) [fr]": [
     "A ( 1 ; 4 )"
   ],
@@ -1162,8 +1165,25 @@
   "a×b [fr]": [
     "a times b"
   ],
+  "bar A' [fr]": [
+    "overline {{A '}}"
+  ],
+  "bar A'B' [fr]": [
+    "overline {{A ' B '}}",
+    "overline {{A '}} B '"
+  ],
+  "bar z +1 [fr]": [
+    "overline {z} + 1"
+  ],
   "bar z [fr]": [
     "overline {z}"
+  ],
+  "bar z+bar w [fr]": [
+    "overline {z} + overline {w}"
+  ],
+  "bar z^2 [fr]": [
+    "{overline {z}}^{2}",
+    "overline {z^{2}}"
   ],
   "binom n k [fr]": [
     "binom {n} {k}"
@@ -1173,6 +1193,14 @@
   ],
   "ceil(x/2) [fr]": [
     "lceil {{x} over {2}} rceil"
+  ],
+  "conj A'B' [fr]": [
+    "overline {{A ' B '}}",
+    "overline {{A '}} B '"
+  ],
+  "conj x+1 [fr]": [
+    "overline {x} + 1",
+    "overline {{x + 1}}"
   ],
   "conj z [fr]": [
     "overline {z}"
@@ -1310,6 +1338,9 @@
   "f'(x) [fr]": [
     "f ' ( x )"
   ],
+  "f'g [fr]": [
+    "f ' g"
+  ],
   "f( [fr]": [
     "f ( <?> )"
   ],
@@ -1418,6 +1449,10 @@
   ],
   "h+t [fr]": [
     "h + t"
+  ],
+  "hat x+1 [fr]": [
+    "hat {x} + 1",
+    "widehat {{x + 1}}"
   ],
   "iiint 0 1 f x y z [fr]": [
     "iiint from {0} to {1} f ` d x ` d y ` d z"
@@ -1569,6 +1604,9 @@
   ],
   "n!+1 [fr]": [
     "n ! + 1"
+  ],
+  "n!m [fr]": [
+    "n ! m"
   ],
   "nabla f [fr]": [
     "nabla f"
@@ -1776,6 +1814,10 @@
   "vdots [fr]": [
     "dotsvert"
   ],
+  "vec A'B' [fr]": [
+    "widevec {{A ' B '}}",
+    "widevec {{A '}} B '"
+  ],
   "vec AB + vec CD [fr]": [
     "widevec {{A B}} + widevec {{C D}}"
   ],
@@ -1788,6 +1830,9 @@
   "vec AB [fr]": [
     "widevec {{A B}}"
   ],
+  "vec AB+vec BC [fr]": [
+    "widevec {{A B}} + widevec {{B C}}"
+  ],
   "vec [fr]": [
     "widevec {<?>}"
   ],
@@ -1797,6 +1842,13 @@
   "vec u(1 2) [fr]": [
     "vec {u} left ( matrix{ {1} # {2} } right )",
     "vec {u} left ( matrix{ {1} ## {2} } right )"
+  ],
+  "vec u+v [fr]": [
+    "vec {u} + v",
+    "widevec {{u + v}}"
+  ],
+  "vec u.vec v [fr]": [
+    "vec {u} cdot vec {v}"
   ],
   "vecAB // vecCD [fr]": [
     "widevec {{A B}} parallel widevec {{C D}}"

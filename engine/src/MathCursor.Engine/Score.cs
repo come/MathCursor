@@ -105,7 +105,7 @@ internal static class Score
     // Script à opérandes atomiques (x², u_n, 10⁻³ tight) : une lettre habillée,
     // visuellement d'un seul bloc.
     internal static bool AtomicScript(Node n) =>
-        Decl(n) is { Sup: true } or { Sub: true } or { Tight: true } && AllAtomParts(n);
+        Decl(n) is { Sup: true } or { Sub: true } or { AtomicLook: true } && AllAtomParts(n);
 
     // Nom INDICÉ (P_A, f_n, P_Ā) : indice dont la base est un atome et l'indice un
     // atome ou une décoration tight d'atome — se lit d'un bloc devant une parenthèse
@@ -116,7 +116,7 @@ internal static class Score
         var p = Parts(n);
         // base = lettre ou symbole (P, f, \Gamma), jamais un nombre (« 1_n » n'est pas un nom)
         return p.Count == 2 && p[0].Type == "atom" && p[0].Sym is { Length: > 0 } b && b[0] is not (>= '0' and <= '9')
-            && (p[1].Type == "atom" || (Decl(p[1]) is { Tight: true } && Parts(p[1]).TrueForAll(AtomLike)));
+            && (p[1].Type == "atom" || (Decl(p[1]) is { AtomicLook: true } && Parts(p[1]).TrueForAll(AtomLike)));
     }
 
     // l'indice commence par l'application d'une LETTRE, éventuellement sous un script :
@@ -143,7 +143,7 @@ internal static class Score
     // seul bloc — pas une imbrication (sinon 2,5×10⁻³ ms passait derrière la
     // soustraction, ADR 2026-10-14-Feat-scientific-notation-linear-minus).
     private static bool NestStrong(Node n) =>
-        IsStrong(n) && !n.Implicit && Decl(n) is not { Tight: true } && !ScriptQuantity(n);
+        IsStrong(n) && !n.Implicit && Decl(n) is not { AtomicLook: true } && !ScriptQuantity(n);
     private static bool ScriptQuantity(Node n) =>
         Decl(n) is { UnitOp: true } && Parts(n) is { Count: > 0 } p && AtomicScript(p[0]);
     // inBrackets : sous un conteneur Bracketed (fraction…), un script
@@ -169,7 +169,22 @@ internal static class Score
             bool br = Decl(n) is { Bracketed: true };
             foreach (var x in Parts(n)) if (ContainsNest(x, br)) { c++; break; }
         }
+        // Décoration LARGE (\overline{…}, \overrightarrow{…}) sur un contenu non plat
+        // (autre décoration, matrice, fraction…) = double imbrication (2 = écart de popup :
+        // jamais l'intention, la lecture sort de la fenêtre) :
+        // « vec AB+vec BC » ne propose pas \overrightarrow{AB+\overrightarrow{BC}}.
+        // ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters.
+        if (Decl(n) is { Deco: true } && !Parts(n).TrueForAll(AtomLike) && !Parts(n).TrueForAll(Flat)) c += 2;
         return c;
+    }
+
+    // Contenu « plat » sous une décoration large : lettres, nombres, primes, scripts
+    // atomiques, reliés par des opérateurs faibles ou des produits implicites.
+    private static bool Flat(Node x)
+    {
+        if (x.Type == "atom") return true;
+        if (x.Type == "postfix" || (x.Type == "infix" && (x.Implicit || IsWeak(x)))) return Parts(x).TrueForAll(Flat);
+        return AtomicScript(x) && Decl(x) is not { Deco: true };
     }
 
     private static double Widen(Node n)

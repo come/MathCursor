@@ -83,7 +83,7 @@ internal sealed class Forest
             if (b - a != 2) return false;
             var p = _toks[a];
             if (p.Kind != "prefix" || p.Sym == null
-                || !Vocabulary.Vocab.TryGetValue(p.Sym, out var pv) || !pv.Tight) return false;
+                || !Vocabulary.Vocab.TryGetValue(p.Sym, out var pv) || !pv.AtomicLook) return false;
             if (_toks[a + 1].Kind != "atom") return false;
         }
         return true;

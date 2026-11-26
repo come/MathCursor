@@ -19,6 +19,9 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-11-26
+- `[molle]` Fix — [`bar`/`conj`, `vec`, `hat` comme `cos` ; lettres primées après une lettre-unité](2026-11-26-Fix-bar-like-cos-and-primed-letters.md) — décorations non tight (`conj x+1`, `vec u+v` → 2 lectures), le score les garde visuellement atomiques (`AtomicLook`) et pénalise une décoration large sur contenu non plat (`vec AB+vec BC` reste auto), jonction implicite `post`/`close` + lettre-unité (`A'B'`, `conj A'B'`)
+
 ### 2026-11-13
 - `[molle]` Release — [Add-on Anki en alpha, téléchargeable sur le site](2026-11-13-Release-anki-addon-alpha-site.md) — paquet `MathCursor.ankiaddon` (0.1.0) installé et vérifié depuis le fichier dans une collection neuve ; hébergé sur R2 comme le `.oxt` (`deploy.sh ankiaddon`, alias `/download/latest.ankiaddon`) ; `install.html#anki` passe en alpha avec bouton. AnkiWeb écarté pour l'instant.
 - `[molle]` Feat — [Paquets de cartes Anki générés depuis la saisie MathCursor](2026-11-13-Feat-anki-decks-from-steno.md) — sources en saisie MathCursor (`question => saisie`), converties par le moteur : le verso est exactement ce que l’élève obtient en tapant. Build en échec sur formule non lue ou ambiguë sans choix `#k`. Sortie `.apkg` (genanki), type de note propre. Premier lot MPSI : 67 cartes dérivées, primitives, intégrales.

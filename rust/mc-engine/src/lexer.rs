@@ -97,6 +97,18 @@ const JOIN: &[Join] = &[
         cross: false,
         physchem_alt: false,
     },
+    // lettre-unité (A, B, m, g…) derrière un postfixe ou une parenthèse fermante :
+    // une unité ne s'attache qu'à un nombre, ici c'est une lettre (A'B', f'g, (a+b)m).
+    // Pas derrière un nom : « sinus » ne doit pas se lire sin(u)·s.
+    // ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters.
+    Join {
+        left: &["close", "post"],
+        right: &["unit"],
+        roles: &["implicit"],
+        sticky: false,
+        cross: false,
+        physchem_alt: false,
+    },
 ];
 
 struct Lex<'a> {

@@ -116,7 +116,7 @@ fn indexed_name(n: &Node) -> bool {
         && p[0].ntype == NType::Atom
         && p[0].sym.as_deref().and_then(|b| b.chars().next()).map_or(false, |c| !c.is_ascii_digit())
         && (p[1].ntype == NType::Atom
-            || (decl(&p[1]).map(|d| d.tight).unwrap_or(false)
+            || (decl(&p[1]).map(|d| d.atomic_look()).unwrap_or(false)
                 && p[1].effective_parts().iter().all(|x| atom_like(x))))
 }
 
@@ -148,12 +148,12 @@ fn all_atom_parts(n: &Node) -> bool {
 }
 /// Script à opérandes atomiques (x², u_n, 10⁻³ tight) : visuellement d'un seul bloc.
 pub(crate) fn atomic_script(n: &Node) -> bool {
-    decl(n).map(|d| (d.sup || d.sub || d.tight) && all_atom_parts(n)).unwrap_or(false)
+    decl(n).map(|d| (d.sup || d.sub || d.atomic_look()) && all_atom_parts(n)).unwrap_or(false)
 }
 // Grandeur à exposant (10⁻³ ms, x² m) : la puissance et son unité forment un
 // seul bloc — pas une imbrication. Miroir C# ScriptQuantity.
 fn nest_strong(n: &Node) -> bool {
-    is_strong(n) && !n.implicit && !decl(n).map(|d| d.tight).unwrap_or(false) && !script_quantity(n)
+    is_strong(n) && !n.implicit && !decl(n).map(|d| d.atomic_look()).unwrap_or(false) && !script_quantity(n)
 }
 fn script_quantity(n: &Node) -> bool {
     decl(n).map(|d| d.unit_op).unwrap_or(false)
@@ -185,7 +185,26 @@ fn nesting(n: &Node) -> i32 {
             }
         }
     }
+    // Décoration LARGE sur un contenu non plat (autre décoration, matrice, fraction…)
+    // = double imbrication (2 = écart de popup : jamais l'intention). Miroir C# Score.Nesting (ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters).
+    let is_deco = decl(n).map(|d| matches!(d.render, crate::vocab::Render::Deco { .. })).unwrap_or(false);
+    if is_deco && !n.effective_parts().iter().all(|x| atom_like(x)) && !n.effective_parts().iter().all(|x| flat(x)) {
+        c += 2;
+    }
     c
+}
+
+/// Contenu « plat » sous une décoration large : lettres, nombres, primes, scripts
+/// atomiques, reliés par des opérateurs faibles ou des produits implicites. Miroir C# Flat.
+fn flat(x: &Node) -> bool {
+    if x.ntype == NType::Atom {
+        return true;
+    }
+    if x.ntype == NType::Postfix || (x.ntype == NType::Infix && (x.implicit || is_weak(x))) {
+        return x.effective_parts().iter().all(|p| flat(p));
+    }
+    let deco = decl(x).map(|d| matches!(d.render, crate::vocab::Render::Deco { .. })).unwrap_or(false);
+    atomic_script(x) && !deco
 }
 
 fn widen(n: &Node) -> f64 {

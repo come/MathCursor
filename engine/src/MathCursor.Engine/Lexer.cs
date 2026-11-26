@@ -55,6 +55,11 @@ internal static class Lexer
         new() { Left = new[] { "num" }, Right = new[] { "unit" }, Roles = new[] { "unitOp" }, Sticky = true, CrossSpace = true },
         new() { Left = new[] { "name", "unit", "post" }, Right = new[] { "open" }, Roles = new[] { "apply" } },
         new() { Left = new[] { "num", "name", "close", "post" }, Right = new[] { "name", "open", "func" }, Roles = new[] { "implicit" } },
+        // lettre-unité (A, B, m, g…) derrière un postfixe ou une parenthèse fermante : une
+        // unité ne s'attache qu'à un nombre, ici c'est une lettre (A'B', f'g, (a+b)m). Pas
+        // derrière un nom : « sinus » ne doit pas se lire sin(u)·s.
+        // ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters.
+        new() { Left = new[] { "close", "post" }, Right = new[] { "unit" }, Roles = new[] { "implicit" } },
     };
 
     public static List<Token> Lex(string src, EngineCulture culture, Func<int, bool>? choices = null, List<int>? runsOut = null)

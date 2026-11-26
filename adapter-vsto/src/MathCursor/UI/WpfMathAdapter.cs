@@ -184,14 +184,17 @@ namespace MathCursor.UI
         private static readonly Regex MathbbRegex =
             new Regex(@"\\mathbb\{(\w)\}", RegexOptions.Compiled);
 
+        // widehat / overrightarrow : argument à accolades ÉQUILIBRÉES (groupe d'équilibrage
+        // .NET). Depuis que vec/hat ne sont plus tight, l'argument peut contenir \mathrm{B},
+        // x^{2}… (ADR 2026-11-26-Fix-bar-like-cos-and-primed-letters).
         private static readonly Regex WidehatRegex =
-            new Regex(@"\\widehat\{([^{}]*)\}", RegexOptions.Compiled);
+            new Regex(@"\\widehat\{((?:[^{}]|\{(?<d>)|\}(?<-d>))*(?(d)(?!)))\}", RegexOptions.Compiled);
 
         private static readonly Regex OverlineRegex =
             new Regex(@"\\overline\{([^{}]*)\}", RegexOptions.Compiled);
 
         private static readonly Regex OverrightarrowRegex =
-            new Regex(@"\\overrightarrow\{([^{}]*)\}", RegexOptions.Compiled);
+            new Regex(@"\\overrightarrow\{((?:[^{}]|\{(?<d>)|\}(?<-d>))*(?(d)(?!)))\}", RegexOptions.Compiled);
 
         private static readonly Regex OperatornameRegex =
             new Regex(@"\\operatorname\{([^{}]*)\}", RegexOptions.Compiled);

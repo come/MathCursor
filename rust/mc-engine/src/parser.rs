@@ -173,7 +173,7 @@ fn is_repere(toks: &[Token], segs: &[(usize, usize)]) -> bool {
             && p.sym
                 .as_deref()
                 .and_then(|s| reg().vocab.get(s))
-                .map(|v| v.tight)
+                .map(|v| v.atomic_look())
                 .unwrap_or(false);
         if !p_ok {
             return false;
