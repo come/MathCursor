@@ -250,6 +250,7 @@ impl<'a> Lex<'a> {
                     kind: "atom".into(),
                     syms: ge.alts.clone(),
                     coh: ge.coh.clone(),
+                    doms: ge.alt_domains.clone(),
                     ..Default::default()
                 });
                 return;
@@ -290,8 +291,8 @@ impl<'a> Lex<'a> {
                 return;
             }
             // unités désactivées : le mot-unité retombe sur l'atome littéral
-            if ve.unit_word && self.cu.units_active() {
-                self.push(Token { kind: "atom".into(), sym: Some(w.to_string()), unit_word: true, ..Default::default() });
+            if ve.unit_word && self.cu.allows("unit") {
+                self.push(Token { kind: "atom".into(), sym: Some(w.to_string()), unit_word: true, doms: Some(vec![Some("unit".to_string())]), ..Default::default() });
                 return;
             }
         }
@@ -353,20 +354,23 @@ impl<'a> Lex<'a> {
             }
             // mode physique-chimie : une formule chimique bornée (H2O, Fe2+) = UN atome à lectures
             // multiples ; une particule (e-) = un atome (ADR 2026-10-16-Feat-physics-chemistry-mode)
-            if cu.physchem {
-                let (mut len, mut readings) = crate::chem::scan(src, i);
-                if len == 0 {
+            // Domaines chem / phys (ADR 2026-11-26-Feat-reading-domain-tags).
+            if cu.allows("chem") || cu.allows("phys") {
+                let (mut len, mut readings, mut doms) =
+                    if cu.allows("chem") { crate::chem::scan(src, i) } else { (0, vec![], vec![]) };
+                if len == 0 && cu.allows("phys") {
                     let (pl, particle) = crate::physchem::scan_particle(src, i);
                     if pl > 0 {
                         len = pl;
                         readings = vec![particle];
+                        doms = vec![Some("phys".to_string())];
                     }
                 }
                 if len > 0 {
                     let tok = if readings.len() > 1 {
-                        Token { kind: "atom".into(), syms: Some(readings), ..Default::default() }
+                        Token { kind: "atom".into(), syms: Some(readings), doms: Some(doms), ..Default::default() }
                     } else {
-                        Token { kind: "atom".into(), sym: Some(readings.remove(0)), ..Default::default() }
+                        Token { kind: "atom".into(), sym: Some(readings.remove(0)), doms: Some(doms), ..Default::default() }
                     };
                     self.push(tok);
                     i += len;
@@ -456,7 +460,7 @@ impl<'a> Lex<'a> {
 
             // unité COMPOSÉE juste après un nombre (5 m/s)
             let prev_num = self.toks.last().map(|t| t.num).unwrap_or(false);
-            if prev_num && cu.units_active() {
+            if prev_num && cu.allows("unit") {
                 let mut best = String::new();
                 for key in r.units_compound.keys() {
                     if key.chars().count() > best.chars().count() && starts_with_at(src, key, i) {
@@ -469,6 +473,7 @@ impl<'a> Lex<'a> {
                         kind: "atom".into(),
                         sym: Some(r.units_compound[&best].clone()),
                         unit_word: true,
+                        doms: Some(vec![Some("unit".to_string())]),
                         ..Default::default()
                     });
                     i += bl;
@@ -486,9 +491,9 @@ impl<'a> Lex<'a> {
                 }
                 let sp = self.spaced(st as i64 - 1, i as i64);
                 // mode physique-chimie : grandeur usuelle indicée en lettres (Ec → E_c)
-                if cu.physchem {
+                if cu.allows("phys") {
                     if let Some(q) = crate::physchem::quantity(&s) {
-                        self.push(Token { kind: "atom".into(), sym: Some(q.clone()), ..Default::default() });
+                        self.push(Token { kind: "atom".into(), sym: Some(q.clone()), doms: Some(vec![Some("phys".to_string())]), ..Default::default() });
                         continue;
                     }
                 }
@@ -516,7 +521,7 @@ impl<'a> Lex<'a> {
                 let slow = s.to_ascii_lowercase();
                 // un mot-unité seul ne compte pas comme « connu » quand les unités sont désactivées
                 let in_vocab = |key: &str| {
-                    r.vocab.get(key).map(|e| cu.units_active() || !(e.unit_word && e.shape.is_none())).unwrap_or(false)
+                    r.vocab.get(key).map(|e| cu.allows("unit") || !(e.unit_word && e.shape.is_none())).unwrap_or(false)
                 };
                 let known = in_vocab(&cu.canon(&s))
                     || r.vocab.get(&slow).map(|e| e.shape.as_deref() == Some("atom")).unwrap_or(false)
@@ -687,7 +692,7 @@ impl<'a> Lex<'a> {
                 .push(Token { kind: "bracket".into(), sym: Some("]".into()), virtual_: true, ..Default::default() });
         }
 
-        Ok(juxtapose(self.toks, self.cu.physchem))
+        Ok(juxtapose(self.toks, self.cu.allows("phys")))
     }
 }
 

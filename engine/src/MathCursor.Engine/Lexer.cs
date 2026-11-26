@@ -31,6 +31,10 @@ internal static class Lexer
 
     // L'autocorrection typographique FR de Word insère U+00A0 (et U+202F en
     // versions récentes) avant « : ; ! ? » — pour le lexer ce sont des espaces.
+    // Domaine des lectures à lecture unique produites ici (ADR 2026-11-26-Feat-reading-domain-tags).
+    private static readonly List<string?> UnitDom = new() { "unit" };
+    private static readonly List<string?> PhysDom = new() { "phys" };
+
     private static bool IsSpace(char c) => c == ' ' || c == '\u00A0' || c == '\u202F';
 
     // ── jonction de tokens collés (JOIN) — premier match gagne ───────────────
@@ -109,7 +113,7 @@ internal static class Lexer
             }
 
             if (g is { Shape: "atom", Alts: { } alts })
-                Push(new Token { Kind = "atom", Syms = alts, Coh = g.Coh });
+                Push(new Token { Kind = "atom", Syms = alts, Coh = g.Coh, Doms = g.AltDomains });
             else if (g is { Shape: "atom" })
                 Push(new Token { Kind = "atom", Sym = IsUpper(w[0]) ? g.Upper : g.Lower });
             else if (v is { Shape: "infix" })
@@ -131,8 +135,8 @@ internal static class Lexer
                 Push(new Token { Kind = shape, Sym = k, Spaced = sp });
             // unités désactivées (ADR 2026-11-02-Feat-units-toggle) : le mot-unité
             // retombe sur l'atome littéral (« h » = variable h)
-            else if (v is { UnitWord: true } && culture.UnitsActive)
-                Push(new Token { Kind = "atom", Sym = w, UnitWord = true });
+            else if (v is { UnitWord: true } && culture.Allows("unit"))
+                Push(new Token { Kind = "atom", Sym = w, UnitWord = true, Doms = UnitDom });
             else
                 Push(new Token { Kind = "atom", Sym = w });
         }
@@ -238,17 +242,22 @@ internal static class Lexer
             }
             // mode physique-chimie : une formule chimique bornée (H2O, Fe2+) = UN atome à lectures
             // multiples ; une particule (e-) = un atome (ADR 2026-10-16-Feat-physics-chemistry-mode)
-            if (culture.PhysChem)
+            // Domaines chem / phys (ADR 2026-11-26-Feat-reading-domain-tags).
+            if (culture.Allows("chem") || culture.Allows("phys"))
             {
-                int len = ChemFormula.Scan(src, i, out var readings);
-                if (len == 0 && PhysChem.ScanParticle(src, i, out var particle) is var pl && pl > 0)
+                int len = 0;
+                List<string> readings = new();
+                List<string?> doms = new();
+                if (culture.Allows("chem")) len = ChemFormula.Scan(src, i, out readings, out doms);
+                if (len == 0 && culture.Allows("phys") && PhysChem.ScanParticle(src, i, out var particle) is var pl && pl > 0)
                 {
                     len = pl;
                     readings = new List<string> { particle };
+                    doms = new List<string?> { "phys" };
                 }
                 if (len > 0)
                 {
-                    Push(readings.Count > 1 ? new Token { Kind = "atom", Syms = readings } : new Token { Kind = "atom", Sym = readings[0] });
+                    Push(readings.Count > 1 ? new Token { Kind = "atom", Syms = readings, Doms = doms } : new Token { Kind = "atom", Sym = readings[0], Doms = doms });
                     i += len;
                     continue;
                 }
@@ -301,12 +310,12 @@ internal static class Lexer
 
             // unité COMPOSÉE juste après un nombre (5 m/s)
             var pv = Last();
-            if (pv is { Num: true } && culture.UnitsActive)
+            if (pv is { Num: true } && culture.Allows("unit"))
             {
                 string best = "";
                 foreach (var k in Units.Compound.Keys)
                     if (k.Length > best.Length && StartsWithAt(k, i)) best = k;
-                if (best.Length > 0) { Push(new Token { Kind = "atom", Sym = Units.Compound[best], UnitWord = true }); i += best.Length; continue; }
+                if (best.Length > 0) { Push(new Token { Kind = "atom", Sym = Units.Compound[best], UnitWord = true, Doms = UnitDom }); i += best.Length; continue; }
             }
 
             if (IsAlpha(c)) // run de lettres
@@ -316,9 +325,9 @@ internal static class Lexer
                 string s = sb.ToString();
                 bool sp = Spaced(st - 1, i);
                 // mode physique-chimie : grandeur usuelle indicée en lettres (Ec → E_c)
-                if (culture.PhysChem && PhysChem.TryQuantity(s, out var qty))
+                if (culture.Allows("phys") && PhysChem.TryQuantity(s, out var qty))
                 {
-                    Push(new Token { Kind = "atom", Sym = qty });
+                    Push(new Token { Kind = "atom", Sym = qty, Doms = PhysDom });
                     continue;
                 }
                 // raccourcis dots « v... » / « d... » / « c... » (et formes
@@ -342,7 +351,7 @@ internal static class Lexer
                 // un mot-unité seul ne compte pas comme « connu » quand les unités
                 // sont désactivées : « mol » se découpe alors comme un mot inconnu
                 bool InVocab(string key) => Vocabulary.Vocab.TryGetValue(key, out var e)
-                    && (culture.UnitsActive || !(e.UnitWord && e.Shape == null));
+                    && (culture.Allows("unit") || !(e.UnitWord && e.Shape == null));
                 bool known = InVocab(culture.Canon(s))
                     || (Vocabulary.Vocab.TryGetValue(s.ToLowerInvariant(), out var lv) && lv.Shape == "atom")
                     || (s.Length >= 2 && InVocab(culture.Canon(s.ToLowerInvariant())));
@@ -431,7 +440,7 @@ internal static class Lexer
         while (depth-- > 0) toks.Add(new Token { Kind = "rparen", SpaceBefore = false, Virtual = true });
         if (brk % 2 == 1) toks.Add(new Token { Kind = "bracket", Sym = "]", SpaceBefore = false, Virtual = true });
 
-        return Juxtapose(toks, culture.PhysChem);
+        return Juxtapose(toks, culture.Allows("phys"));
     }
 
     // Contenu d'un groupe indice/exposant exact → meilleure lecture du moteur

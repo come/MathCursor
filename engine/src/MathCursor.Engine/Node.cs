@@ -40,6 +40,7 @@ internal sealed class Node
     public string? Sig;
     public string? Coh;
     public int Ai;
+    public string? Dom;              // atome : domaine de la lecture (chem, set…) — ADR 2026-11-26-Feat-reading-domain-tags
 
     public string? Delim;            // matrix : clé de délimiteur ("(")
     public bool Alt;                 // matrix : orientation non-défaut
@@ -62,6 +63,7 @@ internal sealed class Node
         Sig = Sig,
         Coh = Coh,
         Ai = Ai,
+        Dom = Dom,
         Delim = Delim,
         Alt = Alt,
         Lb = Lb,
@@ -106,4 +108,5 @@ internal sealed class Token
     public bool UnitWord;            // atome mot-unité
     public bool PointOpen;           // « ( » collée à une majuscule seule : B(1;18) = point (ADR 2026-11-03)
     public string? Coh;              // groupe de cohérence (atome ambigu)
+    public List<string?>? Doms;      // domaine de chaque lecture (parallèle à Syms, ou [Sym]) — ADR 2026-11-26-Feat-reading-domain-tags
 }

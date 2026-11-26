@@ -39,10 +39,14 @@ internal static class ChemFormula
     private static bool IsDigit(char c) => c >= '0' && c <= '9';
 
     /// <summary>Formule commençant en <paramref name="i"/> : longueur consommée
-    /// (0 = pas une formule) et lectures LaTeX, la première étant la lecture par défaut.</summary>
-    public static int Scan(string src, int i, out List<string> readings)
+    /// (0 = pas une formule) et lectures LaTeX, la première étant la lecture par défaut.
+    /// <paramref name="doms"/> : domaine de chaque lecture, « chem » sauf la lecture maths
+    /// gardée en alternative (ADR 2026-11-26-Feat-reading-domain-tags).</summary>
+    public static int Scan(string src, int i, out List<string> readings, out List<string?> doms)
     {
         readings = new List<string>();
+        doms = new List<string?>();
+        string? math = null;
         char before = Ch(src, i - 1);
         // début : un élément, ou un groupe parenthésé indicé ((NH4)2SO4, vérifié plus bas)
         bool parenStart = Ch(src, i) == '(' && IsUpper(Ch(src, i + 1));
@@ -133,10 +137,11 @@ internal static class ChemFormula
             // groupe de tête de lettres seules ((BC)2 : longueur au carré)
             if (charge == null && state == null && singleLetters && (!digits || elements == 1 || groupOnly))
             {
-                string math = string.Concat(items.Select(t => t.K == Kind.Num ? $"^{{{t.S}}}" : t.S));
+                math = string.Concat(items.Select(t => t.K == Kind.Num ? $"^{{{t.S}}}" : t.S));
                 if (digits) readings.Add(math); else readings.Insert(0, math);
             }
         }
+        foreach (var r in readings) doms.Add(r == math ? null : "chem");
         return p - i;
     }
 

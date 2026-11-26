@@ -429,6 +429,9 @@ impl<'a> Engine<'a> {
     }
 
     fn finish(&self, allp: Vec<(Node, f64)>, note: Option<&'static str>) -> AnalyzeResult {
+        // domaines : lecture d'un domaine inactif ou mélange interdit (formule chimique sous
+        // un vecteur…) écartée — miroir C#, ADR 2026-11-26-Feat-reading-domain-tags.
+        let allp: Vec<(Node, f64)> = allp.into_iter().filter(|(n, _)| crate::domains::accepts(n, self.cu)).collect();
         if allp.is_empty() {
             return AnalyzeResult {
                 decision: "erreur".into(),

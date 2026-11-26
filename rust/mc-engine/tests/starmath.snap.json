@@ -1172,6 +1172,9 @@
     "overline {{A ' B '}}",
     "overline {{A '}} B '"
   ],
+  "bar BC [fr+physchem]": [
+    "overline {{B C}}"
+  ],
   "bar z +1 [fr]": [
     "overline {z} + 1"
   ],
@@ -1449,6 +1452,9 @@
   ],
   "h+t [fr]": [
     "h + t"
+  ],
+  "hat ABC [fr+physchem]": [
+    "widehat {{A B C}}"
   ],
   "hat x+1 [fr]": [
     "hat {x} + 1",
@@ -1830,8 +1836,14 @@
   "vec AB [fr]": [
     "widevec {{A B}}"
   ],
+  "vec AB+vec BC [fr+physchem]": [
+    "widevec {{A B}} + widevec {{B C}}"
+  ],
   "vec AB+vec BC [fr]": [
     "widevec {{A B}} + widevec {{B C}}"
+  ],
+  "vec BC [fr+physchem]": [
+    "widevec {{B C}}"
   ],
   "vec [fr]": [
     "widevec {<?>}"

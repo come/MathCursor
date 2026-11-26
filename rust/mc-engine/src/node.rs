@@ -68,6 +68,7 @@ pub struct Node {
     pub sig: Option<String>,
     pub coh: Option<String>,
     pub ai: i32,
+    pub dom: Option<String>, // atome : domaine de la lecture (ADR 2026-11-26-Feat-reading-domain-tags)
     pub delim: Option<String>,
     pub alt: bool,
     pub lb: Option<String>, // interval/paren : délimiteur gauche
@@ -91,6 +92,7 @@ impl Default for Node {
             sig: None,
             coh: None,
             ai: 0,
+            dom: None,
             delim: None,
             alt: false,
             lb: None,
@@ -133,6 +135,7 @@ pub struct Token {
     pub sign_sup: bool, // sup issu d'un postSign (0⁺) : jamais un chapeau orphelin
     pub ranked: bool,   // syms ordonnés par préférence : les suivantes sont des lectures secondaires
     pub coh: Option<String>,
+    pub doms: Option<Vec<Option<String>>>, // domaine de chaque lecture (parallèle à syms, ou [sym]) — ADR 2026-11-26-Feat-reading-domain-tags
 }
 
 impl Default for Token {
@@ -155,6 +158,7 @@ impl Default for Token {
             sign_sup: false,
             ranked: false,
             coh: None,
+            doms: None,
         }
     }
 }

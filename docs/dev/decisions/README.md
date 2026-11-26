@@ -20,6 +20,7 @@ Format et conventions : voir
 ## Index chronologique (plus récent en haut)
 
 ### 2026-11-26
+- `[molle]` Feat — [Étiquettes de domaine sur les lectures du moteur](2026-11-26-Feat-reading-domain-tags.md) — lectures étiquetées `set` / `vector` / `complex` / `geometry` / `unit` / `chem` / `phys` (données `symbols.json` + sources du lexer) ; options → domaines en un point (`EngineCulture.Allows`) ; mélanges interdits en données (`domains.json`, 1er cas : jamais de formule chimique sous vec/bar/hat). Interface et grammaire de culture inchangées.
 - `[molle]` Fix — [`bar`/`conj`, `vec`, `hat` comme `cos` ; lettres primées après une lettre-unité](2026-11-26-Fix-bar-like-cos-and-primed-letters.md) — décorations non tight (`conj x+1`, `vec u+v` → 2 lectures), le score les garde visuellement atomiques (`AtomicLook`) et pénalise une décoration large sur contenu non plat (`vec AB+vec BC` reste auto), jonction implicite `post`/`close` + lettre-unité (`A'B'`, `conj A'B'`)
 
 ### 2026-11-13

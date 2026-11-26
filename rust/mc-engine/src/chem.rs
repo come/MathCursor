@@ -55,14 +55,16 @@ fn is_digit(c: char) -> bool {
 
 /// Formule commençant en `i` : longueur consommée (0 = pas une formule) et
 /// lectures LaTeX, la première étant la lecture par défaut.
-pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
+/// Renvoie aussi le domaine de chaque lecture : « chem » sauf la lecture maths gardée en
+/// alternative (miroir C# ChemFormula.Scan, ADR 2026-11-26-Feat-reading-domain-tags).
+pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>, Vec<Option<String>>) {
     let r = reg();
     let at = |k: usize| ch(src, k as i64);
     let before = ch(src, i as i64 - 1);
     // début : un élément, ou un groupe parenthésé indicé ((NH4)2SO4, vérifié plus bas)
     let paren_start = at(i) == '(' && is_upper(at(i + 1));
     if !(is_upper(at(i)) || paren_start) || is_lower(before) || is_upper(before) || before == '\\' {
-        return (0, vec![]);
+        return (0, vec![], vec![]);
     }
 
     let mut items: Vec<(Kind, String)> = Vec::new();
@@ -78,7 +80,7 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
             } else if r.elements.contains(&one) {
                 one
             } else {
-                return (0, vec![]);
+                return (0, vec![], vec![]);
             };
             p += el.chars().count();
             items.push((Kind::El, el));
@@ -106,7 +108,7 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
         }
     }
     if depth != 0 || items.is_empty() {
-        return (0, vec![]);
+        return (0, vec![], vec![]);
     }
     // groupe de tête : seulement s'il porte un indice ((NH4)2), sinon (BC), (AB)
     // restent de la géométrie
@@ -126,7 +128,7 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
             close += 1;
         }
         if close + 1 >= items.len() || items[close + 1].0 != Kind::Num {
-            return (0, vec![]);
+            return (0, vec![], vec![]);
         }
         group_only = close + 2 == items.len();
     }
@@ -151,7 +153,7 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
         p += s.chars().count() + 2;
     }
     if at(p).is_alphabetic() || is_digit(at(p)) {
-        return (0, vec![]);
+        return (0, vec![], vec![]);
     }
 
     let bare = items.len() == 1;
@@ -165,11 +167,12 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
         && state.is_none()
         && (items[0].1.chars().count() == 1 || r.vocab.contains_key(&items[0].1))
     {
-        return (0, vec![]);
+        return (0, vec![], vec![]);
     }
 
     let suffix = state.as_ref().map(|s| format!("(\\mathrm{{{}}})", s)).unwrap_or_default();
     let mut readings: Vec<String> = Vec::new();
+    let mut math_reading: Option<String> = None;
     let last_num = items.last().map(|t| t.0 == Kind::Num).unwrap_or(false);
     match &charge {
         Some(cg) if !hat && last_num => {
@@ -195,6 +198,7 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
                     .iter()
                     .map(|t| if t.0 == Kind::Num { format!("^{{{}}}", t.1) } else { t.1.clone() })
                     .collect();
+                math_reading = Some(math.clone());
                 if digits {
                     readings.push(math);
                 } else {
@@ -203,7 +207,11 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>) {
             }
         }
     }
-    (p - i, readings)
+    let doms = readings
+        .iter()
+        .map(|r| if Some(r) == math_reading.as_ref() { None } else { Some("chem".to_string()) })
+        .collect();
+    (p - i, readings, doms)
 }
 
 fn render(items: &[(Kind, String)]) -> String {

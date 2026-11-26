@@ -64,6 +64,8 @@ internal sealed class VocabEntry
     public List<string>? Alts;     // atom/infix : lectures multiples
     public List<string>? AltsUpper;// atom : lectures multiples en MAJUSCULE (raccourci grec @T/@P)
     public string? Coh;            // groupe de cohérence
+    public string? Domain;         // domaine de l'opérateur (vector, complex, set…)
+    public List<string?>? AltDomains; // atom : domaine de chaque lecture de Alts
     public RenderFn? Render;
     public List<NaryVariant>? Variants; // nary : arités courtes (Arity/Render = canonique)
 
@@ -223,6 +225,9 @@ internal static class Vocabulary
         if (j.TryGetValue("upper", out var up)) e.Upper = EngineData.Str(up);
         if (j.TryGetValue("alts", out var al)) e.Alts = StrList(al);
         if (j.TryGetValue("altsUpper", out var au)) e.AltsUpper = StrList(au);
+        if (j.TryGetValue("domain", out var dm)) e.Domain = Domains.Check(EngineData.Str(dm));
+        if (j.TryGetValue("altDomains", out var ad))
+            e.AltDomains = EngineData.Arr(ad).Select(x => x == null ? null : Domains.Check(EngineData.Str(x))).ToList();
         if (j.TryGetValue("coh", out var co)) e.Coh = EngineData.Str(co);
 
         if (j.TryGetValue("renderHook", out var rh))

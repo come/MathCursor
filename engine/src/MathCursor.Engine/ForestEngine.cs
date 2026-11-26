@@ -223,6 +223,9 @@ public sealed class ForestEngine
 
     private AnalyzeResult Finish(List<(Node N, double Off)> all, string? note)
     {
+        // domaines : lecture d'un domaine inactif ou mélange interdit (formule chimique sous
+        // un vecteur…) écartée — ADR 2026-11-26-Feat-reading-domain-tags.
+        all = all.Where(p => Domains.Accepts(p.N, _culture)).ToList();
         if (all.Count == 0) return new AnalyzeResult("erreur", new List<EngineCandidate>(), false);
         var seen = new HashSet<string>();
         var ranked = all

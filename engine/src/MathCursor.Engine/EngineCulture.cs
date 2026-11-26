@@ -60,6 +60,16 @@ public sealed class EngineCulture
     /// mode physique-chimie (qui en a besoin).</summary>
     internal bool UnitsActive => Units || PhysChem;
 
+    /// <summary>Domaine de lecture actif sous ces options — point UNIQUE de correspondance
+    /// options → domaines (ADR 2026-11-26-Feat-reading-domain-tags) : chimie et physique ←
+    /// mode physique-chimie ; unités ← <see cref="UnitsActive"/> ; le reste toujours actif.</summary>
+    internal bool Allows(string domain) => domain switch
+    {
+        "chem" or "phys" => PhysChem,
+        "unit" => UnitsActive,
+        _ => true,
+    };
+
     internal string Canon(string w) => Aliases.TryGetValue(w, out var c) ? c : w;
 
     internal EngineCulture(char[] decimalsIn, string decimalTex, string intervalSep, string matrixEnv,

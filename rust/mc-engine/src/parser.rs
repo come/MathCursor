@@ -276,6 +276,7 @@ impl<'a> Forest<'a> {
                     sym: Some(sym),
                     coh: head.coh.clone(),
                     ai: ai as i32,
+                    dom: head.doms.as_ref().and_then(|ds| ds.get(ai).cloned()).flatten(),
                     ..Default::default()
                 });
             }

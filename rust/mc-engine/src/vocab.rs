@@ -89,6 +89,8 @@ pub struct VocabEntry {
     pub alts: Option<Vec<String>>,
     pub alts_upper: Option<Vec<String>>,
     pub coh: Option<String>,
+    pub domain: Option<String>,                 // domaine de l'opérateur (vector, complex, set…)
+    pub alt_domains: Option<Vec<Option<String>>>, // atom : domaine de chaque lecture de alts
     pub render: Render,
     pub variants: Option<Vec<Variant>>,
 }
@@ -120,6 +122,8 @@ impl Default for VocabEntry {
             upper: None,
             alts: None,
             alts_upper: None,
+            domain: None,
+            alt_domains: None,
             coh: None,
             render: Render::None,
             variants: None,
@@ -332,6 +336,12 @@ pub(crate) fn build_entry(j: &Value, loose_map: &HashMap<String, f64>) -> VocabE
     }
     if let Some(v) = j.get("altsUpper") {
         e.alts_upper = Some(str_list(v));
+    }
+    if let Some(s) = j.get("domain").and_then(|v| v.as_str()) {
+        e.domain = Some(crate::domains::check(s));
+    }
+    if let Some(a) = j.get("altDomains").and_then(|v| v.as_array()) {
+        e.alt_domains = Some(a.iter().map(|x| x.as_str().map(crate::domains::check)).collect());
     }
     if let Some(s) = j.get("coh").and_then(|v| v.as_str()) {
         e.coh = Some(s.to_string());

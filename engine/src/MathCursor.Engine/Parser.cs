@@ -221,7 +221,7 @@ internal sealed class Forest
         {
             var syms = head.Syms ?? new List<string> { head.Sym! };
             for (int ai = 0; ai < syms.Count; ai++)
-                outl.Add(new Node { Type = "atom", Sym = syms[ai], Coh = head.Coh, Ai = ai });
+                outl.Add(new Node { Type = "atom", Sym = syms[ai], Coh = head.Coh, Ai = ai, Dom = head.Doms is { } ds && ai < ds.Count ? ds[ai] : null });
         }
 
         // ( E ) — intérieur via le callback (segmentation récursive) si fourni

@@ -62,7 +62,7 @@ public sealed class FixtureTests
     public void AllFixturesMatch()
     {
         var fixtures = Load();
-        Assert.Equal(652, fixtures.Count);
+        Assert.Equal(656, fixtures.Count);
 
         var fails = new List<string>();
         int pass = 0;

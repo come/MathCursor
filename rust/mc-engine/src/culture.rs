@@ -51,6 +51,16 @@ impl Culture {
         self.units || self.physchem
     }
 
+    /// Domaine de lecture actif sous ces options — point UNIQUE options → domaines
+    /// (miroir C# EngineCulture.Allows, ADR 2026-11-26-Feat-reading-domain-tags).
+    pub fn allows(&self, domain: &str) -> bool {
+        match domain {
+            "chem" | "phys" => self.physchem,
+            "unit" => self.units_active(),
+            _ => true,
+        }
+    }
+
     pub fn canon(&self, w: &str) -> String {
         self.aliases
             .get(w)
