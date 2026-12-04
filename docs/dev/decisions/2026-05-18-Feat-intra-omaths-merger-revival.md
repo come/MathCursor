@@ -5,7 +5,7 @@
 **Température :** molle
 **Statut :** acté
 **Supersedes :** —
-**Lié à :** [2026-05-12-Refactor-pure-merger-atomic-insert.md](2026-05-12-Refactor-pure-merger-atomic-insert.md) (refacto précédent du merger, désormais débranché en phase B CC migration), [feedback_caret_local_probes.md](../../../C:/Users/wanadev/.claude/projects/D--Software-DocMath/memory/feedback_caret_local_probes.md) (probes locales + backlinks natifs)
+**Lié à :** [2026-05-12-Refactor-pure-merger-atomic-insert.md](2026-05-12-Refactor-pure-merger-atomic-insert.md) (refacto précédent du merger, désormais débranché en phase B CC migration), mémoire locale `feedback_caret_local_probes` (probes locales + backlinks natifs)
 
 ## Citation acté
 

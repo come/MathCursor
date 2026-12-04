@@ -5,7 +5,7 @@
  *   - api/v1/chat/[[path]].js        (visiteur : status, send, contact, poll)
  *   - admin/api/chat/[[path]].js     (auteur, derrière le Basic Auth de /admin)
  *
- * Adapté du relais des démos (D:\DemosClient\hub\relay\core.mjs), en version
+ * Inspiré d'un relais de chat de démonstration existant, en version
  * mono-personne : une seule ligne de présence, pas de jeton (Basic Auth), pas de
  * mesure d'audience, e-mail seulement (pas de téléphone : public souvent mineur),
  * purge des conversations 12 mois après leur dernier message.

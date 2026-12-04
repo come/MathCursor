@@ -10,7 +10,7 @@ amendement) : plus d'anchor CC, plus de ZWSP, plus d'InsertXML. Les sections
 historiques (CcMetaResolver, NeighborFinder, TrySelectOMathOnLeft, variantes
 debug) décrivaient du code supprimé — purgées. Git garde l'historique.
 
-Voir aussi : [feedback-word-api-workflow](../../../C:/Users/wanadev/.claude/projects/D--Software-DocMath/memory/feedback_word_api_workflow.md) (workflow anti-tournage-en-rond).
+Voir aussi : la mémoire locale `feedback_word_api_workflow` (workflow anti-tournage-en-rond).
 
 ---
 

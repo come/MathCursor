@@ -31,7 +31,7 @@ Si un seul manque → **STOP**, ne pas swapper (un modèle incomplet = crash au 
 
 La source vient en argument (`$ARGUMENTS`) : chemin d'un **.zip** (export Drive, souvent dans `~/Downloads`) OU d'un **dossier**.
 
-- Si `$ARGUMENTS` est vide → demander à l'utilisateur le chemin (AskUserQuestion ou question simple). Cas le plus courant : un zip `onnx-int8-*-<date>.zip` dans `C:\Users\wanadev\Downloads`.
+- Si `$ARGUMENTS` est vide → demander à l'utilisateur le chemin (AskUserQuestion ou question simple). Cas le plus courant : un zip `onnx-int8-*-<date>.zip` dans `%USERPROFILE%\Downloads`.
 - Si c'est un **.zip** → l'extraire dans un dossier temporaire (`$env:TEMP\mc-ner-<stamp>`), puis **trouver le dossier qui contient `model_quantized.onnx`** (le zip nidifie souvent sous un sous-dossier type `onnx-int8-distilmult-pruned/`). Ce dossier = `$srcDir`.
 - Si c'est un **dossier** → `$srcDir` = ce dossier (ou le sous-dossier contenant `model_quantized.onnx`).
 

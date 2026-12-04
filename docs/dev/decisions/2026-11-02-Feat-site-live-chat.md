@@ -18,7 +18,7 @@
 
 ## Contexte
 
-Le système de chat des démos WanadevDigital (`D:\DemosClient\hub`) : widget en
+Modèle de départ, un chat de démonstration existant : widget en
 Shadow DOM installé en une ligne, relais (Worker + D1) qui stocke conversations
 et messages, console où l'équipe répond, présence « en ligne / absent », réponse
 automatique unique qui demande des coordonnées quand personne n'est là. Il sert
@@ -68,8 +68,7 @@ séparé : le site a déjà ses fonctions et son `/admin`) :
 
 - **IA qui répond d'abord** : messages souvent de mineurs envoyés à un tiers,
   clé API payante, garde-fous ; refusé au cadrage.
-- **Réutiliser `wd-console` / `wd-relay`** : mélange avec WanadevDigital, refusé
-  (« indépendant »).
+- **Réutiliser l'infrastructure de ce chat existant** : refusé (« indépendant »).
 - **Notification ntfy / rien** : e-mail choisi au cadrage.
 - **Fournisseur d'e-mail tiers (Resend…)** : clé API et vérification DNS en plus ;
   Email Routing est gratuit et le domaine est déjà chez Cloudflare (aucun MX

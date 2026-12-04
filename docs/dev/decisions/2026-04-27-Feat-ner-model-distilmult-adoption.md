@@ -72,7 +72,7 @@ corpus v4 comme modèle NER de référence. Conséquences techniques :
 
 Thread du 2026-04-27 (branche lattice-engine), validation directe :
 
-> "C:\Users\wanadev\Downloads\mathcursor-ner-v4-distilmult.zip tu recuperera
+> "<Téléchargements>\mathcursor-ner-v4-distilmult.zip tu recuperera
 > ce NER que tu placera au bon endroit et tu liras le brief qui correspond
 > à son implementation et on executera ca"
 

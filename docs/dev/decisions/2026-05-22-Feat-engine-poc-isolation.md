@@ -29,7 +29,7 @@ Le cœur de détection actuel cumule ~2 500 LOC sur 2 fichiers monolithiques :
 - `core-csharp/src/MathCursor.Core/Lattice/Parser.cs` (1 392 LOC) — parser top-down du token-graph
 - `core-csharp/src/MathCursor.Core/Lattice/AlternativeGenerator.cs` (1 062 LOC) — source des règles ambig closed
 
-Le brief v4 (= [brief-moteur-reconnaissance.md](../../../../../Users/wanadev/Downloads/brief-moteur-reconnaissance%20(1).md), local au user — non versionné) propose un cœur **passe-pile déterministe O(n)** avec :
+Le brief v4 (= `brief-moteur-reconnaissance.md`, local au user — non versionné) propose un cœur **passe-pile déterministe O(n)** avec :
 - Précédence 5-6 tiers explicite (vs précédence implicite parser-spaghetti)
 - Combinateur `liste(X, sep)` + force croissante `expr < colsep < rowsep` (vs heuristique diviseurs MatrixTemplate)
 - Vocabulaire centralisé par locale (`fr.yml`, `en.yml`) (vs JSON éparpillés)

@@ -3,7 +3,7 @@
  *
  *   <script src="/chat-widget.js" defer></script>
  *
- * Adapté du widget des démos (D:\DemosClient\hub\widget) : styles isolés en
+ * Inspiré d'un widget de chat de démonstration existant : styles isolés en
  * Shadow DOM, présence « en ligne / absent », réponse automatique qui demande un
  * e-mail quand l'auteur est absent. Différences : même origine (/api/v1/chat),
  * FR/EN selon la langue du site (attribut lang de <html>, suivi en direct),
