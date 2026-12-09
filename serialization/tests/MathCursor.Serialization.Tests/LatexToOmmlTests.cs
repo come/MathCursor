@@ -517,6 +517,41 @@ namespace MathCursor.Serialization.Tests
             Assert.Equal("S={1;3}", AllText(x));
         }
 
+        [Theory]
+        [InlineData(@"[\frac{1}{2};3]", "[", "]")]
+        [InlineData(@"]\frac{1}{2};3[", "]", "[")]
+        [InlineData(@"S=[\frac{1+\ln(3)}{2};+\infty [", "[", "[")]
+        [InlineData(@"S=]-\infty ;\frac{1}{3}]", "]", "]")]
+        [InlineData(@"x\in [\frac{1}{2};\frac{3}{2}]", "[", "]")]
+        public void Crochets_d_intervalle_autour_de_fractions_deviennent_m_d(string latex, string beg, string end)
+        {
+            var x = LatexToOmml.Convert(latex);
+            var d = Assert.Single(x.Elements(M + "d"));
+            Assert.Equal(beg, Attr(d.Element(M + "dPr"), "begChr", "val"));
+            Assert.Equal(end, Attr(d.Element(M + "dPr"), "endChr", "val"));
+            Assert.NotEmpty(d.Element(M + "e").Elements(M + "f"));
+            Assert.DoesNotContain("[", AllText(x).Replace(AllText(d), ""));
+        }
+
+        [Fact]
+        public void Reunion_d_intervalles_seul_le_haut_s_etire()
+        {
+            var x = LatexToOmml.Convert(@"]0;\frac{1}{2}[\cup ]2;+\infty [");
+            var d = Assert.Single(x.Elements(M + "d"));
+            Assert.Equal("]", Attr(d.Element(M + "dPr"), "begChr", "val"));
+            Assert.Equal("[", Attr(d.Element(M + "dPr"), "endChr", "val"));
+            Assert.Contains("]2;+∞[", AllText(x).Replace(" ", ""));
+        }
+
+        [Theory]
+        [InlineData(@"[0;1]")]
+        [InlineData(@"]-2;3[\cup [4;5]")]
+        [InlineData(@"\sqrt[3]{x}+1")]
+        public void Crochets_autour_d_un_contenu_simple_restent_du_texte(string latex)
+        {
+            Assert.Empty(LatexToOmml.Convert(latex).Descendants(M + "d"));
+        }
+
         [Fact]
         public void Parentheses_imbriquees_et_groupes()
         {

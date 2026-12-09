@@ -207,11 +207,53 @@ namespace MathCursor.Serialization
                     }
                 }
 
+                // Crochets d'intervalle autour d'un contenu HAUT → <m:d> extensible,
+                // même règle que ( … ). Notation française : [ et ] ouvrent ou
+                // ferment ([a;b[, ]a;b]…), la paire va donc au crochet suivant.
+                // ADR 2026-11-06-Feat-stretchy-parens-around-tall-content.
+                if (c == '[' || c == ']')
+                {
+                    int close = FindNextBracket(s, i);
+                    if (close > i)
+                    {
+                        var innerEls = ParseFragment(s.Substring(i + 1, close - i - 1));
+                        if (ContainsTall(innerEls))
+                        {
+                            Flush();
+                            outEls.Add(Delimited(c.ToString(), s[close].ToString(), innerEls));
+                            i = close + 1;
+                            continue;
+                        }
+                    }
+                }
+
                 text.Append(c);
                 i++;
             }
             Flush();
             return outEls;
+        }
+
+        // Index du crochet ([ ou ]) qui suit celui en s[open], dans le MÊME groupe
+        // d'accolades (comme FindMatchingParen). -1 si non trouvé.
+        private static int FindNextBracket(string s, int open)
+        {
+            int brace = 0;
+            for (int k = open + 1; k < s.Length; k++)
+            {
+                char ch = s[k];
+                if (ch == '\\')
+                {
+                    if (k + 1 < s.Length && !char.IsLetter(s[k + 1])) { k++; continue; }
+                    while (k + 1 < s.Length && char.IsLetter(s[k + 1])) k++;
+                    continue;
+                }
+                if (ch == '{') { brace++; continue; }
+                if (ch == '}') { if (brace == 0) return -1; brace--; continue; }
+                if (brace > 0) continue;
+                if (ch == '[' || ch == ']') return k;
+            }
+            return -1;
         }
 
         // Index de la ')' qui ferme la '(' en s[open], dans le MÊME groupe

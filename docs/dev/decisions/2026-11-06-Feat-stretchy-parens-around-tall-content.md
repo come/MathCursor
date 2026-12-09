@@ -18,6 +18,11 @@
 > « pareil pour ={(-π)/3;π/3} les acolades non ? » — utilisateur, 2026-11-06
 > (extension aux accolades d'ensemble).
 
+> « tu peux checker que ca marche aussi pour les () et les [] ? dans les intervalles
+> notamment » puis « on se met dans la meme veine que les {} et les parenthèses non ?
+> on reinvente pas un truc par dessus si ? » — utilisateur, 2026-11-12 (extension aux
+> crochets d'intervalle).
+
 ## Contexte
 
 Le moteur rend les parenthèses en caractères nus : `\cos(\frac{\pi}{4})`,
@@ -35,6 +40,12 @@ taille du texte et la fraction déborde (vu en tournage le 06/11 : cos(π/3),
   aujourd'hui, pour ne pas modifier plus d'équations que nécessaire.
 - **Accolades d'ensemble** : même règle pour `\{ … \}` (ensemble de
   solutions `S = \{-\frac{\pi}{3};\frac{\pi}{3}\}`) → `<m:d>` `{` `}`.
+- **Crochets d'intervalle** (12/11) : même règle pour `[` et `]`. En notation
+  française un crochet ouvre ou ferme dans les deux sens (`[a;b[`, `]a;b]`), donc la
+  paire va du crochet au **crochet suivant** du même groupe (`FindNextBracket`), puis
+  `<m:d>` avec les deux caractères tels quels si le contenu est haut :
+  `S = [\frac{1+\ln 3}{2};+\infty[`. `[0;1]`, `]2;+\infty[` et `\sqrt[3]{x}`
+  restent inchangés ; dans une réunion, seul l'intervalle haut s'étire.
 - Un exposant après la paire s'attache au délimiteur : `(\frac12)^4` →
   `sSup(e = m:d)`.
 - Le walker construit déjà les `m:d` (matrices, `\left`) : aucun changement.
@@ -48,4 +59,5 @@ taille du texte et la fraction déborde (vu en tournage le 06/11 : cos(π/3),
 
 ## Hors périmètre
 
-- Crochets d'intervalle (`]-\pi;\pi]`, souvent non appariés) : même idée possible plus tard.
+- Les crochets d'intervalle, d'abord laissés hors périmètre, sont traités depuis le
+  12/11 (voir Décision).
