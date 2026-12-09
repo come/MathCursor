@@ -8,7 +8,7 @@
  * Préfixe `_` → fichier NON routé par Cloudflare Pages (juste un module partagé).
  * Bumpé par /deploy-prod à chaque release (cf. ADR 2026-06-18-Feat-ribbon-update-badge).
  */
-export const LATEST_VERSION = "0.15.0";
+export const LATEST_VERSION = "0.15.1";
 
 /**
  * Alphas multi-éditeur publiés sur R2 (bucket `mathcursor-releases`), servis par
@@ -34,10 +34,10 @@ export const LATEST_OXT = "MathCursor.oxt";
 // Version de l'extension LibreOffice servie par `latest.oxt` : à aligner sur
 // `adapter-libreoffice/oxt/description.xml` à chaque publication du .oxt.
 // L'extension la lit via /api/v1/version (champ `oxt`) pour signaler une mise à jour.
-export const LATEST_OXT_VERSION = "0.1.0";
+export const LATEST_OXT_VERSION = "0.2.0";
 
 // Add-on Anki (alpha) : un seul fichier non versionné sur R2, servi par l'alias
 // `latest.ankiaddon` (cf. ADR 2026-11-13-Release-anki-addon-alpha-site). Version à
 // aligner sur `adapter-anki/addon/manifest.json` à chaque envoi (deploy.sh ankiaddon).
 export const LATEST_ANKIADDON = "MathCursor.ankiaddon";
-export const LATEST_ANKIADDON_VERSION = "0.1.0";
+export const LATEST_ANKIADDON_VERSION = "0.1.1";
