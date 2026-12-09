@@ -66,6 +66,7 @@ internal sealed class VocabEntry
     public string? Coh;            // groupe de cohérence
     public string? Domain;         // domaine de l'opérateur (vector, complex, set…)
     public List<string?>? AltDomains; // atom : domaine de chaque lecture de Alts
+    public List<string?>? Operands;   // nature de chaque opérande (set, var ; null = libre) — ADR 2026-12-09
     public RenderFn? Render;
     public List<NaryVariant>? Variants; // nary : arités courtes (Arity/Render = canonique)
 
@@ -112,6 +113,7 @@ internal static class Vocabulary
     public static bool IsSplittable(string s) => _splittable.Contains(s);
     public static IEnumerable<string> SplittableTokens => _splittable;
     private static readonly Dictionary<string, string> _role = new();
+    private static readonly HashSet<string> _sameAsKeys = new(); // clones sameAs (× de *, ** de ^)
     public static IReadOnlyDictionary<string, string> Role => _role;
 
     // Sets d'alias (mot saisi → clé canonique de Vocab) par culture :
@@ -121,6 +123,10 @@ internal static class Vocabulary
     internal static readonly IReadOnlyDictionary<string, string> AliasesUs;
 
     private static readonly Dictionary<string, double> Loosenesses;
+
+    /// <summary>Looseness d'une classe (« SUM », « REL »…) telle que déclarée dans
+    /// symbols.json (const.looseness).</summary>
+    internal static double LoosenessOf(string cls) => Loosenesses[cls];
 
     public static double Loose(string? sym) =>
         sym != null && Vocab.TryGetValue(sym, out var v) ? v.Looseness : 0;
@@ -168,6 +174,7 @@ internal static class Vocabulary
             var e = _vocab[EngineData.Str(j["sameAs"])].Clone();
             if (j.ContainsKey("wordSpace")) e.WordSpace = EngineData.Bool(j["wordSpace"]);
             _vocab[kv.Key] = e;
+            _sameAsKeys.Add(kv.Key);
         }
 
         // Mots-unités (générés depuis Units.Words / units.json). Un SYMBOLE prime
@@ -186,9 +193,12 @@ internal static class Vocabulary
         AliasesUs = AddPrefixAliases(MergeAliases(EngineData.StrMap(aliasMaps["generic"]), EngineData.StrMap(aliasMaps["en"])));
 
         // ── ROLE : rôle de jonction → symbole (aucun opérateur nommé en dur) ─
+        // les clones sameAs (× de *, ** de ^) portent les mêmes drapeaux : exclus, le rôle est
+        // porté par la clé canonique (miroir Rust, où l'ordre de parcours n'est pas garanti)
         foreach (var kv in _vocab)
         {
             var e = kv.Value;
+            if (_sameAsKeys.Contains(kv.Key)) continue;
             if (e.Implicit) _role["implicit"] = kv.Key;
             if (e.Sup) _role["sup"] = kv.Key;
             if (e.Sub) _role["sub"] = kv.Key;
@@ -226,6 +236,8 @@ internal static class Vocabulary
         if (j.TryGetValue("alts", out var al)) e.Alts = StrList(al);
         if (j.TryGetValue("altsUpper", out var au)) e.AltsUpper = StrList(au);
         if (j.TryGetValue("domain", out var dm)) e.Domain = Domains.Check(EngineData.Str(dm));
+        if (j.TryGetValue("operands", out var od))
+            e.Operands = EngineData.Arr(od).Select(x => x == null ? null : EngineData.Str(x)).ToList();
         if (j.TryGetValue("altDomains", out var ad))
             e.AltDomains = EngineData.Arr(ad).Select(x => x == null ? null : Domains.Check(EngineData.Str(x))).ToList();
         if (j.TryGetValue("coh", out var co)) e.Coh = EngineData.Str(co);

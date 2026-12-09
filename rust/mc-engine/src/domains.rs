@@ -30,6 +30,7 @@ const DOMAINS_JSON: &str = include_str!("../../../data/engine/domains.json");
 struct Data {
     known: HashSet<String>,
     forbidden_under: HashSet<(String, String)>,
+    script_only: HashSet<String>,
 }
 
 static DATA: OnceLock<Data> = OnceLock::new();
@@ -53,7 +54,12 @@ fn data() -> &'static Data {
             .iter()
             .map(|p| (chk(p[0].as_str().unwrap()), chk(p[1].as_str().unwrap())))
             .collect();
-        Data { known, forbidden_under }
+        let script_only = j
+            .get("scriptOnly")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().map(|v| chk(v.as_str().unwrap())).collect())
+            .unwrap_or_default();
+        Data { known, forbidden_under, script_only }
     })
 }
 
@@ -76,10 +82,13 @@ pub fn of(n: &Node) -> Option<&str> {
 
 /// Lecture recevable sous ces options : tous ses domaines actifs, aucun mélange interdit.
 pub fn accepts(root: &Node, cu: &Culture) -> bool {
-    fn walk(x: &Node, cu: &Culture, carriers: &mut Vec<String>) -> bool {
+    fn walk(x: &Node, cu: &Culture, carriers: &mut Vec<String>, in_script: bool) -> bool {
         let d = of(x).map(|s| s.to_string());
         if let Some(d) = &d {
             if !cu.allows(d) {
+                return false;
+            }
+            if !in_script && data().script_only.contains(d) {
                 return false;
             }
             let fu = &data().forbidden_under;
@@ -88,13 +97,20 @@ pub fn accepts(root: &Node, cu: &Culture) -> bool {
             }
             carriers.push(d.clone());
         }
-        let ok = x.effective_parts().iter().all(|c| walk(c, cu, carriers));
+        // opérande droit d'un indice / exposant = position d'étiquette
+        let script = x.ntype == NType::Infix
+            && x.sym.as_deref().and_then(|s| reg().vocab.get(s)).map_or(false, |v| v.sub || v.sup);
+        let ok = x
+            .effective_parts()
+            .iter()
+            .enumerate()
+            .all(|(k, c)| walk(c, cu, carriers, in_script || (script && k == 1)));
         if d.is_some() {
             carriers.pop();
         }
         ok
     }
-    walk(root, cu, &mut Vec::new())
+    walk(root, cu, &mut Vec::new(), false)
 }
 
 #[cfg(test)]
@@ -114,7 +130,7 @@ mod tests {
         assert!(!fr.allows("chem") && !fr.allows("phys") && fr.allows("unit") && fr.allows("vector"));
         assert!(!fr.with_units(false).allows("unit"));
         let pc = fr.with_physchem(true).with_units(false);
-        assert!(pc.allows("chem") && pc.allows("phys") && pc.allows("unit"));
+        assert!(pc.allows("chem") && pc.allows("phys") && !pc.allows("unit")); // case Unités indépendante (ADR 2026-12-09)
     }
 
     #[test]

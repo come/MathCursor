@@ -52,21 +52,18 @@ public sealed class EngineCulture
 
     /// <summary>Reconnaissance des unités (5 cm, 6 h, 3 m/s) : activée par défaut.
     /// Désactivée, un mot de <c>units.json</c> redevient un nom ou une variable
-    /// (« 6h » = 6·h dans un taux d'accroissement). Le mode physique-chimie la
-    /// force (cf. <see cref="UnitsActive"/>). ADR 2026-11-02-Feat-units-toggle.</summary>
+    /// (« 6h » = 6·h dans un taux d'accroissement). Indépendante du mode physique-chimie
+    /// (ADR 2026-11-02-Feat-units-toggle, amendé par 2026-12-09-Feat-literal-readings-
+    /// scored-not-lexed : l'homogénéité écarte déjà l'unité incohérente).</summary>
     public bool Units { get; }
-
-    /// <summary>Unités effectivement reconnues : réglage <see cref="Units"/>, ou
-    /// mode physique-chimie (qui en a besoin).</summary>
-    internal bool UnitsActive => Units || PhysChem;
 
     /// <summary>Domaine de lecture actif sous ces options — point UNIQUE de correspondance
     /// options → domaines (ADR 2026-11-26-Feat-reading-domain-tags) : chimie et physique ←
-    /// mode physique-chimie ; unités ← <see cref="UnitsActive"/> ; le reste toujours actif.</summary>
+    /// mode physique-chimie ; unités ← <see cref="Units"/> ; le reste toujours actif.</summary>
     internal bool Allows(string domain) => domain switch
     {
         "chem" or "phys" => PhysChem,
-        "unit" => UnitsActive,
+        "unit" => Units,
         _ => true,
     };
 

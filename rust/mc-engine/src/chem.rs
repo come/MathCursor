@@ -110,6 +110,11 @@ pub fn scan(src: &[char], i: usize) -> (usize, Vec<String>, Vec<Option<String>>)
     if depth != 0 || items.is_empty() {
         return (0, vec![], vec![]);
     }
+    // grammaire chimique : l'indice 1 ne s'écrit jamais (C_1 n'est pas du carbone).
+    // ADR 2026-12-09-Feat-literal-readings-scored-not-lexed. Miroir C#.
+    if items.iter().any(|t| t.0 == Kind::Num && t.1 == "1") {
+        return (0, vec![], vec![]);
+    }
     // groupe de tête : seulement s'il porte un indice ((NH4)2), sinon (BC), (AB)
     // restent de la géométrie
     let mut group_only = false; // la formule n'est que le groupe indicé : (BC)2

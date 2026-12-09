@@ -78,6 +78,9 @@ internal static class ChemFormula
             else break;
         }
         if (depth != 0 || items.Count == 0) return 0;
+        // grammaire chimique : l'indice 1 ne s'écrit jamais (C_1 n'est pas du carbone).
+        // ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+        if (items.Any(t => t.K == Kind.Num && t.S == "1")) return 0;
         // groupe de tête : seulement s'il porte un indice ((NH4)2), sinon (BC), (AB)
         // restent de la géométrie
         bool groupOnly = false;   // la formule n'est que le groupe indicé : (BC)2

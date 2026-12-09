@@ -109,4 +109,10 @@ internal sealed class Token
     public bool PointOpen;           // « ( » collée à une majuscule seule : B(1;18) = point (ADR 2026-11-03)
     public string? Coh;              // groupe de cohérence (atome ambigu)
     public List<string?>? Doms;      // domaine de chaque lecture (parallèle à Syms, ou [Sym]) — ADR 2026-11-26-Feat-reading-domain-tags
+
+    /// <summary>La lettre TAPÉE est une majuscule seule (B, et aussi C dont les lectures sont
+    /// [C, ℂ]) : les règles de forme (point B(1;18), repère) lisent la saisie, pas l'ensemble
+    /// des lectures. ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.</summary>
+    public bool TypedUpperLetter
+        => Kind == "atom" && !Num && (Sym ?? (Syms is { Count: > 0 } ? Syms[0] : null)) is { Length: 1 } s && s[0] >= 'A' && s[0] <= 'Z';
 }

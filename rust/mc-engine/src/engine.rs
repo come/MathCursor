@@ -36,6 +36,10 @@ const MAX_SHOW: usize = 5;
 const CAT: [usize; 8] = [1, 1, 2, 5, 14, 42, 132, 429];
 const NOTE: &str = "expression dense/ambiguë — ajoutez des espaces ou des parenthèses pour préciser.";
 const SPLIT_PENALTY: f64 = 3.0;
+/// Lecture littérale d'un mot du vocabulaire = l'écart de la popup : elle ne sort que si la
+/// lecture spécialisée a un défaut (trou, incohérence) ; à égalité elle reste hors popup.
+/// ADR 2026-12-09-Feat-literal-readings-scored-not-lexed. Miroir C# LiteralCost.
+const LITERAL_COST: f64 = POPUP_GAP;
 
 #[derive(Clone, Debug)]
 pub struct EngineCandidate {
@@ -472,22 +476,30 @@ impl<'a> Engine<'a> {
 
     fn run(&self, src: &str) -> AnalyzeResult {
         self.deep_note.set(false);
-        let mut streams: Vec<(Vec<Node>, usize, Option<&'static str>)> = Vec::new();
+        let mut streams: Vec<(Vec<Node>, usize, usize, usize, Option<&'static str>)> = Vec::new();
         let mut max_s = 0usize;
-        for (toks, splits) in lex_all(src, self.cu) {
+        let lexed = crate::lexer::try_lex_streams(src, self.cu).unwrap_or_else(|_| lex_all(src, self.cu).into_iter().map(|(t, s)| (t, s, 0)).collect());
+        for (toks, splits, lits) in lexed {
             let (parses, note) = self.assemble(&toks);
             if parses.is_empty() {
                 continue;
             }
-            streams.push((parses, splits, note));
+            // le flux ne coûte que si aucun de ses arbres (acceptés) n'est bien formé
+            let bad = parses
+                .iter()
+                .filter(|p| crate::domains::accepts(p, self.cu))
+                .map(score::ill_formed)
+                .min()
+                .unwrap_or(0);
+            streams.push((parses, splits, lits, bad, note));
             if splits > max_s {
                 max_s = splits;
             }
         }
         let mut allp: Vec<(Node, f64)> = Vec::new();
         let mut note: Option<&'static str> = None;
-        for (parses, splits, n) in streams {
-            let off = SPLIT_PENALTY * (max_s - splits) as f64;
+        for (parses, splits, lits, bad, n) in streams {
+            let off = SPLIT_PENALTY * (max_s - splits) as f64 + LITERAL_COST * lits as f64 + score::DIM_MIX * bad as f64;
             for p in parses {
                 allp.push((p, off));
             }

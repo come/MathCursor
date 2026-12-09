@@ -291,6 +291,19 @@ namespace MathCursor.Host
             while (i < latex.Length)
             {
                 char c = latex[i];
+                // indice / exposant = position d'étiquette (p_{ext}), jamais de la prose : sauté.
+                // ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+                if ((c == '_' || c == '^') && i + 1 < latex.Length && latex[i + 1] == '{')
+                {
+                    int depth = 0;
+                    for (i++; i < latex.Length; i++)
+                    {
+                        if (latex[i] == '{') depth++;
+                        else if (latex[i] == '}' && --depth == 0) { i++; break; }
+                    }
+                    sb.Append(' ');
+                    continue;
+                }
                 if (c != '\\') { sb.Append(c); i++; continue; }
                 int j = i + 1;
                 while (j < latex.Length && char.IsLetter(latex[j])) j++;

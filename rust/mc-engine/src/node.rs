@@ -138,6 +138,22 @@ pub struct Token {
     pub doms: Option<Vec<Option<String>>>, // domaine de chaque lecture (parallèle à syms, ou [sym]) — ADR 2026-11-26-Feat-reading-domain-tags
 }
 
+impl Token {
+    /// La lettre TAPÉE est une majuscule seule (B, et aussi C dont les lectures
+    /// sont [C, ℂ]) — les règles de forme (point B(1;18), repère) regardent la saisie,
+    /// pas l'ensemble des lectures.
+    pub fn typed_upper_letter(&self) -> bool {
+        if self.kind != "atom" || self.num {
+            return false;
+        }
+        let typed = self.sym.as_deref().or_else(|| self.syms.as_ref().and_then(|v| v.first()).map(|s| s.as_str()));
+        typed.map_or(false, |s| {
+            let mut it = s.chars();
+            matches!((it.next(), it.next()), (Some(c), None) if c.is_ascii_uppercase())
+        })
+    }
+}
+
 impl Default for Token {
     fn default() -> Self {
         Token {

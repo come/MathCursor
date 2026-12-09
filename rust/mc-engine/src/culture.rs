@@ -46,17 +46,12 @@ impl Culture {
         Culture { units, ..self.clone() }
     }
 
-    /// Unités effectivement reconnues : réglage `units`, ou mode physique-chimie.
-    pub fn units_active(&self) -> bool {
-        self.units || self.physchem
-    }
-
     /// Domaine de lecture actif sous ces options — point UNIQUE options → domaines
     /// (miroir C# EngineCulture.Allows, ADR 2026-11-26-Feat-reading-domain-tags).
     pub fn allows(&self, domain: &str) -> bool {
         match domain {
             "chem" | "phys" => self.physchem,
-            "unit" => self.units_active(),
+            "unit" => self.units,
             _ => true,
         }
     }

@@ -407,6 +407,94 @@ internal static class Score
         return s;
     }
 
+    // ── homogénéité des grandeurs (ADR 2026-12-09-Feat-literal-readings-scored-not-lexed) ──
+    // Dimension d'un nœud : nombre pur, grandeur (nombre·unité) ou inconnue (lettre). Tous les
+    // termes d'une chaîne de somme et les membres d'une relation ne mêlent pas grandeur et
+    // nombre pur (2 t + 1 : la lecture « tonne » est mal formée). Une incohérence coûte comme
+    // un trou : un défaut de forme coûte toujours pareil.
+    internal const double DIM_MIX = HOLE_COST;
+
+    private enum Dim { Pure, Unit, Free }
+
+    private static bool IsNumber(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return false;
+        bool digit = false;
+        foreach (var c in s!)
+        {
+            if (c >= '0' && c <= '9') digit = true;
+            else if ("{},.".IndexOf(c) < 0) return false;
+        }
+        return digit;
+    }
+
+    // Somme ARITHMÉTIQUE : classe SUM et aucune nature d'opérande déclarée (∪ est SUM mais
+    // porte sur des ensembles).
+    private static bool IsSum(Node n) =>
+        n.Type == "infix" && Decl(n) is { } e && e.Looseness == Vocabulary.LoosenessOf("SUM") && e.Operands == null;
+
+    // Termes d'une chaîne de somme (a + b - c + d), quel que soit le regroupement.
+    private static void SumTerms(Node n, List<Node> outp)
+    {
+        if (IsSum(n)) foreach (var c in Parts(n)) SumTerms(c, outp);
+        else outp.Add(n);
+    }
+
+    private static Dim DimOf(Node n, ref int bad)
+    {
+        List<Node> kids;
+        if (IsSum(n)) { kids = new List<Node>(); SumTerms(n, kids); }
+        else kids = Parts(n);
+        var ds = new List<Dim>(kids.Count);
+        foreach (var c in kids) ds.Add(DimOf(c, ref bad));
+
+        switch (n.Type)
+        {
+            // une unité n'a de dimension que portée par un nombre (opérateur ·unit) : seule,
+            // c'est une lettre
+            case "atom": return IsNumber(n.Sym) ? Dim.Pure : Dim.Free;
+            case "paren": return ds.Count > 0 ? ds[0] : Dim.Free;
+            case "infix": case "prefix": case "nary": case "postfix": break;
+            default: return Dim.Free;
+        }
+        var e = Decl(n);
+        if (e == null) return Dim.Free;
+        if (e.UnitOp) return Dim.Unit;
+        // signature déclarée (ensembles, variable liée) : un nombre pur n'y est jamais reçu ;
+        // l'homogénéité ne s'applique pas (opérateur non arithmétique)
+        if (e.Operands is { } sorts)
+        {
+            for (int k = 0; k < ds.Count; k++)
+                if (ds[k] == Dim.Pure && k < sorts.Count && sorts[k] != null) bad++;
+            return Dim.Free;
+        }
+        double sum = Vocabulary.LoosenessOf("SUM"), rel = Vocabulary.LoosenessOf("REL");
+        double prod = Vocabulary.LoosenessOf("PROD"), pow = Vocabulary.LoosenessOf("POW"), app = Vocabulary.LoosenessOf("APP");
+        if (n.Type == "prefix" && ds.Count == 1 && (e.Looseness == app || e.Looseness == sum))
+            // signe (neg / pos) : dimension de l'opérande ; fonction : inconnue
+            return n.Sym is "neg" or "pos" ? ds[0] : Dim.Free;
+        if (e.Looseness == sum || e.Looseness == rel)
+        {
+            bool unit = ds.Contains(Dim.Unit), pure = ds.Contains(Dim.Pure);
+            if (unit && pure) { bad++; return Dim.Free; }
+            if (ds.TrueForAll(d => d == Dim.Pure)) return Dim.Pure;
+            return unit && !ds.Contains(Dim.Free) ? Dim.Unit : Dim.Free;
+        }
+        if (e.Looseness == prod)
+            return ds.Contains(Dim.Free) ? Dim.Free : ds.Contains(Dim.Unit) ? Dim.Unit : Dim.Pure;
+        if (e.Looseness == pow) return ds.Count > 0 ? ds[0] : Dim.Free;
+        return Dim.Free;
+    }
+
+    // Nombre de défauts de forme (homogénéité, nature des opérandes) d'un arbre. Tranche le
+    // CHOIX LEXICAL, jamais la structure : appliqué par flux (ForestEngine.Streams), pas ici.
+    internal static int IllFormed(Node root)
+    {
+        int bad = 0;
+        DimOf(root, ref bad);
+        return bad;
+    }
+
     public static double Cost(Node n) =>
         Base(n) + MatrixExtra(n) + HOLE_COST * Holes(n) + SECONDARY * Secondaries(n) + GlobalCoherence(n) + ModeCoherence(n) + SlurpCoherence(n) - ParentRefund(n) - DefChain(n);
 }

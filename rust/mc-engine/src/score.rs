@@ -483,6 +483,120 @@ fn holes(n: &Node) -> i32 {
     h
 }
 
+/// Homogénéité (ADR 2026-12-09-Feat-literal-readings-scored-not-lexed) : une somme / relation
+/// qui mêle une grandeur à unité et un nombre pur (2 t + 1) est mal formée. Elle tranche le
+/// CHOIX LEXICAL, jamais la structure : un flux de lecture (unité ou lettre) coûte DIM_MIX
+/// quand AUCUN de ses arbres n'est homogène ; à l'intérieur d'un flux, le classement reste
+/// structurel (sinon l'unité s'échappe dans un exposant ou un regroupement invisible).
+pub const DIM_MIX: f64 = HOLE_COST;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Dim {
+    Pure,
+    Unit,
+    Free,
+}
+
+fn is_number(s: &str) -> bool {
+    !s.is_empty() && s.chars().any(|c| c.is_ascii_digit()) && s.chars().all(|c| c.is_ascii_digit() || "{},.".contains(c))
+}
+
+/// Somme ARITHMÉTIQUE : classe SUM et aucune nature d'opérande déclarée (∪ est SUM mais
+/// porte sur des ensembles).
+fn is_sum(n: &Node) -> bool {
+    n.ntype == NType::Infix && decl(n).map_or(false, |e| e.looseness == crate::reg().consts.sum && e.operands.is_none())
+}
+
+/// Termes d'une chaîne de somme (a + b - c + d), quel que soit le regroupement.
+fn sum_terms<'a>(n: &'a Node, out: &mut Vec<&'a Node>) {
+    if is_sum(n) {
+        for c in n.effective_parts() {
+            sum_terms(c, out);
+        }
+    } else {
+        out.push(n);
+    }
+}
+
+fn dim(n: &Node, bad: &mut i32) -> Dim {
+    let ds: Vec<Dim> = if is_sum(n) {
+        let mut terms = Vec::new();
+        sum_terms(n, &mut terms);
+        terms.into_iter().map(|c| dim(c, bad)).collect()
+    } else {
+        n.effective_parts().iter().map(|c| dim(c, bad)).collect()
+    };
+    match n.ntype {
+        NType::Atom => {
+            // une unité n'a de dimension que portée par un nombre (opérateur ·unit) :
+            // seule, c'est une lettre
+            if n.sym.as_deref().map_or(false, is_number) {
+                Dim::Pure
+            } else {
+                Dim::Free
+            }
+        }
+        NType::Paren => ds.first().copied().unwrap_or(Dim::Free),
+        NType::Infix | NType::Prefix | NType::Nary | NType::Postfix => {
+            let Some(e) = decl(n) else { return Dim::Free };
+            let c = &crate::reg().consts;
+            if e.unit_op {
+                return Dim::Unit;
+            }
+            // signature déclarée (ensembles, variable liée) : un nombre pur n'y est jamais reçu ;
+            // l'homogénéité ne s'applique pas (opérateur non arithmétique)
+            if let Some(sorts) = &e.operands {
+                for (k, d) in ds.iter().enumerate() {
+                    if *d == Dim::Pure && sorts.get(k).map_or(false, |s| s.is_some()) {
+                        *bad += 1;
+                    }
+                }
+                return Dim::Free;
+            }
+            if n.ntype == NType::Prefix && ds.len() == 1 && (e.looseness == c.app || e.looseness == c.sum) {
+                // signe (neg / pos) : dimension de l'opérande ; fonction : inconnue
+                return if matches!(n.sym.as_deref(), Some("neg") | Some("pos")) { ds[0] } else { Dim::Free };
+            }
+            if e.looseness == c.sum || e.looseness == c.rel {
+                let unit = ds.contains(&Dim::Unit);
+                let pure = ds.contains(&Dim::Pure);
+                if unit && pure {
+                    *bad += 1;
+                    return Dim::Free;
+                }
+                return if ds.iter().all(|d| *d == Dim::Pure) {
+                    Dim::Pure
+                } else if unit && !ds.contains(&Dim::Free) {
+                    Dim::Unit
+                } else {
+                    Dim::Free
+                };
+            }
+            if e.looseness == c.prod {
+                return if ds.contains(&Dim::Free) {
+                    Dim::Free
+                } else if ds.contains(&Dim::Unit) {
+                    Dim::Unit
+                } else {
+                    Dim::Pure
+                };
+            }
+            if e.looseness == c.pow {
+                return ds.first().copied().unwrap_or(Dim::Free);
+            }
+            Dim::Free
+        }
+        _ => Dim::Free,
+    }
+}
+
+/// Nombre de défauts de forme (homogénéité, nature des opérandes) d'un arbre.
+pub fn ill_formed(root: &Node) -> usize {
+    let mut bad = 0;
+    dim(root, &mut bad);
+    bad.max(0) as usize
+}
+
 pub fn cost(n: &Node) -> f64 {
     base(n) + matrix_extra(n) + HOLE_COST * holes(n) as f64
         + SECONDARY * secondaries(n) as f64

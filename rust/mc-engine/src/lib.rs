@@ -200,9 +200,14 @@ fn build_registry() -> Registry {
         splittable.insert(w.as_str().unwrap().to_string());
     }
 
-    // role : entrée canonique par rôle (chaque rôle est porté par une seule clé)
+    // role : entrée canonique par rôle (chaque rôle est porté par une seule clé). Les clones
+    // sameAs (× de *, ** de ^) portent les mêmes drapeaux : ils sont exclus, sinon le
+    // porteur dépendrait de l'ordre de la HashMap (moteur non déterministe). Miroir C#.
     let mut role: HashMap<String, String> = HashMap::new();
     for (key, e) in &vocab {
+        if sameas.contains_key(key) {
+            continue;
+        }
         if e.implicit {
             role.insert("implicit".into(), key.clone());
         }

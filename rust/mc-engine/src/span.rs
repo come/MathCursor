@@ -323,6 +323,25 @@ pub fn latex_looks_like_prose(latex: &str, source: &str) -> bool {
     let mut flat = String::with_capacity(latex.len());
     let mut i = 0;
     while i < lx.len() {
+        // indice / exposant = position d'étiquette (p_{ext}), jamais de la prose : sauté
+        if (lx[i] == '_' || lx[i] == '^') && i + 1 < lx.len() && lx[i + 1] == '{' {
+            let mut depth = 0;
+            i += 1;
+            while i < lx.len() {
+                if lx[i] == '{' {
+                    depth += 1;
+                } else if lx[i] == '}' {
+                    depth -= 1;
+                    if depth == 0 {
+                        i += 1;
+                        break;
+                    }
+                }
+                i += 1;
+            }
+            flat.push(' ');
+            continue;
+        }
         if lx[i] != '\\' {
             flat.push(lx[i]);
             i += 1;

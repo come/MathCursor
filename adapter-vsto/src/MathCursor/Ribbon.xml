@@ -58,12 +58,12 @@
                         imageMso="SymbolInsert"
                         onAction="OnPhysChemToggled" />
           <!-- Unités (ADR 2026-11-02-Feat-units-toggle) : coché par défaut ; décoché,
-               « 6h » = 6·h. Grisé et coché en physique-chimie, qui force les unités. -->
+               « 6h » = 6·h. Indépendant de Physique-chimie (ADR 2026-12-09-Feat-literal-
+               readings-scored-not-lexed). -->
           <toggleButton id="UnitsToggle"
                         getLabel="OnGetUnitsToggleLabel"
                         getScreentip="OnGetUnitsToggleScreentip"
                         getPressed="OnGetUnitsPressed"
-                        getEnabled="OnGetUnitsEnabled"
                         size="large"
                         imageMso="DateAndTimeInsert"
                         onAction="OnUnitsToggled" />

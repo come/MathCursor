@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <None Include="fixtures.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="letter_invariance.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -107,20 +107,36 @@ public sealed class ForestEngine
     // Tous les arbres avec leur coût de classement (coût + pénalité de découpe), comme Run.
     private List<(Node Node, double Cost)> AllParses(string src)
     {
+        var all = new List<(Node, double)>();
+        foreach (var (p, off) in Streams(src, out _))
+            all.Add((p, Score.Cost(p) + off));
+        return all;
+    }
+
+    // NIVEAU 2-3 — flux de découpe × lectures littérales : TOUS concourent, pénalisés de leur
+    // distance au flux le plus découpé qui parse et de leurs lectures littérales. Note = celle
+    // du flux principal (le plus découpé).
+    private List<(Node N, double Off)> Streams(string src, out string? note)
+    {
         _deepNote = false;
-        var streams = new List<(List<Node> Parses, int Splits)>();
+        var streams = new List<(List<Node> Parses, int Splits, int Lits, int Bad, string? Note)>();
         int maxS = 0;
-        foreach (var (toks, splits) in Lexer.LexAll(src, _culture))
+        foreach (var (toks, splits, lits) in Lexer.LexStreams(src, _culture))
         {
             var r = Assemble(toks);
             if (r.Parses.Count == 0) continue;
-            streams.Add((r.Parses, splits));
+            // le flux ne coûte que si aucun de ses arbres (acceptés) n'est bien formé — ADR 2026-12-09
+            var ok = r.Parses.Where(p => Domains.Accepts(p, _culture)).Select(Score.IllFormed).ToList();
+            streams.Add((r.Parses, splits, lits, ok.Count > 0 ? ok.Min() : 0, r.Note));
             if (splits > maxS) maxS = splits;
         }
-        var all = new List<(Node, double)>();
-        foreach (var (parses, splits) in streams)
-            foreach (var p in parses)
-                all.Add((p, Score.Cost(p) + SplitPenalty * (maxS - splits)));
+        var all = new List<(Node N, double Off)>();
+        note = null;
+        foreach (var (parses, splits, lits, bad, n) in streams)
+        {
+            foreach (var p in parses) all.Add((p, SplitPenalty * (maxS - splits) + LiteralCost * lits + Score.DIM_MIX * bad));
+            if (splits == maxS && n != null) note = n;   // note du flux principal
+        }
         return all;
     }
 
@@ -413,27 +429,14 @@ public sealed class ForestEngine
     // auto ; < widen+trou pour que le mot entier batte une découpe sale (avec).
     private const double SplitPenalty = 3;
 
+    // Lecture littérale d'un mot du vocabulaire = l'écart de la popup : elle ne sort que si la
+    // lecture spécialisée a un défaut (trou, incohérence) ; à égalité elle reste hors popup.
+    // ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+    private const double LiteralCost = PopupGap;
+
     private AnalyzeResult Run(string src)
     {
-        _deepNote = false;
-        // NIVEAU 2 — découpe de run : TOUS les flux concourent, pénalisés de
-        // leur distance au flux le plus découpé qui parse.
-        var streams = new List<(List<Node> Parses, int Splits, string? Note)>();
-        int maxS = 0;
-        foreach (var (toks, splits) in Lexer.LexAll(src, _culture))
-        {
-            var r = Assemble(toks);
-            if (r.Parses.Count == 0) continue;
-            streams.Add((r.Parses, splits, r.Note));
-            if (splits > maxS) maxS = splits;
-        }
-        var all = new List<(Node N, double Off)>();
-        string? note = null;
-        foreach (var (parses, splits, n) in streams)
-        {
-            foreach (var p in parses) all.Add((p, SplitPenalty * (maxS - splits)));
-            if (splits == maxS && n != null) note = n;   // note du flux principal
-        }
+        var all = Streams(src, out var note);
         return Finish(all, note ?? (_deepNote ? Note_ : null));
     }
 }

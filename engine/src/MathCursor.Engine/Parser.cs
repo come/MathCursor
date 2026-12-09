@@ -75,8 +75,7 @@ internal sealed class Forest
         var (a0, b0) = segs[0];
         if (b0 - a0 != 1) return false;
         var o = _toks[a0];
-        if (o.Kind != "atom" || o.Syms != null
-            || o.Sym is not { Length: 1 } s0 || s0[0] < 'A' || s0[0] > 'Z') return false;
+        if (!o.TypedUpperLetter) return false;
         for (int k = 1; k < segs.Count; k++)
         {
             var (a, b) = segs[k];

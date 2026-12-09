@@ -39,6 +39,13 @@ internal static class Domains
             return (Check(EngineData.Str(a[0])), Check(EngineData.Str(a[1])));
         }));
 
+    // Domaines recevables seulement en indice / exposant : label = mot du vocabulaire lu
+    // littéralement (p_int, v_max). ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+    private static readonly HashSet<string> ScriptOnly = new(
+        Data.TryGetValue("scriptOnly", out var so) && so != null
+            ? EngineData.Arr(so).Select(x => Check(EngineData.Str(x)))
+            : Enumerable.Empty<string>());
+
     // Un nom de domaine inconnu est une faute de données : on la signale au chargement.
     internal static string Check(string d) =>
         Known.Contains(d) ? d : throw new InvalidOperationException($"domaine inconnu : {d}");
@@ -55,20 +62,24 @@ internal static class Domains
     {
         bool ok = true;
         var carriers = new List<string>();   // domaines des ancêtres porteurs
-        void Walk(Node x)
+        void Walk(Node x, bool inScript)
         {
             if (!ok) return;
             string? d = Of(x);
             if (d != null)
             {
                 if (!culture.Allows(d)) { ok = false; return; }
+                if (!inScript && ScriptOnly.Contains(d)) { ok = false; return; }
                 foreach (var c in carriers) if (ForbiddenUnder.Contains((c, d))) { ok = false; return; }
             }
             if (d != null) carriers.Add(d);
-            foreach (var c in x.EffectiveParts()) Walk(c);
+            // opérande droit d'un indice / exposant = position d'étiquette
+            bool script = x.Type == "infix" && x.Sym != null && Vocabulary.Vocab.TryGetValue(x.Sym, out var v) && (v.Sub || v.Sup);
+            var parts = x.EffectiveParts();
+            for (int k = 0; k < parts.Count; k++) Walk(parts[k], inScript || (script && k == 1));
             if (d != null) carriers.RemoveAt(carriers.Count - 1);
         }
-        Walk(root);
+        Walk(root, false);
         return ok;
     }
 }

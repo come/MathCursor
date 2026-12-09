@@ -5,6 +5,7 @@
 **Température :** molle
 **Statut :** acté
 **Supersedes :** —
+**Amendé par :** [2026-12-09-Feat-literal-readings-scored-not-lexed](2026-12-09-Feat-literal-readings-scored-not-lexed.md) — Physique-chimie ne force plus les unités ; une unité incohérente (`2t + 1`) perd face à la lettre (homogénéité)
 **Lié à :** mode Physique-chimie (`EngineCulture.PhysChem`, `DocumentMode`), backlog moteur « 6h lu comme 6 heures » (02/11)
 
 ## Citation acté

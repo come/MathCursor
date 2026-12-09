@@ -1,5 +1,5 @@
 {
-  "_comment": "Données universelles — TABLE DES SYMBOLES. Source unique C#/Python. Templates de rendu : placeholders {0}..{5}, substitution SINGLE-PASS (regex), accolades littérales conservées. renderHook = logique conditionnelle (registre C#/Python) : frac_or_setminus, neg, pos, unit, deco(wide,narrow). variants.acceptGuard = registre de guards : tight_body_0, non_numeric_1, name_atom_tail. sameAs = clone d'une autre entrée (+ overrides). looseness par nom (const.looseness). Cf. ADR 2026-06-16-Feat-portable-engine-universal-vocab.",
+  "_comment": "Données universelles — TABLE DES SYMBOLES. Source unique C#/Python. Templates de rendu : placeholders {0}..{5}, substitution SINGLE-PASS (regex), accolades littérales conservées. renderHook = logique conditionnelle (registre C#/Python) : frac_or_setminus, neg, pos, unit, deco(wide,narrow). variants.acceptGuard = registre de guards : tight_body_0, non_numeric_1, name_atom_tail. sameAs = clone d'une autre entrée (+ overrides). looseness par nom (const.looseness). operands = nature de chaque opérande (set = ensemble, var = variable liée, null = libre) : un nombre pur n'y est jamais reçu, et l'homogénéité des grandeurs ne vaut que pour les opérateurs qui n'en déclarent pas (ADR 2026-12-09-Feat-literal-readings-scored-not-lexed). Cf. ADR 2026-06-16-Feat-portable-engine-universal-vocab.",
   "const": {
     "looseness": { "REL": 5, "SUM": 3, "QUANT": 2.5, "PROD": 2, "POW": 1, "APP": 0 }
   },
@@ -107,18 +107,18 @@
     "pgcd":   { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "render": "\\operatorname{pgcd}({0})" },
     "ppcm":   { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "render": "\\operatorname{ppcm}({0})" },
 
-    "forall":  { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\forall {0}" },
-    "exists":  { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\exists {0}" },
-    "nexists": { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\nexists {0}" },
+    "forall":  { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\forall {0}", "operands": ["var"] },
+    "exists":  { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\exists {0}", "operands": ["var"] },
+    "nexists": { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\nexists {0}", "operands": ["var"] },
     "not":     { "shape": "prefix", "arity": 1, "class": "STRONG", "looseness": "APP", "list": true, "render": "\\neg {0}" },
 
-    "in":        { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\in {1}", "domain": "set" },
-    "notin":     { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\notin {1}" },
-    "subset":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\subset {1}", "domain": "set" },
-    "subseteq":  { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\subseteq {1}" },
-    "supset":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\supset {1}" },
-    "supseteq":  { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\supseteq {1}" },
-    "notsubset": { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\not\\subset {1}" },
+    "in":        { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\in {1}", "domain": "set", "operands": [null, "set"] },
+    "notin":     { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\notin {1}", "operands": [null, "set"] },
+    "subset":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\subset {1}", "domain": "set", "operands": ["set", "set"] },
+    "subseteq":  { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\subseteq {1}", "operands": ["set", "set"] },
+    "supset":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\supset {1}", "operands": ["set", "set"] },
+    "supseteq":  { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\supseteq {1}", "operands": ["set", "set"] },
+    "notsubset": { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\not\\subset {1}", "operands": ["set", "set"] },
     "and":       { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\wedge {1}" },
     "or":        { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\vee {1}" },
     "equiv":     { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\equiv {1}" },
@@ -126,9 +126,9 @@
     "approx":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\approx {1}" },
     "propto":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "REL", "cut": true, "render": "{0}\\propto {1}" },
 
-    "union":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "SUM",  "render": "{0}\\cup {1}", "domain": "set" },
-    "inter":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "PROD", "render": "{0}\\cap {1}", "domain": "set" },
-    "setminus": { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "SUM",  "render": "{0}\\setminus {1}" },
+    "union":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "SUM",  "render": "{0}\\cup {1}", "domain": "set", "operands": ["set", "set"] },
+    "inter":    { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "PROD", "render": "{0}\\cap {1}", "domain": "set", "operands": ["set", "set"] },
+    "setminus": { "shape": "infix", "arity": 2, "class": "WEAK", "looseness": "SUM",  "render": "{0}\\setminus {1}", "operands": ["set", "set"] },
 
     "emptyset": { "shape": "atom", "lower": "\\emptyset ", "upper": "\\emptyset " },
     "inf":      { "shape": "atom", "lower": "\\infty ",    "upper": "\\infty " },

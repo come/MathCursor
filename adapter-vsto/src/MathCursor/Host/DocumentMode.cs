@@ -82,8 +82,8 @@ namespace MathCursor.Host
             if (!units) doc.Variables.Add(UnitsOffVariable, "1");
         }
 
-        /// <summary>Réglage « Unités » du document actif (vrai sans document). Le moteur
-        /// les force de toute façon en mode physique-chimie (EngineCulture.UnitsActive).</summary>
+        /// <summary>Réglage « Unités » du document actif (vrai sans document), indépendant
+        /// du mode physique-chimie.</summary>
         public static bool IsUnitsActive(Word.Application app)
         {
             try { return app == null || app.Documents.Count == 0 || IsUnits(app.ActiveDocument); }

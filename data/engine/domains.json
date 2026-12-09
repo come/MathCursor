@@ -1,9 +1,10 @@
 {
-  "_doc": "Domaines des lectures (ADR 2026-11-26-Feat-reading-domain-tags). Les étiquettes vivent sur les lectures (symbols.json : domain / altDomains ; lexer : formule chimique = chem, particule et grandeur = phys, unité = unit). forbiddenUnder : [porteur, interdit] = un nœud du domaine porteur ne peut pas avoir, dans son opérande, un nœud du domaine interdit (la lecture est écartée).",
-  "domains": ["set", "vector", "complex", "geometry", "unit", "chem", "phys"],
+  "_doc": "Domaines des lectures (ADR 2026-11-26-Feat-reading-domain-tags). Les étiquettes vivent sur les lectures (symbols.json : domain / altDomains ; lexer : formule chimique = chem, particule et grandeur = phys, unité = unit). forbiddenUnder : [porteur, interdit] = un nœud du domaine porteur ne peut pas avoir, dans son opérande, un nœud du domaine interdit (la lecture est écartée). scriptOnly : domaines recevables seulement en indice / exposant (label = mot du vocabulaire lu littéralement : p_int, v_max ; ADR 2026-12-09-Feat-literal-readings-scored-not-lexed).",
+  "domains": ["set", "vector", "complex", "geometry", "unit", "chem", "phys", "label"],
   "forbiddenUnder": [
     ["vector", "chem"],
     ["complex", "chem"],
     ["geometry", "chem"]
-  ]
+  ],
+  "scriptOnly": ["label"]
 }

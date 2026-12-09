@@ -341,8 +341,8 @@ namespace MathCursor
 
         public static string UnitsToggleScreentip => Lang switch
         {
-            "fr" => "Activé (par défaut) : les unités sont reconnues (5 cm, 2 h, 3 m/s). Désactivez-le quand une lettre comme h, m ou s est une variable : « 6h » donne alors 6h et non 6 heures. Toujours actif en physique-chimie. Le réglage est enregistré dans le document.",
-            _    => "On (default): units are recognized (5 cm, 2 h, 3 m/s). Turn it off when a letter such as h, m or s is a variable: \"6h\" then gives 6h, not 6 hours. Always on in physics-chemistry. The setting is saved in the document.",
+            "fr" => "Activé (par défaut) : les unités sont reconnues (5 cm, 2 h, 3 m/s). Désactivez-le quand une lettre comme h, m ou s est une variable : « 6h » donne alors 6h et non 6 heures. Le réglage est enregistré dans le document.",
+            _    => "On (default): units are recognized (5 cm, 2 h, 3 m/s). Turn it off when a letter such as h, m or s is a variable: \"6h\" then gives 6h, not 6 hours. The setting is saved in the document.",
         };
 
         public static string TabValidateToggleLabel => Lang switch

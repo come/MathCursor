@@ -19,6 +19,9 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-12-09
+- `[forte]` Feat — [Lectures du vocabulaire : le lexer propose, le score tranche](2026-12-09-Feat-literal-readings-scored-not-lexed.md) — mot-clé / unité / formule chimique = point de choix avec la lecture littérale ; règles de forme sur la lettre tapée (`C(0;1)` = point) ; mot littéral seulement en indice (`p_int`) ; homogénéité des grandeurs (`2t+1` = variable) et indice chimique 1 interdit (`C_1` = concentration) ; case Unités indépendante de Physique-chimie. Même première lecture pour toutes les lettres.
+
 ### 2026-11-26
 - `[molle]` Feat — [Étiquettes de domaine sur les lectures du moteur](2026-11-26-Feat-reading-domain-tags.md) — lectures étiquetées `set` / `vector` / `complex` / `geometry` / `unit` / `chem` / `phys` (données `symbols.json` + sources du lexer) ; options → domaines en un point (`EngineCulture.Allows`) ; mélanges interdits en données (`domains.json`, 1er cas : jamais de formule chimique sous vec/bar/hat). Interface et grammaire de culture inchangées.
 - `[molle]` Fix — [`bar`/`conj`, `vec`, `hat` comme `cos` ; lettres primées après une lettre-unité](2026-11-26-Fix-bar-like-cos-and-primed-letters.md) — décorations non tight (`conj x+1`, `vec u+v` → 2 lectures), le score les garde visuellement atomiques (`AtomicLook`) et pénalise une décoration large sur contenu non plat (`vec AB+vec BC` reste auto), jonction implicite `post`/`close` + lettre-unité (`A'B'`, `conj A'B'`)

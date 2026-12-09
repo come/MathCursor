@@ -123,13 +123,8 @@ namespace MathCursor
 
         public string OnGetUnitsToggleLabel(IRibbonControl control) => Strings.UnitsToggleLabel;
         public string OnGetUnitsToggleScreentip(IRibbonControl control) => Strings.UnitsToggleScreentip;
-        // physique-chimie force les unités : affiché coché et grisé
-        public bool OnGetUnitsPressed(IRibbonControl control)
-        {
-            var app = Globals.ThisAddIn?.Application;
-            return Host.DocumentMode.IsPhysChemActive(app) || Host.DocumentMode.IsUnitsActive(app);
-        }
-        public bool OnGetUnitsEnabled(IRibbonControl control) => !Host.DocumentMode.IsPhysChemActive(Globals.ThisAddIn?.Application);
+        // indépendant de Physique-chimie (ADR 2026-12-09-Feat-literal-readings-scored-not-lexed)
+        public bool OnGetUnitsPressed(IRibbonControl control) => Host.DocumentMode.IsUnitsActive(Globals.ThisAddIn?.Application);
         public string OnGetConvertButtonLabel(IRibbonControl control) => Strings.ConvertButtonLabel;
         public string OnGetConvertButtonScreentip(IRibbonControl control) => Strings.ConvertButtonScreentip;
         public string OnGetBoxResultButtonLabel(IRibbonControl control) => Strings.BoxResultButtonLabel;
@@ -489,8 +484,6 @@ namespace MathCursor
                 if (app == null || app.Documents.Count == 0) { InvalidatePhysChemToggle(); return; }
                 Host.DocumentMode.SetPhysChem(app.ActiveDocument, pressed);
                 LogDebug($"physchem_toggle → {pressed}");
-                // l'état du bouton Unités en dépend (forcé et grisé en physique-chimie)
-                try { _ribbon?.InvalidateControl("UnitsToggle"); } catch { }
             }
             catch (Exception ex) { LogDebug("physchem_toggle_error: " + ex.Message); InvalidatePhysChemToggle(); }
         }

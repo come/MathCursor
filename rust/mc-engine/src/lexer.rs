@@ -119,6 +119,19 @@ struct Lex<'a> {
     i: usize,
     choices: Option<&'a dyn Fn(usize) -> bool>,
     runs: Option<&'a mut Vec<usize>>,
+    // Lectures littérales (ADR 2026-12-09-Feat-literal-readings-scored-not-lexed) : chaque mot du vocabulaire à
+    // lecture spécialisée est un point de choix (clé = position de départ du mot) ;
+    // `lit_take` dit si ce flux le lit littéralement, `lits` collecte les points rencontrés.
+    lit_take: Option<&'a dyn Fn(usize) -> bool>,
+    lits: Option<&'a mut Vec<usize>>,
+    wstart: usize,
+}
+
+impl<'a> Lex<'a> {
+    /// Points de choix actifs dans ce lexing (collecte ou sélection en cours).
+    fn wstart_ok(&self) -> bool {
+        self.lits.is_some() || self.lit_take.is_some()
+    }
 }
 
 fn best_splittable_at(s: &str, at: usize) -> String {
@@ -244,6 +257,26 @@ impl<'a> Lex<'a> {
 
         let first_upper = w.chars().next().map(is_upper).unwrap_or(false);
 
+        // Lecture spécialisée (mot-clé, mot-unité) = point de choix : le flux « littéral » lit
+        // le mot tel quel, le score tranche. ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+        if self.wstart != usize::MAX {
+            let special = v.map(|e| (e.shape.is_some() && e.shape.as_deref() != Some("atom"))
+                    || (e.unit_word && self.cu.allows("unit"))).unwrap_or(false);
+            if special {
+                let key = self.wstart;
+                if let Some(l) = self.lits.as_deref_mut() {
+                    l.push(key);
+                }
+                if self.lit_take.map(|f| f(key)).unwrap_or(false) {
+                    // mot de plusieurs lettres lu littéralement = étiquette (domaine « label »,
+                    // lisible seulement en indice/exposant : p_int, v_max)
+                    let doms = if w.chars().count() >= 2 { Some(vec![Some("label".to_string())]) } else { None };
+                    self.push(Token { kind: "atom".into(), sym: Some(w.to_string()), doms, ..Default::default() });
+                    return;
+                }
+            }
+        }
+
         if let Some(ge) = g {
             if ge.shape.as_deref() == Some("atom") && ge.alts.is_some() {
                 self.push(Token {
@@ -366,7 +399,16 @@ impl<'a> Lex<'a> {
                         doms = vec![Some("phys".to_string())];
                     }
                 }
-                if len > 0 {
+                // lecture chimique = point de choix (clé distincte des mots)
+                let mut literal = false;
+                if len > 0 && self.wstart_ok() {
+                    let key = i | (1usize << 30);
+                    if let Some(l) = self.lits.as_deref_mut() {
+                        l.push(key);
+                    }
+                    literal = self.lit_take.map(|f| f(key)).unwrap_or(false);
+                }
+                if len > 0 && !literal {
                     let tok = if readings.len() > 1 {
                         Token { kind: "atom".into(), syms: Some(readings), doms: Some(doms), ..Default::default() }
                     } else {
@@ -454,6 +496,7 @@ impl<'a> Lex<'a> {
                     }
                 }
                 self.i = i;
+                self.wstart = usize::MAX;
                 self.word(&gr, gsp);
                 continue 'main;
             }
@@ -539,8 +582,11 @@ impl<'a> Lex<'a> {
                         };
                         if take {
                             self.i = i;
+                            // morceaux d'un découpage du moteur : pas de lecture littérale
+                            // (le littéral porte sur ce qui a été TAPÉ, = le flux non découpé)
                             for kk in 0..pieces.len() {
                                 let piece = pieces[kk].clone();
+                                self.wstart = usize::MAX;
                                 self.word(&piece, kk == 0 && sp);
                             }
                             continue 'main;
@@ -548,6 +594,7 @@ impl<'a> Lex<'a> {
                     }
                 }
                 self.i = i;
+                self.wstart = st;
                 self.word(&s, sp);
                 continue 'main;
             }
@@ -844,13 +891,7 @@ fn mark_point_opens(toks: &mut [Token]) {
                 && !p.space_before
                 && j.kind == "infix"
                 && j.implicit
-                && a.kind == "atom"
-                && a.syms.is_none()
-                && !a.num
-                && a.sym.as_deref().map_or(false, |s| {
-                    let mut it = s.chars();
-                    matches!((it.next(), it.next()), (Some(c), None) if c.is_ascii_uppercase())
-                })
+                && a.typed_upper_letter()
         };
         if hit {
             toks[k].point_open = true;
@@ -864,6 +905,17 @@ fn lex(
     choices: Option<&dyn Fn(usize) -> bool>,
     runs_out: Option<&mut Vec<usize>>,
 ) -> Result<Vec<Token>, char> {
+    lex_lit(src, cu, choices, runs_out, None, None)
+}
+
+fn lex_lit(
+    src: &[char],
+    cu: &Culture,
+    choices: Option<&dyn Fn(usize) -> bool>,
+    runs_out: Option<&mut Vec<usize>>,
+    lit_take: Option<&dyn Fn(usize) -> bool>,
+    lits: Option<&mut Vec<usize>>,
+) -> Result<Vec<Token>, char> {
     let lx = Lex {
         src,
         cu,
@@ -872,8 +924,66 @@ fn lex(
         i: 0,
         choices,
         runs: runs_out,
+        lit_take,
+        lits,
+        wstart: usize::MAX,
     };
     lx.run()
+}
+
+/// Plafond de points de choix littéraux par flux (2^n flux en plus) ; au-delà, seul le flux
+/// spécialisé. Miroir C# LitCap.
+const LIT_CAP: usize = 3;
+
+/// Flux de découpe × lectures littérales : (jetons, découpes, littéraux). Miroir C#
+/// LexStreams. ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+pub fn try_lex_streams(src: &str, cu: &Culture) -> Result<Vec<(Vec<Token>, usize, usize)>, char> {
+    let chars: Vec<char> = src.chars().collect();
+    let mut out = Vec::new();
+    for (toks, splits) in try_lex_all(src, cu)? {
+        out.push((toks, splits, 0));
+    }
+    // les flux de découpe sont rejoués avec les choix littéraux
+    let mut runs: Vec<usize> = Vec::new();
+    let never = |_st: usize| false;
+    lex(&chars, cu, Some(&never), Some(&mut runs))?;
+    let nrun = runs.len();
+    let split_masks: Vec<Option<u32>> = if nrun == 0 {
+        vec![None]
+    } else if nrun > SPLIT_CAP {
+        vec![Some(u32::MAX), None]
+    } else {
+        (0u32..(1u32 << nrun)).map(Some).collect()
+    };
+    for sm in split_masks {
+        let f = |st: usize| -> bool {
+            match sm {
+                None => false,
+                Some(u32::MAX) => true,
+                Some(m) => runs.iter().position(|&x| x == st).map(|b| (m & (1u32 << b)) != 0).unwrap_or(false),
+            }
+        };
+        let splits = match sm {
+            None => 0,
+            Some(u32::MAX) => nrun,
+            Some(m) => m.count_ones() as usize,
+        };
+        let mut lits: Vec<usize> = Vec::new();
+        let no_lit = |_k: usize| false;
+        lex_lit(&chars, cu, Some(&f), None, Some(&no_lit), Some(&mut lits))?;
+        let mut seen = std::collections::HashSet::new();
+        lits.retain(|k| seen.insert(*k));
+        let nl = lits.len();
+        if nl == 0 || nl > LIT_CAP {
+            continue;
+        }
+        for lm in 1u32..(1u32 << nl) {
+            let take = |k: usize| lits.iter().position(|&x| x == k).map(|b| (lm & (1u32 << b)) != 0).unwrap_or(false);
+            let toks = lex_lit(&chars, cu, Some(&f), None, Some(&take), None)?;
+            out.push((toks, splits, lm.count_ones() as usize));
+        }
+    }
+    Ok(out)
 }
 
 /// Tous les flux de découpe (multiplexage des runs splittables). Un caractère

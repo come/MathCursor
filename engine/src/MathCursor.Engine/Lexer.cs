@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MathCursor.Engine;
 
@@ -24,6 +25,12 @@ namespace MathCursor.Engine;
 internal static class Lexer
 {
     private const int SplitCap = 4; // ≤ 2^4 flux ; au-delà, on découpe tout (un seul flux)
+    // Points de choix « lecture littérale » par flux (2^n flux en plus) ; au-delà, seul le
+    // flux spécialisé. ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+    private const int LitCap = 3;
+    // Clé d'un point de choix « formule chimique » (distincte des mots, clé = position).
+    private const int ChemKey = 1 << 30;
+    private static readonly List<string?> LabelDom = new() { "label" };
 
     private static bool IsAlpha(char c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     private static bool IsDigit(char c) => c >= '0' && c <= '9';
@@ -66,10 +73,21 @@ internal static class Lexer
         new() { Left = new[] { "close", "post" }, Right = new[] { "unit" }, Roles = new[] { "implicit" } },
     };
 
-    public static List<Token> Lex(string src, EngineCulture culture, Func<int, bool>? choices = null, List<int>? runsOut = null)
+    public static List<Token> Lex(string src, EngineCulture culture, Func<int, bool>? choices = null, List<int>? runsOut = null,
+        Func<int, bool>? litTake = null, List<int>? litsOut = null)
     {
         var toks = new List<Token>();
         int i = 0;
+        // début du mot en cours (clé de son point de choix littéral) ; -1 = pas de choix
+        // (raccourci @, morceau d'un découpage du moteur)
+        int wstart = -1;
+        bool litActive = litTake != null || litsOut != null;
+        // point de choix rencontré : collecté, et lu littéralement si ce flux le demande
+        bool TakeLiteral(int key)
+        {
+            litsOut?.Add(key);
+            return litTake?.Invoke(key) ?? false;
+        }
         bool sawSpace = false;
         int brk = 0, brc = 0;
 
@@ -112,7 +130,14 @@ internal static class Lexer
                 { k = k2; v = v2; }
             }
 
-            if (g is { Shape: "atom", Alts: { } alts })
+            // Lecture spécialisée (mot-clé, mot-unité) = point de choix : le flux « littéral »
+            // lit le mot tel quel, le score tranche. Un mot de plusieurs lettres lu
+            // littéralement est une étiquette (domaine label : seulement en indice/exposant).
+            // ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+            bool special = v != null && ((v.Shape is not null and not "atom") || (v.UnitWord && culture.Allows("unit")));
+            if (special && litActive && wstart >= 0 && TakeLiteral(wstart))
+                Push(new Token { Kind = "atom", Sym = w, Doms = w.Length >= 2 ? LabelDom : null });
+            else if (g is { Shape: "atom", Alts: { } alts })
                 Push(new Token { Kind = "atom", Syms = alts, Coh = g.Coh, Doms = g.AltDomains });
             else if (g is { Shape: "atom" })
                 Push(new Token { Kind = "atom", Sym = IsUpper(w[0]) ? g.Upper : g.Lower });
@@ -255,7 +280,8 @@ internal static class Lexer
                     readings = new List<string> { particle };
                     doms = new List<string?> { "phys" };
                 }
-                if (len > 0)
+                // lecture chimique = point de choix (lecture littérale = lexing ordinaire)
+                if (len > 0 && !(litActive && TakeLiteral(i | ChemKey)))
                 {
                     Push(readings.Count > 1 ? new Token { Kind = "atom", Syms = readings, Doms = doms } : new Token { Kind = "atom", Sym = readings[0], Doms = doms });
                     i += len;
@@ -304,6 +330,7 @@ internal static class Lexer
                         }
                     }
                 }
+                wstart = -1;
                 Word(gr, gsp);   // nom complet (@theta, @Delta) ou repli lettre latine (@A)
                 continue;
             }
@@ -364,11 +391,15 @@ internal static class Lexer
                         runsOut?.Add(st);
                         if (choices?.Invoke(st) ?? true)
                         {
+                            // morceaux d'un découpage du moteur : pas de lecture littérale
+                            // (le littéral porte sur ce qui a été TAPÉ = le flux non découpé)
+                            wstart = -1;
                             for (int k = 0; k < pieces.Count; k++) Word(pieces[k], k == 0 && sp);
                             continue;
                         }
                     }
                 }
+                wstart = st;
                 Word(s, sp);
                 continue;
             }
@@ -524,9 +555,7 @@ internal static class Lexer
         for (int k = 2; k < toks.Count; k++)
         {
             var p = toks[k]; var j = toks[k - 1]; var a = toks[k - 2];
-            if (p.Kind == "lparen" && !p.SpaceBefore && j.Kind == "infix" && j.Implicit
-                && a.Kind == "atom" && a.Syms == null && !a.Num
-                && a.Sym is { Length: 1 } s && s[0] >= 'A' && s[0] <= 'Z')
+            if (p.Kind == "lparen" && !p.SpaceBefore && j.Kind == "infix" && j.Implicit && a.TypedUpperLetter)
                 p.PointOpen = true;
         }
     }
@@ -546,6 +575,44 @@ internal static class Lexer
         {
             int mm = m;
             outp.Add((Lex(src, culture, st => (mm & (1 << runs.IndexOf(st))) != 0), PopCount(mm)));
+        }
+        return outp;
+    }
+
+    // NIVEAU 3 — flux de découpe × lectures littérales : chaque point de choix (mot du
+    // vocabulaire, formule chimique) donne un flux où il est lu tel quel, tagué du nombre de
+    // lectures littérales (coût côté moteur). ADR 2026-12-09-Feat-literal-readings-scored-not-lexed.
+    public static List<(List<Token> Toks, int Splits, int Lits)> LexStreams(string src, EngineCulture culture)
+    {
+        var outp = new List<(List<Token>, int, int)>();
+        foreach (var (t, s) in LexAll(src, culture)) outp.Add((t, s, 0));
+        var runs = new List<int>();
+        Lex(src, culture, _ => false, runs);
+        int n = runs.Count;
+        // masques de découpe rejoués, comme LexAll : null = aucune, -1 = toutes
+        var masks = new List<int?>();
+        if (n == 0) masks.Add(null);
+        else if (n > SplitCap) { masks.Add(-1); masks.Add(null); }
+        else for (int m = 0; m < (1 << n); m++) masks.Add(m);
+        foreach (var sm in masks)
+        {
+            Func<int, bool> f = sm switch
+            {
+                null => _ => false,
+                -1 => _ => true,
+                int m => st => runs.IndexOf(st) is var b && b >= 0 && (m & (1 << b)) != 0,
+            };
+            int splits = sm switch { null => 0, -1 => n, int m => PopCount(m) };
+            var lits = new List<int>();
+            Lex(src, culture, f, null, _ => false, lits);
+            lits = lits.Distinct().ToList();
+            int nl = lits.Count;
+            if (nl == 0 || nl > LitCap) continue;
+            for (int lm = 1; lm < (1 << nl); lm++)
+            {
+                int mm = lm;
+                outp.Add((Lex(src, culture, f, null, k => lits.IndexOf(k) is var b && b >= 0 && (mm & (1 << b)) != 0), splits, PopCount(mm)));
+            }
         }
         return outp;
     }

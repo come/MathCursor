@@ -154,12 +154,7 @@ fn is_repere(toks: &[Token], segs: &[(usize, usize)]) -> bool {
         return false;
     }
     let o = &toks[a0];
-    let ok_o = o.kind == "atom"
-        && o.syms.is_none()
-        && o.sym
-            .as_deref()
-            .map(|s| s.chars().count() == 1 && s.chars().next().map(|c| ('A'..='Z').contains(&c)).unwrap_or(false))
-            .unwrap_or(false);
+    let ok_o = o.typed_upper_letter();
     if !ok_o {
         return false;
     }

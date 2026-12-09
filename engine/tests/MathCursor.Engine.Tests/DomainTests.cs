@@ -40,7 +40,7 @@ public sealed class DomainTests
         var pc = fr.WithPhysChem(true).WithUnits(false);
         Assert.True(pc.Allows("chem"));
         Assert.True(pc.Allows("phys"));
-        Assert.True(pc.Allows("unit")); // physique-chimie force les unités
+        Assert.False(pc.Allows("unit")); // case Unités indépendante (ADR 2026-12-09)
     }
 
     [Fact]
