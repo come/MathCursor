@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>MathCursor</string>
+	<key>CFBundleExecutable</key>
+	<string>MathCursor</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.mathcursor.inputmethod.MathCursor</string>
+	<key>CFBundleName</key>
+	<string>MathCursor</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.0.1</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>ComponentInputModeDict</key>
+	<dict>
+		<key>tsInputModeDefaultInputModeKey</key>
+		<string>com.mathcursor.inputmethod.MathCursor.fr</string>
+		<key>tsInputModeListKey</key>
+		<dict>
+			<key>com.mathcursor.inputmethod.MathCursor.fr</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>com.mathcursor.inputmethod.MathCursor.fr</string>
+				<key>TISIntendedLanguage</key>
+				<string>fr</string>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>icon.tiff</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>icon.tiff</string>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<true/>
+				<key>tsInputModeScriptKey</key>
+				<string>smRoman</string>
+			</dict>
+		</dict>
+		<key>tsVisibleInputModeOrderedArrayKey</key>
+		<array>
+			<string>com.mathcursor.inputmethod.MathCursor.fr</string>
+		</array>
+	</dict>
+	<key>InputMethodConnectionName</key>
+	<string>MathCursor_Connection</string>
+	<key>InputMethodServerControllerClass</key>
+	<string>MathCursorInputController</string>
+	<key>LSBackgroundOnly</key>
+	<true/>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MathCursor aligne à gauche les équations insérées dans Word, comme sur Windows.</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>TISInputSourceID</key>
+	<string>com.mathcursor.inputmethod.MathCursor</string>
+	<key>TISIntendedLanguage</key>
+	<string>fr</string>
+	<key>tsInputMethodCharacterRepertoireKey</key>
+	<array>
+		<string>Latn</string>
+	</array>
+	<key>tsInputMethodIconFileKey</key>
+	<string>icon.tiff</string>
+</dict>
+</plist>

@@ -1402,6 +1402,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mc-ffi"
+version = "0.1.0"
+dependencies = [
+ "mc-engine",
+ "serde_json",
+]
+
+[[package]]
 name = "mc-ner"
 version = "0.1.0"
 dependencies = [

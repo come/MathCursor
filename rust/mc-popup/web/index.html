@@ -164,7 +164,11 @@
     if (hasMore()) {
       var more = document.createElement("div");
       more.className = "more" + (_sel === moreIndex() ? " sel" : "");
-      more.textContent = "▾ " + _moreLabel + " (" + (_cands.length - vc) + ")";
+      var hidden = _cands.length - vc;
+      // Libellé à gabarit (« + {n} autre{s} », façon Word) ; sinon « ▾ libellé (n) ».
+      more.textContent = _moreLabel.indexOf("{n}") >= 0
+        ? _moreLabel.replace("{n}", hidden).replace("{s}", hidden > 1 ? "s" : "")
+        : "▾ " + _moreLabel + " (" + hidden + ")";
       more.addEventListener("mousedown", function (ev) { ev.preventDefault(); expand(); });
       card.appendChild(more);
     }
@@ -247,6 +251,8 @@
 
   // Rétrocompat (Update direct) — non utilisé avec mcNav, gardé par sûreté.
   window.mcSetIndex = function (i) { _sel = i; render(); };
+  // Index sélectionné (-1 = aucun) : l'hôte macOS en a besoin pour ↑ (sortie de navigation).
+  window.mcSel = function () { return _sel; };
 
   if (window.ResizeObserver) {
     new ResizeObserver(postSize).observe(document.getElementById("card"));

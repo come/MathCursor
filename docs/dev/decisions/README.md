@@ -19,6 +19,11 @@ Format et conventions : voir
 
 ## Index chronologique (plus récent en haut)
 
+### 2026-12-11
+- `[molle]` Feat — [Distribution bêta macOS : .pkg signé Developer ID et notarisé, construit par GitHub Actions](2026-12-11-Feat-macos-beta-distribution-ci.md) — `adapter-macos/dist.sh` (release universel arm64 + Intel, hardened runtime, .pkg, notarytool + stapler) appelé par `.github/workflows/macos-ime.yml` ; certificats et clé API en secrets GitHub, trousseau temporaire ; instructions testeurs `docs/mac-beta.md`.
+- `[molle]` Feat — [Hôte macOS : limité à Word et Pages, puis portage des parades Word de Windows](2026-12-11-Feat-macos-word-parity-and-scope.md) — transparent hors Word/Pages (raccourcis système seulement au premier plan) ; Pages : fenêtre Insertion > Équation (le MathML collé y reste du texte) ; ordre : fusion sur la même ligne (source dans les variables du document), listes / Ctrl+Z / corrections automatiques, chaînes et systèmes, réédition par Ctrl+Espace.
+- `[molle]` Feat — [Hôte macOS : méthode de saisie qui insère de vraies équations dans Word Mac](2026-12-11-Feat-macos-input-method-host.md) — `adapter-macos/` (Input Method Kit, popup KaTeX au caret, moteur Rust via nouvelle crate `mc-ffi`) ; commit dans Word = MathML (KaTeX) en texte brut dans le presse-papiers + Cmd+V. Spike : 753/753 formules de `fixtures.json` deviennent de vraies équations Word Mac, structure attendue à 100 % (réglages : KaTeX display puis inline, séparateurs et crochets d'intervalle, `//`). Word Web : aucun chemin presse-papiers → Office.js gardé pour Web/iPad. Écartés : capture clavier globale (Surveillance de l'entrée), Office.js pour Mac, collage d'OMML.
+
 ### 2026-12-09
 - `[forte]` Feat — [Lectures du vocabulaire : le lexer propose, le score tranche](2026-12-09-Feat-literal-readings-scored-not-lexed.md) — mot-clé / unité / formule chimique = point de choix avec la lecture littérale ; règles de forme sur la lettre tapée (`C(0;1)` = point) ; mot littéral seulement en indice (`p_int`) ; homogénéité des grandeurs (`2t+1` = variable) et indice chimique 1 interdit (`C_1` = concentration) ; case Unités indépendante de Physique-chimie. Même première lecture pour toutes les lettres.
 

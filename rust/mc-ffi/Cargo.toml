@@ -1,0 +1,15 @@
+# Export C du moteur (bibliothèque statique) pour les hôtes natifs : méthode de
+# saisie macOS. Même protocole ligne que `analyze` et `mc-wasm`.
+# Build : cargo build --release -p mc-ffi  (→ target/release/libmc_ffi.a)
+# Cf. ADR 2026-12-11-Feat-macos-input-method-host.
+[package]
+name = "mc-ffi"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+mc-engine = { path = "../mc-engine" }
+serde_json = "1"

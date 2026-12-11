@@ -6,7 +6,9 @@ Outil destiné à des lycéens, notamment avec PAP, pour prendre des cours de ma
 de façon fluide au clavier. Objectif : comportement prévisible et sans friction.
 
 **Phase 1** : Word Desktop Windows via **VSTO** uniquement.
-**Phase 2** (après validation produit) : portage Office.js pour Word Web / Mac / iPad.
+**Phase 2** (après validation produit) : portage Office.js pour Word Web / iPad.
+**Mac** : méthode de saisie macOS (`adapter-macos/`), qui insère dans Word Mac par
+collage de MathML (ADR [2026-12-11-Feat-macos-input-method-host](docs/dev/decisions/2026-12-11-Feat-macos-input-method-host.md)).
 
 ## Où trouver l'état d'avancement (lire en premier)
 

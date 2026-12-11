@@ -1,0 +1,14 @@
+#!/bin/sh
+# Après installation dans /Library/Input Methods : la source de saisie est
+# enregistrée et lancée dans la session de l'utilisateur connecté (pas root).
+APP="/Library/Input Methods/MathCursor.app"
+USER_NAME=$(stat -f %Su /dev/console)
+USER_ID=$(id -u "$USER_NAME" 2>/dev/null)
+pkill -x MathCursor 2>/dev/null || true
+# Ancienne copie de développement dans le dossier de l'utilisateur : retirée (doublon).
+rm -rf "/Users/$USER_NAME/Library/Input Methods/MathCursor.app"
+if [ -n "$USER_ID" ] && [ "$USER_NAME" != "root" ]; then
+  launchctl asuser "$USER_ID" sudo -u "$USER_NAME" "$APP/Contents/MacOS/MathCursor" --register || true
+  launchctl asuser "$USER_ID" sudo -u "$USER_NAME" open "$APP" || true
+fi
+exit 0

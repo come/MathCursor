@@ -98,3 +98,9 @@ docs/dev/decisions/GladiatorSurvivor/
 scripts/trusted-signing.json
 *.pfx
 
+
+# Mac : sorties de build.sh / dist.sh
+adapter-macos/build/
+adapter-macos/dist/
+spikes/mac-ime/build/
+spikes/mac-equation-paste/word-web/

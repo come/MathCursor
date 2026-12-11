@@ -1,0 +1,113 @@
+# Méthode de saisie macOS → .pkg universel signé Developer ID et notarisé
+# (ADR 2026-12-11-Feat-macos-beta-distribution-ci). Toute la recette est dans
+# adapter-macos/dist.sh ; ce workflow fournit le modèle NER et les identifiants.
+#
+# Secrets (Settings > Secrets and variables > Actions) :
+#   MAC_DEVID_APP_P12, MAC_DEVID_INSTALLER_P12  certificats exportés (.p12, base64)
+#   MAC_P12_PASSWORD                            mot de passe de ces .p12
+#   MAC_NOTARY_KEY_P8                           clé API App Store Connect (.p8, base64)
+#   MAC_NOTARY_KEY_ID, MAC_NOTARY_ISSUER_ID     identifiants de cette clé
+# Sans eux, le job produit un .pkg NON signé (vérification de build).
+
+name: macos-ime
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (ex. 0.1.0)"
+        required: true
+        default: "0.1.0"
+  push:
+    tags: ["mac-v*"]
+
+permissions:
+  contents: write   # Release sur tag
+
+jobs:
+  pkg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      # Le modèle NER (~46 Mo) n'est pas dans git → R2 public, comme vscode-vsix.yml.
+      - name: Récupère le modèle NER (R2 public)
+        env:
+          NER_MODEL_BASE_URL: ${{ secrets.NER_MODEL_BASE_URL || 'https://pub-c001d6d19d994f11be5da961ed6651ab.r2.dev/latest' }}
+        run: |
+          mkdir -p models/latest
+          curl -fsSL "$NER_MODEL_BASE_URL/model_quantized.onnx" -o models/latest/model_quantized.onnx
+          curl -fsSL "$NER_MODEL_BASE_URL/tokenizer.json"      -o models/latest/tokenizer.json
+
+      # Trousseau temporaire, détruit en fin de job : les certificats ne vivent
+      # que le temps de la signature.
+      - name: Certificats Developer ID
+        id: certs
+        env:
+          APP_P12: ${{ secrets.MAC_DEVID_APP_P12 }}
+          INSTALLER_P12: ${{ secrets.MAC_DEVID_INSTALLER_P12 }}
+          P12_PASSWORD: ${{ secrets.MAC_P12_PASSWORD }}
+          NOTARY_P8: ${{ secrets.MAC_NOTARY_KEY_P8 }}
+        run: |
+          [ -z "$APP_P12" ] && { echo "Pas de certificats : paquet non signé."; exit 0; }
+          KC="$RUNNER_TEMP/mc.keychain-db"; KP=$(uuidgen)
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          for c in APP INSTALLER; do
+            v="${c}_P12"; echo "${!v}" | base64 --decode > "$RUNNER_TEMP/$c.p12"
+            security import "$RUNNER_TEMP/$c.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/pkgbuild
+            rm "$RUNNER_TEMP/$c.p12"
+          done
+          # Intermédiaire Apple (chaîne Developer ID G2), absent de certains runners.
+          curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$RUNNER_TEMP/g2.cer"
+          security import "$RUNNER_TEMP/g2.cer" -k "$KC" || true
+          security set-key-partition-list -S apple-tool:,apple: -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          ids=$(security find-identity -v -p basic "$KC")
+          echo "keychain=$KC" >> $GITHUB_OUTPUT
+          echo "app=$(echo "$ids" | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')" >> $GITHUB_OUTPUT
+          echo "installer=$(echo "$ids" | grep -o '"Developer ID Installer: [^"]*"' | head -1 | tr -d '"')" >> $GITHUB_OUTPUT
+          if [ -n "$NOTARY_P8" ]; then
+            echo "$NOTARY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+            echo "notary_key=$RUNNER_TEMP/notary.p8" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Paquet (build universel, signature, notarisation)
+        env:
+          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          KEYCHAIN: ${{ steps.certs.outputs.keychain }}
+          DEVID_APP: ${{ steps.certs.outputs.app }}
+          DEVID_INSTALLER: ${{ steps.certs.outputs.installer }}
+          NOTARY_KEY_PATH: ${{ steps.certs.outputs.notary_key }}
+          NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.MAC_NOTARY_ISSUER_ID }}
+        run: |
+          export VERSION="${VERSION#mac-v}"
+          adapter-macos/dist.sh
+
+      - name: Nettoyage du trousseau
+        if: always()
+        run: |
+          [ -n "${{ steps.certs.outputs.keychain }}" ] && security delete-keychain "${{ steps.certs.outputs.keychain }}" || true
+          rm -f "$RUNNER_TEMP/notary.p8"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MathCursor-mac-pkg
+          path: adapter-macos/dist/*.pkg
+
+      - name: Release (tag mac-v*)
+        if: startsWith(github.ref, 'refs/tags/mac-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" adapter-macos/dist/*.pkg --title "MathCursor Mac ${{ github.ref_name }}" --notes "Bêta macOS (Word)." --prerelease
